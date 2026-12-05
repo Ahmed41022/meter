@@ -9,6 +9,16 @@
  */
 export const RELEASES = [
   {
+    version: "1.7.0",
+    at: "2026-12-05",
+    news: [
+      ["Hours on the clock", "Parallel tasks count the hours they shared once, so ten tasks over an eight-hour day are eight hours. Each task is still paid for all of its time."],
+      ["Payments by day", "Payments moved onto the same day are one row, and say where they came from. Several clients paid on one day sit under that day with its total."],
+      ["Part paid early", "Marking an upcoming payment already paid, choose Part of it: what came now, and the rest stays on its day."],
+      ["Bonus on acceptance", "Accepted + bonus adds a bonus to each task on top of its price, on the payday you pick."],
+    ],
+  },
+  {
     version: "1.6.0",
     at: "2026-11-25",
     news: [
