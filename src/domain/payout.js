@@ -473,8 +473,10 @@ export const isClosed = (answer) =>
 export const listRow = (row, answer, rule) => {
   const away = answer?.outcome === OUTCOME.MOVED || answer?.outcome === OUTCOME.PARTIAL;
   const moved = away ? paydayOn(rule, answer.movedTo) : null;
+  // Part of it paid early leaves the rest on the day it was always due, which
+  // is not a move.
   let listed = moved
-    ? { ...row, scheduled: row.date, moved: true, date: moved.date, at: moved.at }
+    ? { ...row, scheduled: row.date, moved: moved.date !== row.date, date: moved.date, at: moved.at }
     : { ...row, scheduled: row.date };
   // Partly received: only the rest is still coming, and the row says so. The
   // figure is worked from what was expected on the day it was first
@@ -497,6 +499,77 @@ export const listRow = (row, answer, rule) => {
  * same clock, for ordering only. A `waiting` row's date is the earliest the
  * money could arrive, never a date it is expected on.
  */
+/**
+ * Upcoming payments as they are shown: one row for each client, currency and
+ * day. A payment moved onto a day that already has one of that client's, or
+ * three moved onto the same day, are money arriving together, and three rows
+ * dated alike read as three payments.
+ *
+ * Each payment is still its own: answers stay filed under the day each was
+ * first due, so a row made of several keeps them as `parts`, oldest first,
+ * with their lines in one list. `movedFrom` is the days the moved ones were
+ * due on. A row of one payment is returned as it was.
+ */
+export const byPayday = (list) => {
+  const days = new Map();
+  for (const row of list) {
+    const key = `${row.client}|${row.currency}|${row.date}`;
+    if (!days.has(key)) days.set(key, []);
+    days.get(key).push(row);
+  }
+  return [...days.entries()].map(([key, parts]) => {
+    if (parts.length === 1) return parts[0];
+    const oldest = [...parts].sort((a, b) => (a.scheduled < b.scheduled ? -1 : a.scheduled > b.scheduled ? 1 : 0));
+    // Keyed by their payment as well: a task can have a line in two of them.
+    const tasks = oldest.flatMap((p) => p.tasks.map((t) => ({ ...t, key: `${p.key}|${t.key}`, of: p.key, locked: Boolean(p.partial) })));
+    const partly = oldest.filter((p) => p.partial);
+    const sum = (f) => oldest.reduce((total, p) => total + f(p), 0);
+    return {
+      ...oldest[0],
+      key: `day|${key}`,
+      parts: oldest,
+      cents: sum((p) => p.cents),
+      tasks,
+      items: new Set(tasks.filter((t) => t.kind === "task").map((t) => t.taskId)).size,
+      rewards: sum((p) => p.rewards ?? 0),
+      extras: sum((p) => p.extras ?? 0),
+      moved: oldest.some((p) => p.moved),
+      movedFrom: [...new Set(oldest.filter((p) => p.moved).map((p) => p.scheduled))],
+      partial: partly.length ? {
+        expectedCents: partly.reduce((t, p) => t + p.partial.expectedCents, 0),
+        receivedCents: partly.reduce((t, p) => t + p.partial.receivedCents, 0),
+      } : null,
+    };
+  });
+};
+
+/**
+ * One answer about a row made of several payments, as an answer for each:
+ * `[row, fields]` pairs, oldest payment first. Cancelled and moved are said of
+ * every one. Money received goes to the oldest first, each taking up to what
+ * it is owed: paid in full, the last takes whatever is left over, more or
+ * less; partly, a payment covered in full is paid and the rest wait for the
+ * day given. One that gets nothing of it and is already on that day is left
+ * unanswered, as nothing about it has changed. A row of one payment answers
+ * for itself.
+ */
+export const splitAnswer = (row, fields) => {
+  if (!row.parts) return [[row, fields]];
+  const { outcome, receivedNow } = fields;
+  if ((outcome !== "paid" && outcome !== "partial") || receivedNow == null) {
+    return row.parts.map((p) => [p, fields]);
+  }
+  let left = receivedNow;
+  return row.parts.map((p, i) => {
+    const last = i === row.parts.length - 1;
+    const give = outcome === "paid" && last ? left : Math.min(left, p.cents);
+    left -= give;
+    if (outcome === "partial" && give >= p.cents) return [p, { outcome: "paid", receivedNow: give }];
+    if (outcome === "partial" && give === 0 && !p.partial && p.date === fields.movedTo) return null;
+    return [p, { ...fields, receivedNow: give }];
+  }).filter(Boolean);
+};
+
 export const upcomingPay = (state, now) => {
   const { due, waiting, clocks } = forecastRows(state, now);
 

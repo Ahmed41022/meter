@@ -51,7 +51,11 @@ export function LineName({ t }) {
 export default function PayLines({ row, clock, onMarkLines }) {
   const [picked, setPicked] = useState([]);
   const [moveTo, setMoveTo] = useState(null);
-  const canPick = !row.partial && Boolean(onMarkLines);
+  // On a row of several payments only the lines of one partly received are
+  // held, and they are said to be.
+  const whole = Boolean(row.partial) && !row.parts;
+  const canPick = !whole && Boolean(onMarkLines);
+  const held = row.tasks.some((t) => t.locked);
   // Kept to the lines still on the row: it is worked out again every minute.
   const chosen = row.tasks.filter((t) => picked.includes(t.key));
   const toggle = (key) => setPicked((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
@@ -64,17 +68,24 @@ export default function PayLines({ row, clock, onMarkLines }) {
     <>
       {row.tasks.map((t) => (
         <div className="payline" key={t.key}>
-          {canPick && (
+          {canPick && !t.locked && (
             <input type="checkbox" className="row-check" checked={picked.includes(t.key)}
                    aria-label={`Select ${lineText(t)}`} onChange={() => toggle(t.key)} />
+          )}
+          {/* Held with a payment partly received: in line with the rest,
+              and plainly not to be picked. */}
+          {canPick && t.locked && (
+            <input type="checkbox" className="row-check" disabled checked={false} readOnly
+                   aria-label={`${lineText(t)} is answered with its payment`} />
           )}
           <LineName t={t} />
           <span className="payline-amt">{formatMoney(t.cents, row.currency)}</span>
         </div>
       ))}
-      {row.partial && (
+      {(whole || held) && (
         <p className="hint" style={{ margin: "6px 0 0" }}>
-          Part of this payment has come, so it is answered as a whole.
+          {whole ? "Part of this payment has come, so it is answered as a whole."
+            : "Part of one of these payments has come, so its lines are answered with it."}
         </p>
       )}
       {canPick && chosen.length > 0 && (

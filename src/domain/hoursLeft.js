@@ -67,17 +67,16 @@ export const recentRate = (sessions, earnings, now, rateOf, read) => {
  * `state`: "done"; "over" once the day has ended; "short" where what is left
  * to do is more than what is left of the day, "tight" where it is most of it,
  * "fits" where it is not; and "open" where nobody can say, which is money with
- * no recent rate. Two meters on the goal's work do two hours in one, so what a
- * day holds goes by how many are running.
+ * no recent rate. Hours are on the clock, so parallel meters do an hour of a
+ * time goal in an hour; what they earn together is in the recent rate.
  */
 export const todayOf = ({ type, target, value, valueToday = value, pacing = null, day, meters = 0, perHour = null, now }) => {
   if (pacing && (pacing.met || pacing.closed || pacing.daysLeft === 0)) return null;
   const share = pacing ? (target - (value - valueToday)) / pacing.daysLeft : target;
   if (!(share > 0)) return null;
   const toGo = Math.max(0, share - valueToday);
-  const lanes = Math.max(1, meters);
-  const holds = type === "time" ? (day.leftMs / MINUTE) * lanes
-    : perHour > 0 ? (day.leftMs / HOUR) * perHour * lanes : null;
+  const holds = type === "time" ? day.leftMs / MINUTE
+    : perHour > 0 ? (day.leftMs / HOUR) * perHour : null;
   const state = toGo <= 0 ? "done"
     : day.over ? "over"
     : holds === null ? "open"
@@ -85,7 +84,7 @@ export const todayOf = ({ type, target, value, valueToday = value, pacing = null
     : toGo > holds * TIGHT ? "tight" : "fits";
   const fits = Math.min(toGo, day.over ? 0 : holds ?? toGo);
   const after = pacing ? pacing.daysLeft - 1 : 0;
-  const finishAt = type === "time" && !pacing && meters > 0 && toGo > 0 ? now + (toGo * MINUTE) / meters : null;
+  const finishAt = type === "time" && !pacing && meters > 0 && toGo > 0 ? now + toGo * MINUTE : null;
   return {
     kind: pacing ? "share" : "day",
     share, done: valueToday, toGo, state, leftMs: day.leftMs, endsAt: day.endsAt,

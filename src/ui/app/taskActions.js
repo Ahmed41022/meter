@@ -1,5 +1,7 @@
 import { TASK, isAccepted, isRejected, setAnsweredAt, setSubmittedAt } from "../../domain/taskState.js";
-import { answerTasks, reopenTasks, submitTasks } from "../../domain/settle.js";
+import { addAcceptanceBonus, answerTasks, reopenTasks, submitTasks } from "../../domain/settle.js";
+import { formatMoney } from "../../domain/money.js";
+import { payDay } from "../PaymentAnswer.jsx";
 import { isOpen } from "../../domain/time.js";
 import { liveSessions } from "../../domain/sessions.js";
 import { paysOnAcceptance } from "../../domain/earnings.js";
@@ -69,19 +71,28 @@ export function taskActions({ commit, flash, stateRef, project }) {
                 + `${one ? "it is" : "they are"} rejected.`),
             "Undo", () => commit(() => snapshot));
     },
-    onAnswerTasks: (taskIds, answer, at) => {
+    /* `bonus`, on an acceptance only, is `{ cents, payday, note }`: a bonus
+       for each task on top of its price, in the same change. */
+    onAnswerTasks: (taskIds, answer, at, bonus = null) => {
       const snapshot = stateRef.current;
+      const when = at ?? Date.now();
       commit((s) => {
         const live = s.projects.find((p) => p.id === project.id);
-        return live ? answerTasks(s, live, taskIds, answer, at ?? Date.now()) : s;
+        if (!live) return s;
+        const answered = answerTasks(s, live, taskIds, answer, when);
+        return bonus && answer === TASK.ACCEPTED
+          ? addAcceptanceBonus(answered, live, taskIds, bonus, when, uid) : answered;
       });
       const one = taskIds.length === 1;
       const count = `${taskIds.length} task${one ? "" : "s"}`;
+      const extra = bonus && answer === TASK.ACCEPTED
+        ? ` A ${formatMoney(bonus.cents, project.currency)} bonus${one ? "" : " each"} ${
+          bonus.payday ? `is on ${payDay(bonus.payday)}` : `comes with ${one ? "its" : "their"} pay`}.` : "";
       // "Own" because a reward shared across a batch is not paid or
       // cancelled by answering one task in it.
       flash(
         answer === TASK.ACCEPTED
-          ? `${count} accepted. ${one ? "Its hours and its own reward are" : "Their hours and their own rewards are"} paid.`
+          ? `${count} accepted. ${one ? "Its hours and its own reward are" : "Their hours and their own rewards are"} paid.${extra}`
           : `${count} rejected. ${one ? "Its" : "Their"} money is cancelled and the hours `
             + "stay on the record; answering Accepted puts the money back.",
         "Undo", () => commit(() => snapshot),

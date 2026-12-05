@@ -14,6 +14,8 @@ const CHOICES = {
   partial: "Not yet / partly",
   cancelled: "Cancelled",
 };
+/** Before its day, part of a payment is all "partly" can mean. */
+const EARLY = { ...CHOICES, partial: "Part of it" };
 
 /** Typed money to cents, or null for anything that is not a sum of money. */
 const toCents = (text) => {
@@ -34,14 +36,19 @@ const toCents = (text) => {
  *   Cancelled      says the money comes off the earnings, and asks no more.
  *
  * `dismissLabel` names the way out: Later on the notice, which comes back
- * tomorrow, Cancel where the form was opened by hand. `choices` narrows it: a future payment can only be marked paid. The form
- * only collects; what is saved, and the Undo, are the caller's.
+ * tomorrow, Cancel where the form was opened by hand. `choices` narrows it.
+ *
+ * `early` is a payment whose day has not come, paid ahead of it: in full, or
+ * part of it, with the rest still expected on its day unless another is
+ * given. The form only collects; what is saved, and the Undo, are the
+ * caller's.
  */
-export default function PaymentAnswer({ row, clock, choices, start = null, dismissLabel = "Cancel", onSave, onCancel }) {
+export default function PaymentAnswer({ row, clock, choices, start = null, early = false, dismissLabel = "Cancel", onSave, onCancel }) {
   const [choice, setChoice] = useState(start ?? (choices.length === 1 ? choices[0] : null));
   const [amount, setAmount] = useState(String(row.cents / 100));
-  const [soFar, setSoFar] = useState("0");
-  const [date, setDate] = useState(clock.next ?? "");
+  const [soFar, setSoFar] = useState(early ? "" : "0");
+  const [date, setDate] = useState((early ? row.date : clock.next) ?? "");
+  const words = early ? EARLY : CHOICES;
   const owed = row.cents;
   const money = (c) => formatMoney(c, row.currency);
 
@@ -49,7 +56,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, dismi
     return (
       <div className="payact">
         {choices.map((c) => (
-          <button key={c} className="btn ghost" onClick={() => setChoice(c)}>{CHOICES[c]}</button>
+          <button key={c} className="btn ghost" onClick={() => setChoice(c)}>{words[c]}</button>
         ))}
         {onCancel && <button className="btn ghost" onClick={onCancel}>{dismissLabel}</button>}
       </div>
@@ -63,7 +70,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, dismi
     if (got === null || got === 0) problem = "Type what came.";
     else fields = { outcome: "paid", receivedNow: got };
   } else if (choice === "partial") {
-    if (got === null) problem = "Type what has come so far, or 0.";
+    if (got === null || (early && got === 0)) problem = early ? "Type what came." : "Type what has come so far, or 0.";
     else if (got >= owed) problem = `That is all of it: choose Paid in full instead.`;
     else if (!date || date < (clock.today ?? "")) problem = "Pick today or a later day.";
     else fields = { outcome: "partial", receivedNow: got, movedTo: date };
@@ -78,7 +85,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, dismi
           {choices.map((c) => (
             <button key={c} className={"btn " + (c === choice ? "primary" : "ghost")}
                     aria-pressed={c === choice} onClick={() => setChoice(c)}>
-              {CHOICES[c]}
+              {words[c]}
             </button>
           ))}
         </div>
@@ -104,6 +111,9 @@ export default function PaymentAnswer({ row, clock, choices, start = null, dismi
             <input className="inp" type="number" step="any" min="0" value={soFar}
                    aria-label={`Received so far (${row.currency})`}
                    onChange={(e) => setSoFar(e.target.value)} />
+            {early && got !== null && got > 0 && got < owed && (
+              <span className="hint">{money(owed - got)} is still to come.</span>
+            )}
           </label>
           <label className="field">
             <span className="eyebrow">The rest is expected on</span>

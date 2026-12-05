@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { elapsedMs, isRunning } from "../domain/time.js";
+import { clockMs, elapsedMs, isRunning } from "../domain/time.js";
 import { acceptsTime, isDone, isOffClock } from "../domain/projects.js";
 import { wordsFor } from "./words.js";
 import { projectGoalStanding } from "../domain/projectGoal.js";
@@ -116,9 +116,10 @@ export default function ProjectView({
     const kept = Object.fromEntries(Object.entries(acc).filter(([, c]) => c !== 0));
     return Object.keys(kept).length ? kept : { [project.currency]: 0 };
   })();
-  const totalMs = sessions.reduce((a, s) => a + elapsedMs(s, now), 0);
+  // On the clock: parallel tasks that ran together are their hours once.
+  const totalMs = clockMs(sessions, -Infinity, Infinity, now);
 
-  const idleMs = idleSessions.reduce((a, s) => a + elapsedMs(s, now), 0);
+  const idleMs = clockMs([...sessions, ...idleSessions], -Infinity, Infinity, now) - totalMs;
   const idleCents = idleSessions.reduce((a, s) => a + moneyOf(s), 0);
   const share = utilisation(totalMs, idleMs);
 
@@ -227,7 +228,7 @@ export default function ProjectView({
           onDeleteTask={onDeleteTask} onSetOwnLimit={onSetOwnLimit}
           onSetOwnMinimum={onSetOwnMinimum} onSubmitTasks={onSubmitTasks}
           onAnswerTasks={onAnswerTasks} onReopenTasks={onReopenTasks}
-          onRewardTasks={onRewardTasks} onSetPayStateMany={onSetPayStateMany}
+          onRewardTasks={onRewardTasks} onSetPayStateMany={onSetPayStateMany} payPeriod={payPeriod}
         />
       )}
 

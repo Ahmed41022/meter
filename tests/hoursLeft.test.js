@@ -302,13 +302,13 @@ describe("todayOf, by itself", () => {
     expect(todayOf({ ...base, day: day(10) }).then).toBeNull();
   });
 
-  it("holds as many minutes as there are meters on it", () => {
+  it("holds the minutes left of the day, however many meters are on it", () => {
     const st = (meters, left = 100, target = 150) => todayOf({ ...base, target, meters, day: day(left) }).state;
     expect(st(0)).toBe("short");
     expect(st(1)).toBe("short");
-    expect(st(2)).toBe("fits"); // 200 held, and 150 is no more than 160
-    expect(st(2, 100, 161)).toBe("tight");
-    expect(st(2, 100, 201)).toBe("short");
+    expect(st(2)).toBe("short"); // parallel meters fill an hour once
+    expect(st(2, 100, 90)).toBe("tight");
+    expect(st(2, 100, 80)).toBe("fits");
     expect(todayOf({ ...base, target: 150, meters: 2, day: day(60) }).then).toBeNull();
   });
 
@@ -316,7 +316,7 @@ describe("todayOf, by itself", () => {
     const now = at(11, 3, 9);
     const f = (extra) => todayOf({ ...base, target: 60, now, day: day(600, { to: at(11, 4, 0) }), ...extra }).finishAt;
     expect(f({ meters: 1 })).toBe(now + 60 * M);
-    expect(f({ meters: 2 })).toBe(now + 30 * M);
+    expect(f({ meters: 2 })).toBe(now + 60 * M);
     expect(f({ meters: 0 })).toBeNull();
     expect(f({ meters: 1, value: 60 })).toBeNull();
     expect(f({ meters: 1, pacing: week({ daysLeft: 2 }) })).toBeNull();
@@ -331,7 +331,8 @@ describe("todayOf, by itself", () => {
     expect(m({ perHour: 40 }).state).toBe("fits");
     expect(m({ perHour: 25 }).state).toBe("tight"); // 50 held, 50 to earn
     expect(m({ perHour: 20 }).state).toBe("short");
-    expect(m({ perHour: 30, meters: 2 }).state).toBe("fits");
+    // Two meters earn together, and the recent rate already says so.
+    expect(m({ perHour: 30, meters: 2 }).state).toBe("tight");
     expect(m({ perHour: null })).toMatchObject({ state: "open", atRateMs: null, needPerHour: 25 });
     expect(m({ perHour: 0 })).toMatchObject({ state: "open", needPerHour: 25 });
     expect(m({ perHour: null }, 0.5).needPerHour).toBeNull(); // under a minute left
@@ -401,15 +402,21 @@ describe("parallel meters, through goalStanding", () => {
   const daily = (extra) => mk({ terms: [{ from: at(10, 1, 0), target: 60, days: ALL }], ...extra });
   const finish = (goal, sessions, endsAt = 0, t = now) => stand(goal, sessions, t, endsAt).today.finishAt;
 
-  it("multiplies the finish time and what the day holds by the covered meters running", () => {
+  it("goes by the clock, however many covered meters are running", () => {
     expect(finish(daily(), [R("a", now)])).toBe(now + 60 * M);
-    expect(finish(daily(), [R("a", now), R("c", now)])).toBe(now + 30 * M);
+    expect(finish(daily(), [R("a", now), R("c", now)])).toBe(now + 60 * M);
     expect(finish(daily(), [])).toBeNull();
-    // 120 minutes left, 120 to do: tight on one meter, fits on two.
+    // 120 minutes left, 120 to do: tight on one meter, and on two.
     const two = (sessions) => stand(mk({ terms: [{ from: at(10, 1, 0), target: 120, days: ALL }] }), sessions, at(11, 3, 22)).today.state;
     expect(two([R("a", at(11, 3, 22))])).toBe("tight");
-    expect(two([R("a", at(11, 3, 22)), R("c", at(11, 3, 22))])).toBe("fits");
+    expect(two([R("a", at(11, 3, 22)), R("c", at(11, 3, 22))])).toBe("tight");
     expect(two([])).toBe("tight");
+  });
+
+  it("counts an hour two meters shared once toward a time goal", () => {
+    const later = at(11, 3, 10);
+    const ninety = mk({ terms: [{ from: at(10, 1, 0), target: 90, days: ALL }] });
+    expect(stand(ninety, [R("a", now), R("c", now)], later).today).toMatchObject({ done: 60, toGo: 30 });
   });
 
   it("never counts idle time, life projects, or work the goal does not cover", () => {
@@ -417,7 +424,7 @@ describe("parallel meters, through goalStanding", () => {
     expect(finish(daily(), [R("a", now), ...noise])).toBe(now + 60 * M);
     const company = daily({ scope: { kind: "company", company: "Alignerr" } });
     expect(finish(company, [R("a", now), R("c", now), ...noise])).toBe(now + 60 * M);
-    expect(finish(company, [R("a", now), R("b", now), R("c", now)])).toBe(now + 30 * M);
+    expect(finish(company, [R("a", now), R("b", now), R("c", now)])).toBe(now + 60 * M);
     const project = daily({ scope: { kind: "project", projectId: "c" } });
     expect(finish(project, [R("a", now), R("b", now)])).toBeNull();
     expect(finish(project, [R("a", now), R("c", now)])).toBe(now + 60 * M);

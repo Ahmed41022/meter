@@ -6,6 +6,7 @@ import { formatMoney } from "../../domain/money.js";
 import {
   OUTCOME, answerPayouts, answersByPayment, largestProject, payoutKey, restorePayment, snapshotPayment,
 } from "../../domain/payouts.js";
+import { splitAnswer } from "../../domain/payout.js";
 import { lineRefs, markLines, readMarks, writeMarks } from "../../domain/paylines.js";
 import { payDay } from "../PaymentAnswer.jsx";
 import { uid } from "./shared.js";
@@ -90,10 +91,11 @@ export function paymentActions({ commit, flash, stateRef }) {
       : fields.outcome === OUTCOME.PARTIAL ? `Received ${money(fields.receivedNow)}. The rest is on ${payDay(fields.movedTo)}.`
         : fields.receivedNow !== undefined && fields.receivedNow !== row.cents
           ? `Recorded ${money(fields.receivedNow)} received.` : "Marked as paid.";
-    recordAnswers([answerFor(row, fields)], message);
+    // A row of several payments answers for each of them, as one change.
+    recordAnswers(splitAnswer(row, fields).map(([part, own]) => answerFor(part, own)), message);
   };
   const answerPayments = (rows, outcome, movedTo, message) =>
-    recordAnswers(rows.map((row) => answerFor(row, { outcome, movedTo })), message);
+    recordAnswers(rows.flatMap((row) => row.parts ?? [row]).map((row) => answerFor(row, { outcome, movedTo })), message);
 
   /**
    * Some lines of a payment, not the whole of it: marked paid, `{ received:
@@ -113,9 +115,15 @@ export function paymentActions({ commit, flash, stateRef }) {
     const before = readMarks(stateRef.current, lineRefs(lines));
     // Marked paid, a line is stamped with its row's scheduled payday: the one
     // it was part of however the row has since been moved, and the one the
-    // payment history files it under.
-    const stamped = change.received ? { ...change, on: row.scheduled ?? row.date } : change;
-    commit((s) => markLines(s, lines, stamped));
+    // payment history files it under. On a row of several payments, each
+    // line's own.
+    const stamped = (of) => (change.received ? { ...change, on: of.scheduled ?? of.date } : change);
+    const parts = row.parts ?? [row];
+    const partOf = (line) => parts.find((p) => p.key === line.of) ?? row;
+    commit((s) => parts.reduce((acc, part) => {
+      const mine = lines.filter((line) => partOf(line) === part);
+      return mine.length ? markLines(acc, mine, stamped(part)) : acc;
+    }, s));
     const what = lines.length === 1 ? "1 line" : `${lines.length} lines`;
     flash(change.received ? `${what} marked as paid.` : `${what} moved to ${payDay(change.payday)}.`,
           "Undo", () => commit((s) => writeMarks(s, before)));

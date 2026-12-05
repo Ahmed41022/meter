@@ -23,7 +23,7 @@ export default function TaskList({
   rawTaskRows, order, setOrder, orderDesc, setOrderDesc, pickedTasks, setPickedTasks,
   editingTask, setEditingTask, filterTask, setFilterTask, setLedgerOpen, setSelected,
   onSaveTask, onDeleteTask, onSetOwnLimit, onSetOwnMinimum, onSubmitTasks, onAnswerTasks, onReopenTasks,
-  onRewardTasks, onSetPayStateMany,
+  onRewardTasks, onSetPayStateMany, payPeriod,
 }) {
   /**
    * Whether money here is CLAIMED per task, which decides whether a task with
@@ -129,9 +129,9 @@ export default function TaskList({
         <TaskSettle
           project={project} taskIds={pickedTasks} rows={taskRows}
           sharedOwedIds={sharedOwedIds} allIds={pickable}
-          now={now} lastWorkedOn={lastWorkedOn}
+          now={now} lastWorkedOn={lastWorkedOn} payPeriod={payPeriod}
           onSubmit={(ids, at) => { onSubmitTasks(ids, at); setPickedTasks([]); }}
-          onAnswer={(ids, answer, at) => { onAnswerTasks(ids, answer, at); setPickedTasks([]); }}
+          onAnswer={(ids, answer, at, bonus) => { onAnswerTasks(ids, answer, at, bonus); setPickedTasks([]); }}
           onReopen={(ids) => { onReopenTasks(ids); setPickedTasks([]); }}
           onReward={(entry) => { onRewardTasks(pickedTasks, entry); setPickedTasks([]); }}
           onPay={() => { onSetPayStateMany(sharedOwedIds, PAY.PAID); setPickedTasks([]); }}

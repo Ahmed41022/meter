@@ -85,6 +85,42 @@ describe("fixes: paydays and settling", () => {
     expect(d.querySelector(".grand-amt").textContent).toBe("$90.00");
   }, 30_000);
 
+  it("accepts a task with a bonus on top of its price, paid on a payday of its own", async () => {
+    const seed = {
+      ...priced(),
+      companies: [{ id: "co:northwind", name: "Northwind", payPeriod: { kind: "weekly", cutoff: 1, payday: 3, after: 0 },
+                    createdAt: 1, deletedAt: null }],
+    };
+    const { dom, d } = await openFirst(seed);
+    await tick(d, "1234");
+    await press(d, /^Submit 1$/);
+    await tick(d, "1234");
+    await press(d, /^Accepted \+ bonus$/);
+    expect(btn(d, /^Accept 1 with bonus$/).disabled).toBe(true);
+    setValue(dom.window, d.querySelector('input[aria-label="Bonus per task (USD)"]'), "100");
+    await settle();
+    // The payday after the task's is the default; the task's own is offered too.
+    const arrives = d.querySelector('select[aria-label="Bonus arrives"]');
+    const days = [...arrives.options].map((o) => o.value);
+    expect(days[0]).toBe("");
+    expect(arrives.value).toBe(days[2]);
+    await press(d, /^Accept 1 with bonus$/);
+    expect(d.querySelector(".toast").textContent).toMatch(/A \$100\.00 bonus is on /);
+
+    const live = stored(dom).earnings.filter((e) => !e.deletedAt);
+    expect(live.map((e) => [e.cents, e.onAcceptance ?? false, e.payday ?? null])).toEqual([
+      [5_000, false, null], [10_000, true, days[2]]]);
+    expect(stored(dom).projects[0].tasks[0].state).toBe("accepted");
+
+    btn(d, /All projects/).click();
+    await settle();
+    await toProjects(d, "Payments");
+    // The task's $90 on its payday, and the bonus apart, a payday on.
+    const amounts = [...d.querySelectorAll(".payrow .trow-amt")].map((e) => e.textContent);
+    expect(amounts).toEqual(["$90.00", "$100.00"]);
+    expect(d.querySelectorAll(".payrow .trow-sub")[1].textContent).toMatch(/1 bonus/);
+  }, 30_000);
+
   it("stops a meter still running on a task when the task is handed in", async () => {
     // It used to keep running on the submitted task, adding time and money to
     // work that could take no more of either.
@@ -424,6 +460,66 @@ describe("fixes: paydays and settling", () => {
       expect(labels[1]).not.toMatch(/Overdue/);
       const head = [...d.querySelectorAll(".sec-head")].find((h) => /Upcoming payments/.test(h.textContent));
       expect(head.textContent).toMatch(/overdue · .* confirmed/);
+    }, 30_000);
+
+    it("lists payments moved onto one day as one row, and answers each of them", async () => {
+      const dom = await bootPayments(withOverdue([30, 23]), ASKED);
+      const d = dom.window.document;
+      expect(payLabels(d)).toHaveLength(3);
+      // Both overdue ones: nothing came yet, the rest on the next payday,
+      // which is the one already coming.
+      for (let i = 0; i < 2; i += 1) {
+        await open(d, 0);
+        btn(d.querySelector(".paylist"), /^Not yet \/ partly$/).click();
+        await settle();
+        btn(d.querySelector(".paylist"), /^Save$/).click();
+        await settle();
+      }
+      expect(payLabels(d)).toHaveLength(1);
+      expect(payRows(d)[0]).toMatch(/^Northwind · 3 tasks · .*3 payments, 2 moved from .* and /);
+      const total = d.querySelector(".payrow .trow-amt").textContent;
+      expect(total).toBe("$120.00");
+      await open(d, 0);
+      expect(d.querySelectorAll(".paylist .payline")).toHaveLength(3);
+      btn(d.querySelector(".paylist"), /^Already paid$/).click();
+      await settle();
+      btn(d.querySelector(".paylist"), /^Save$/).click();
+      await settle();
+      expect(d.querySelector(".payrow")).toBeNull();
+      const answers = stored(dom).payouts.filter((p) => !p.deletedAt);
+      // Each paid exactly what it was owed, so none needs an adjustment.
+      expect(answers.map((p) => [p.outcome, p.expectedCents, p.receivedCents ?? null]))
+        .toEqual([["paid", 4000, null], ["paid", 4000, null], ["paid", 4000, null]]);
+      expect(stored(dom).earnings.filter((e) => e.kind === "adjustment" && !e.deletedAt)).toEqual([]);
+      // And Undo puts all three back as they were.
+      btn(d.querySelector(".toast"), /^Undo$/).click();
+      await settle();
+      expect(payLabels(d)).toHaveLength(1);
+    }, 30_000);
+
+    it("records part of a payment paid early, the rest still on its day", async () => {
+      const dom = await bootPayments(withOverdue(), ASKED);
+      const d = dom.window.document;
+      const day = payLabels(d)[1];
+      await open(d, 1);
+      btn(d.querySelector(".paylist"), /^Already paid$/).click();
+      await settle();
+      btn(d.querySelector(".paylist"), /^Part of it$/).click();
+      await settle();
+      expect(btn(d.querySelector(".paylist"), /^Save$/).disabled).toBe(true);
+      setValue(dom.window, d.querySelector('.paylist input[aria-label^="Received so far"]'), "15");
+      await settle();
+      expect(d.querySelector(".paylist").textContent).toMatch(/\$25\.00 is still to come/);
+      btn(d.querySelector(".paylist"), /^Save$/).click();
+      await settle();
+      expect(payLabels(d)[1]).toBe(day);
+      expect(payRows(d)[1]).toMatch(/partly received: \$15\.00 of \$40\.00/);
+      expect(payRows(d)[1]).not.toMatch(/moved/);
+      expect(d.querySelectorAll(".payrow .trow-amt")[1].textContent).toBe("$25.00");
+      const [answer] = stored(dom).payouts;
+      expect(answer).toMatchObject({ outcome: "partial", receivedCents: 1500, expectedCents: 4000 });
+      // The rest is expected on the payment's own day, as nobody gave another.
+      expect(answer.movedTo).toBe(answer.scheduled);
     }, 30_000);
 
     it("marks a payment already paid, and brings it back with Undo", async () => {

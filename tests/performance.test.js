@@ -707,11 +707,16 @@ describe("grouping by who the work was for", () => {
   const now = at(2024, 4, 19);
   const project = (id, company, rate = 100, currency = "USD") =>
     ({ id, name: id, currentRate: rate, currency, company });
-  const sess = (id, projectId, hours, rate = 100, currency = "USD", kind = KIND.BILLED) => ({
-    id, projectId, kind, rate, currency, deletedAt: null,
-    segments: [{ startedAt: at(2024, 4, 14, 9), endedAt: at(2024, 4, 14, 9 + hours) }],
-    closedAt: at(2024, 4, 14, 9 + hours),
-  });
+  // One after another, so no two of them share an hour.
+  let clock = at(2024, 4, 14);
+  const sess = (id, projectId, hours, rate = 100, currency = "USD", kind = KIND.BILLED) => {
+    const startedAt = clock;
+    clock += hours * HOUR;
+    return {
+      id, projectId, kind, rate, currency, deletedAt: null,
+      segments: [{ startedAt, endedAt: clock }], closedAt: clock,
+    };
+  };
 
   it("adds up every project belonging to one company", () => {
     const projects = [project("a", "Northwind"), project("b", "Northwind"), project("c", "Lumen", 50)];
@@ -760,6 +765,27 @@ describe("grouping by who the work was for", () => {
       [sess("s1", "a", 2), sess("s2", "a", 1, 100, "USD", KIND.IDLE)], from, to, now);
     expect(rows[0]).toMatchObject({ billedMs: 2 * HOUR, idleMs: HOUR });
     expect(rows[0].billedCents.USD).toBe(200_00);
+  });
+
+  it("counts hours parallel tasks shared once, and pays each of them in full", () => {
+    const run = (id, projectId, start, end, kind = KIND.BILLED, currency = "USD") => ({
+      id, projectId, kind, rate: 100, currency, deletedAt: null,
+      segments: [{ startedAt: at(2024, 4, 15, start), endedAt: at(2024, 4, 15, end) }],
+      closedAt: at(2024, 4, 15, end),
+    });
+    const projects = [project("a", "Northwind"), project("b", "Northwind")];
+    const sessions = [run("p1", "a", 9, 11), run("p2", "a", 10, 12), run("p3", "b", 9, 12),
+      run("i1", "a", 11, 13, KIND.IDLE), run("e1", "b", 10, 11, KIND.BILLED, "EGP")];
+    const rows = byCompany(projects, sessions, from, to, now);
+    // 9 to 12 on the clock, though 9 hours of work were paid for in it.
+    expect(rows[0]).toMatchObject({ billedMs: 3 * HOUR, idleMs: HOUR });
+    expect(rows[0].billedMsByCurrency).toEqual({ USD: 3 * HOUR, EGP: HOUR });
+    expect(rows[0].billedCents).toEqual({ USD: 700_00, EGP: 100_00 });
+    expect(byProject(projects, sessions, from, to, now).map((r) => r.billedMs)).toEqual([3 * HOUR, 3 * HOUR]);
+    // A day of it, and an hour of a chart: once each.
+    const day = dailyTotals(sessions, from, to, now).get(at(2024, 4, 15));
+    expect(day).toEqual({ billedMs: 3 * HOUR, idleMs: HOUR });
+    expect(performanceIn(sessions, at(2024, 4, 15, 10), at(2024, 4, 15, 11), now).billedMs).toBe(HOUR);
   });
 
   it("treats one client typed two ways as one company, under the spelling met first", () => {

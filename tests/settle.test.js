@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  answerTasks, billedMsForTask, reopenTasks, submitTasks,
+  addAcceptanceBonus, answerTasks, billedMsForTask, reopenTasks, submitTasks,
 } from "../src/domain/settle.js";
 import {
   TASK, isOpenTask, setTaskState, takesTime, takesTimeIn, taskState,
@@ -584,5 +584,48 @@ describe("the state itself", () => {
     };
     const s = setTaskState(two, "p1", "t1", TASK.SUBMITTED, T);
     expect(taskState(s.projects[1].tasks[0])).toBeNull();
+  });
+});
+
+describe("a bonus on acceptance", () => {
+  /** $500 a task on acceptance, handed in after an hour of work. */
+  const priced = { ...flat, perTask: 500 };
+  const ids = counter();
+  const handedIn = () => submitTasks(worked(seed(priced), 1), priced, ["t1"], T + 2 * HOUR, ids);
+  const bonusOf = (s) => rewards(s).filter((e) => e.onAcceptance);
+  const priceOf = (s) => rewards(s).filter((e) => !e.onAcceptance);
+
+  it("adds its own line beside the task's price, on the payday given", () => {
+    const at = T + 5 * HOUR;
+    const s = addAcceptanceBonus(answerTasks(handedIn(), priced, ["t1"], TASK.ACCEPTED, at), priced,
+      ["t1"], { cents: 10_000, payday: "2026-12-16" }, at, ids);
+    expect(priceOf(s).map((e) => e.cents)).toEqual([50_000]);
+    expect(bonusOf(s)).toEqual([expect.objectContaining({
+      kind: EARNING.BONUS, cents: 10_000, taskIds: ["t1"], status: PAY.PAID, payday: "2026-12-16",
+      at, note: "Acceptance bonus · t1",
+    })]);
+  });
+
+  it("is for accepted tasks only", () => {
+    const s = addAcceptanceBonus(handedIn(), priced, ["t1"], { cents: 10_000 }, T, ids);
+    expect(bonusOf(s)).toEqual([]);
+  });
+
+  it("goes with the task's answer, and is never taken for its price", () => {
+    const at = T + 5 * HOUR;
+    let s = addAcceptanceBonus(answerTasks(handedIn(), priced, ["t1"], TASK.ACCEPTED, at), priced,
+      ["t1"], { cents: 10_000, note: " December push " }, at, ids);
+    expect(bonusOf(s)[0].note).toBe("December push");
+    s = answerTasks(s, proj(s), ["t1"], TASK.CANCELLED, at);
+    expect(isCancelled(bonusOf(s)[0])).toBe(true);
+    s = reopenTasks(s, proj(s), ["t1"], at);
+    expect(isPending(bonusOf(s)[0])).toBe(true);
+    // Handed in again, the task still has its own $500 price, re-priced as
+    // before, and the bonus is left as it is.
+    s = submitTasks(s, proj(s), ["t1"], at + HOUR, ids);
+    expect(priceOf(s).map((e) => e.cents)).toEqual([50_000]);
+    expect(bonusOf(s).map((e) => e.cents)).toEqual([10_000]);
+    s = answerTasks(s, proj(s), ["t1"], TASK.ACCEPTED, at + 2 * HOUR);
+    expect(rewards(s).map((e) => payStateOf(e))).toEqual([PAY.PAID, PAY.PAID]);
   });
 });

@@ -21,6 +21,42 @@ export const overlapMs = (segment, from, to, now) => {
   return Math.max(0, Math.min(end, to) - Math.max(start, from));
 };
 
+/**
+ * The stretches of [from, to) that any of these sessions ran in, in order and
+ * merged, so a minute two meters shared is in them once.
+ *
+ * Parallel tasks each keep their own clock, and what each one is paid goes by
+ * it. Hours are another question: ten tasks running through an eight-hour day
+ * were eight hours of the day, not eighty. Every figure of hours worked asks
+ * here, and every figure of money still adds each session's own.
+ */
+export const spansIn = (sessions, from, to, now) => {
+  const parts = [];
+  for (const session of sessions) {
+    for (const s of session.segments || []) {
+      const start = Math.max(s.startedAt, from);
+      const end = Math.min(s.endedAt ?? now, to);
+      if (end > start) parts.push([start, end]);
+    }
+  }
+  parts.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [start, end] of parts) {
+    const last = merged[merged.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else merged.push([start, end]);
+  }
+  return merged;
+};
+
+/** How long those stretches come to. */
+export const spansMs = (spans) => spans.reduce((total, [start, end]) => total + end - start, 0);
+
+/** The time on the clock these sessions took up in [from, to): their hours,
+ *  with what they shared counted once. */
+export const clockMs = (sessions, from, to, now) =>
+  spansMs(spansIn(sessions, from, to, now));
+
 export const elapsedMs = (session, now) =>
   (session.segments || []).reduce((total, s) => total + segmentMs(s, now), 0);
 

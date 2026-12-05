@@ -515,6 +515,11 @@ export const CSS = `
    now an only child of its wrapper, so :first-child and :last-child match every
    one of them and would otherwise strip the padding from all. */
 .payrow{border-bottom:1px solid var(--line-2);}
+.payday-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:11.5px;
+  font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:14px 0 0;}
+.payday:first-child .payday-head{padding-top:0;}
+.payday-head.late,.payday-head.owed{color:var(--amber);}
+.payday-total{font-family:var(--mono);text-transform:none;letter-spacing:0;text-align:right;}
 .payrow > .trow{border-bottom:0;padding:13px 0;}
 .payrow:first-child > .trow{padding-top:0;}
 .trow-label{font-weight:600;font-size:14.5px;}

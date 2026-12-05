@@ -6,6 +6,8 @@ import { TASK, isOpenTask, taskState } from "../domain/taskState.js";
 import {
   REWARD, acceptanceCents, bonusPerHour, paysOnAcceptance, rewardModel,
 } from "../domain/earnings.js";
+import { nextPaydays } from "../domain/payPeriod.js";
+import { payDay } from "./PaymentAnswer.jsx";
 
 /**
  * Moving a batch of tasks through their life.
@@ -35,7 +37,14 @@ import {
  * ONE REWARD sits apart from all of that. It is "finish fifty and we pay you
  * X" — a single payment naming every task in the selection, where splitting it
  * fifty ways would invent a price nobody quoted.
+ *
+ * ACCEPTED WITH A BONUS is the other kind: "+X for every task accepted", which
+ * is each task's, on top of its price, and often paid a payday later than the
+ * task. It answers the tasks and writes a bonus for each, on the payday
+ * picked.
  */
+/** How many paydays a bonus is offered after the task's own. */
+const BONUS_PAYDAYS = 6;
 const pad = (n) => String(n).padStart(2, "0");
 /** datetime-local speaks local wall clock both ways; epoch integers stay the
  *  storage format either side of this boundary.
@@ -64,10 +73,13 @@ const spoken = (t) => new Date(t).toLocaleString(undefined, {
 
 export default function TaskSettle({
   project, taskIds, rows, sharedOwedIds, allIds, now = Date.now(), lastWorkedOn = () => null,
-  onSubmit, onAnswer, onReopen, onReward, onPay, onSelectAll, onClear,
+  payPeriod = null, onSubmit, onAnswer, onReopen, onReward, onPay, onSelectAll, onClear,
 }) {
   const [rewarding, setRewarding] = useState(false);
   const [form, setForm] = useState({ amount: "", note: "" });
+  const [bonusing, setBonusing] = useState(false);
+  // `payday` null while the default stands: the payday after the task's.
+  const [bonus, setBonus] = useState({ amount: "", note: "", payday: null });
   /**
    * A time typed into the box, or null while the defaults stand.
    *
@@ -126,6 +138,23 @@ export default function TaskSettle({
   const cents = Math.round(Number(form.amount) * 100);
   const validReward = Number.isFinite(cents) && cents !== 0;
 
+  /*
+   * The bonus: an amount for each task, and the payday it comes on. The days
+   * offered are the payday an answer now falls in, which is the task's own on
+   * a project paid once accepted, and those after it; the one after is the
+   * default, as such a bonus usually comes a payday behind the task.
+   */
+  const bonusCents = Math.round(Number(bonus.amount) * 100);
+  const validBonus = bonus.amount !== "" && Number.isFinite(bonusCents) && bonusCents > 0;
+  const paydays = payPeriod ? nextPaydays(payPeriod, typedAt ?? now, BONUS_PAYDAYS + 1) : [];
+  const bonusDay = bonus.payday ?? paydays[1]?.date ?? paydays[0]?.date ?? "";
+  const acceptWithBonus = () => {
+    if (!validBonus) return;
+    onAnswer(stated, TASK.ACCEPTED, answerAt(), { cents: bonusCents, payday: bonusDay || null, note: bonus.note });
+    setBonus({ amount: "", note: "", payday: null });
+    setBonusing(false);
+  };
+
   const record = () => {
     if (!validReward) return;
     onReward({ cents, note: form.note });
@@ -161,6 +190,10 @@ export default function TaskSettle({
             <button className="btn ghost" onClick={() => onAnswer(stated, TASK.CANCELLED, answerAt())}>
               Rejected {stated.length}
             </button>
+            <button className="btn ghost" aria-expanded={bonusing}
+                    onClick={() => { setRewarding(false); setBonusing((v) => !v); }}>
+              {bonusing ? "Cancel bonus" : "Accepted + bonus"}
+            </button>
           </>
         )}
         {(open.length > 0 || stated.length > 0) && (
@@ -175,7 +208,7 @@ export default function TaskSettle({
         {typed !== null && (
           <button className="linkish" onClick={() => setTyped(null)}>use the defaults</button>
         )}
-        <button className="btn ghost" onClick={() => setRewarding((v) => !v)}>
+        <button className="btn ghost" onClick={() => { setBonusing(false); setRewarding((v) => !v); }}>
           {rewarding ? "Cancel reward" : "One reward"}
         </button>
         {/* Only what an answer will not reach. A reward shared across fifty
@@ -275,6 +308,54 @@ export default function TaskSettle({
               + "money falls in, to the minute of the cutoff, and work recorded as handed "
               + "in late slips a whole payday."}
         </p>
+      )}
+
+      {bonusing && stated.length > 0 && (
+        <div className="panel" style={{ marginBottom: 12 }}>
+          <p className="hint" style={{ marginTop: 0 }}>
+            Accepts {stated.length === 1 ? "this task" : `these ${stated.length}`} and adds a bonus
+            to each, on top of its price. The bonus is its own line: a rejection cancels it
+            with the rest of the task&apos;s money.
+          </p>
+          <div className="pair">
+            <label className="field">
+              <span className="eyebrow">Bonus per task ({currency})</span>
+              <input className="inp" type="number" step="any" min="0" autoFocus value={bonus.amount}
+                     aria-label={`Bonus per task (${currency})`}
+                     onChange={(e) => setBonus({ ...bonus, amount: e.target.value })}
+                     onKeyDown={(e) => { if (e.key === "Enter") acceptWithBonus(); }} />
+            </label>
+            {paydays.length > 0 && (
+              <label className="field">
+                <span className="eyebrow">Arrives</span>
+                <select className="inp" aria-label="Bonus arrives" value={bonusDay}
+                        onChange={(e) => setBonus({ ...bonus, payday: e.target.value })}>
+                  <option value="">With the task&apos;s pay</option>
+                  {paydays.map((p) => <option key={p.date} value={p.date}>{payDay(p.date)}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          <label className="field">
+            <span className="eyebrow">Note</span>
+            <input className="inp" placeholder="optional, such as the campaign" value={bonus.note}
+                   onChange={(e) => setBonus({ ...bonus, note: e.target.value })}
+                   onKeyDown={(e) => { if (e.key === "Enter") acceptWithBonus(); }} />
+          </label>
+          {validBonus && (
+            <p className="hint" style={{ marginBottom: 0 }}>
+              {formatMoney(bonusCents * stated.length, currency)} in all
+              {stated.length > 1 && `, ${formatMoney(bonusCents, currency)} each`}
+              {bonusDay ? `, on ${payDay(bonusDay)}.` : ", with the tasks' pay."}
+            </p>
+          )}
+          <div className="controls">
+            <button className="btn primary" disabled={!validBonus} onClick={acceptWithBonus}>
+              Accept {stated.length} with bonus
+            </button>
+            <button className="btn ghost" onClick={() => setBonusing(false)}>Cancel</button>
+          </div>
+        </div>
       )}
 
       {rewarding && (

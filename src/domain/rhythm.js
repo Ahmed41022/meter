@@ -7,8 +7,7 @@
  *
  * Like the rest of `domain/`, nothing here reads the clock.
  */
-import { dailyTotals } from "./performance.js";
-import { isIdle } from "./sessions.js";
+import { dailyTotals, spread } from "./performance.js";
 
 /** Monday first, matching the calendar and the year grid. `Date.getDay()` puts
  *  Sunday at 0, so every index here is shifted. */
@@ -61,26 +60,14 @@ const nextHour = (t) => {
  * Distributed across every hour a segment touches, not filed under the hour it
  * started: a session from 09:40 to 12:10 is twenty minutes of nine, two whole
  * hours, and ten minutes of twelve. Filing it under "09" would claim you work
- * mornings on the evidence of an afternoon.
+ * mornings on the evidence of an afternoon. Parallel tasks fill an hour once.
  */
 export const byHourOfDay = (sessions, from, to, now) => {
   const rows = empty(24, (hour) => ({ hour, billedMs: 0, idleMs: 0 }));
-  for (const session of sessions) {
-    const idle = isIdle(session);
-    for (const segment of session.segments || []) {
-      const start = Math.max(segment.startedAt, from);
-      const end = Math.min(segment.endedAt ?? now, to);
-      if (!(end > start)) continue;
-      for (let at = hourStart(start); at < end; ) {
-        const next = nextHour(at);
-        const ms = Math.min(end, next) - Math.max(start, at);
-        if (ms > 0) {
-          const row = rows[new Date(at).getHours()];
-          if (idle) row.idleMs += ms; else row.billedMs += ms;
-        }
-        at = next;
-      }
-    }
+  for (const [at, cell] of spread(sessions, from, to, now, hourStart, nextHour)) {
+    const row = rows[new Date(at).getHours()];
+    row.billedMs += cell.billedMs;
+    row.idleMs += cell.idleMs;
   }
   return rows;
 };

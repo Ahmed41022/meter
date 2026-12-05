@@ -1,6 +1,7 @@
 import { formatMoney } from "../../domain/money.js";
 import { currenciesByValue } from "../../domain/performance.js";
 import { clockFor } from "../../domain/payouts.js";
+import { byPayday } from "../../domain/payout.js";
 import PaymentAnswer, { payDay } from "../PaymentAnswer.jsx";
 import PayLines from "./PayLines.jsx";
 import { useHelp } from "../HelpTip.jsx";
@@ -63,6 +64,111 @@ export default function UpcomingPayments({
     ...extraParts(row),
   ].filter(Boolean).join(" · ");
 
+  /*
+   * What is listed: one row for each client's payment on a day, however many
+   * were moved onto it (`byPayday`), and the rows of one day together. A day
+   * with one payment is that payment's row, dated; a day with several is
+   * headed once, with its total, and each row under it names its client.
+   */
+  const late = byPayday(pay.overdue);
+  const entries = [...late.map((r) => [r, false, true]), ...byPayday(pay.due).map((r) => [r, false, false]),
+    ...byPayday(pay.waiting).map((r) => [r, true, false])];
+  const days = [];
+  for (const entry of entries) {
+    const [row, soft, isLate] = entry;
+    const key = `${soft}|${isLate}|${row.date}`;
+    const day = days.find((d) => d.key === key);
+    if (day) day.rows.push(entry);
+    else days.push({ key, date: row.date, soft, late: isLate, rows: [entry] });
+  }
+  const dayLabel = (date, soft, isLate) =>
+    (soft ? `Not before ${payDay(date)}` : isLate ? `Overdue · ${payDay(date)}` : payDay(date));
+  /** Where a row's money was first due, when it was moved. */
+  const movedWords = (row) => {
+    if (!row.parts) return row.moved ? ` · moved from ${payDay(row.scheduled)}` : "";
+    const n = row.parts.length;
+    const from = row.movedFrom.map(payDay).join(" and ");
+    if (row.movedFrom.length === 0) return ` · ${n} payments`;
+    const moved = row.parts.filter((p) => p.moved).length;
+    return ` · ${n} payments, ${moved === n ? "" : `${moved} `}moved from ${from}`;
+  };
+
+  /** One row: `alone` where it is its day's only one, and carries the date. */
+  const payRow = ([row, soft, late], alone) => (
+    <div className="payrow" key={row.key}>
+      <div className={"trow clickable" + (openPay === row.key ? " on" : "")}
+           role="button" tabIndex={0}
+           aria-expanded={openPay === row.key}
+           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") togglePay(row.key); }}
+           onClick={() => togglePay(row.key)}>
+        <div>
+          <div className="trow-label">
+            {alone ? dayLabel(row.date, soft, late) : row.company || "No company"}
+          </div>
+          <div className={"trow-sub" + (soft ? " owed" : late ? " late" : "")}>
+            {alone && `${row.company || "No company"} · `}{payParts(row, soft)}
+            {row.partial && ` · partly received: ${formatMoney(row.partial.receivedCents, row.currency)} of ${formatMoney(row.partial.expectedCents, row.currency)}`}
+            {movedWords(row)}
+          </div>
+        </div>
+        <span className="trow-amt" title={dateOf([row])}>{totalOf([row])}</span>
+      </div>
+      {openPay === row.key && (
+        <div className="paylist">
+          {/* Each line can be picked and marked paid or moved on its
+              own, on every kind of row: a client can pay some of a
+              payday and hold the rest back. Keyed by the row, so
+              what was picked goes when another row opens. */}
+          <PayLines key={row.key} row={row} clock={clientClock(row)} onMarkLines={onMarkLines} />
+          {/* What was said about the payment as a whole, not about
+              one line of it: a payout either came or did not. Not
+              on money still waiting on a review, which has no date
+              to have moved or arrived on. */}
+          {!soft && late && (
+            <PaymentAnswer row={row} clock={clientClock(row)}
+                           choices={["paid", "partial", "cancelled"]}
+                           onSave={(fields) => onAnswer(row, fields)} />
+          )}
+          {!soft && !late && paying === row.key && (
+            <PaymentAnswer row={row} clock={clientClock(row)} choices={["paid", "partial"]} start="paid" early
+                           onSave={(fields) => { onAnswer(row, fields); setPaying(null); }}
+                           onCancel={() => setPaying(null)} />
+          )}
+          {!soft && !late && paying !== row.key && (
+            <div className="payact">
+              <button className="btn ghost"
+                      onClick={() => { setMoving(null); setPaying(row.key); }}>Already paid</button>
+              {moving?.key === row.key ? (() => {
+                const from = clientClock(row).today;
+                const ok = moving.date >= from;
+                return (
+                  <>
+                    <input className="inp" type="date" aria-label="New payday" min={from}
+                           value={moving.date}
+                           onChange={(e) => setMoving({ ...moving, date: e.target.value })} />
+                    <button className="btn primary" disabled={!ok}
+                            onClick={() => { onMovePayment(row, moving.date); setMoving(null); }}>
+                      Save
+                    </button>
+                    <button className="btn ghost" onClick={() => setMoving(null)}>Cancel</button>
+                    {!ok && (
+                      <span className="hint warn" role="alert">Pick today or a later day.</span>
+                    )}
+                  </>
+                );
+              })() : (
+                <button className="btn ghost"
+                        onClick={() => setMoving({ key: row.key, date: clientClock(row).next })}>
+                  Change date
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="sec">
       <div className="sec-head">
@@ -114,12 +220,12 @@ export default function UpcomingPayments({
         {/* Here rather than with the app's own notices: those say something
             is wrong with the app or the data, and this is a question about
             the list it sits on, which is where it can be read and acted on. */}
-        {pay.overdue.length > 0 && !asked && (
+        {late.length > 0 && !asked && (
           <div className="banner" role="status" style={{ marginBottom: 14 }}>
             <span className="eyebrow">Past paydays</span>
             <p>
-              {pay.overdue.length} past payday{pay.overdue.length === 1 ? " has" : "s have"} no
-              answer. Mark {pay.overdue.length === 1 ? "it" : "them all"} as received?
+              {late.length} past payday{late.length === 1 ? " has" : "s have"} no
+              answer. Mark {late.length === 1 ? "it" : "them all"} as received?
             </p>
             <div className="controls">
               <button className="btn primary"
@@ -135,83 +241,17 @@ export default function UpcomingPayments({
             somebody still has to approve" is the first thing you want to
             know about one — especially when the two kinds of row carry
             dates that look alike. */}
-        {[...pay.overdue.map((r) => [r, false, true]), ...pay.due.map((r) => [r, false, false]),
-          ...pay.waiting.map((r) => [r, true, false])]
-          .map(([row, soft, late]) => (
-            <div className="payrow" key={row.key}>
-              <div className={"trow clickable" + (openPay === row.key ? " on" : "")}
-                   role="button" tabIndex={0}
-                   aria-expanded={openPay === row.key}
-                   onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") togglePay(row.key); }}
-                   onClick={() => togglePay(row.key)}>
-                <div>
-                  <div className="trow-label">
-                    {soft ? `Not before ${payDay(row.date)}`
-                      : late ? `Overdue · ${payDay(row.date)}` : payDay(row.date)}
-                  </div>
-                  <div className={"trow-sub" + (soft ? " owed" : late ? " late" : "")}>
-                    {row.company || "No company"} · {payParts(row, soft)}
-                    {row.partial && ` · partly received: ${formatMoney(row.partial.receivedCents, row.currency)} of ${formatMoney(row.partial.expectedCents, row.currency)}`}
-                    {row.moved && ` · moved from ${payDay(row.scheduled)}`}
-                  </div>
-                </div>
-                <span className="trow-amt" title={dateOf([row])}>{totalOf([row])}</span>
-              </div>
-              {openPay === row.key && (
-                <div className="paylist">
-                  {/* Each line can be picked and marked paid or moved on its
-                      own, on every kind of row: a client can pay some of a
-                      payday and hold the rest back. Keyed by the row, so
-                      what was picked goes when another row opens. */}
-                  <PayLines key={row.key} row={row} clock={clientClock(row)} onMarkLines={onMarkLines} />
-                  {/* What was said about the payment as a whole, not about
-                      one line of it: a payout either came or did not. Not
-                      on money still waiting on a review, which has no date
-                      to have moved or arrived on. */}
-                  {!soft && late && (
-                    <PaymentAnswer row={row} clock={clientClock(row)}
-                                   choices={["paid", "partial", "cancelled"]}
-                                   onSave={(fields) => onAnswer(row, fields)} />
-                  )}
-                  {!soft && !late && paying === row.key && (
-                    <PaymentAnswer row={row} clock={clientClock(row)} choices={["paid"]}
-                                   onSave={(fields) => { onAnswer(row, fields); setPaying(null); }}
-                                   onCancel={() => setPaying(null)} />
-                  )}
-                  {!soft && !late && paying !== row.key && (
-                    <div className="payact">
-                      <button className="btn ghost"
-                              onClick={() => { setMoving(null); setPaying(row.key); }}>Already paid</button>
-                      {moving?.key === row.key ? (() => {
-                        const from = clientClock(row).today;
-                        const ok = moving.date >= from;
-                        return (
-                          <>
-                            <input className="inp" type="date" aria-label="New payday" min={from}
-                                   value={moving.date}
-                                   onChange={(e) => setMoving({ ...moving, date: e.target.value })} />
-                            <button className="btn primary" disabled={!ok}
-                                    onClick={() => { onMovePayment(row, moving.date); setMoving(null); }}>
-                              Save
-                            </button>
-                            <button className="btn ghost" onClick={() => setMoving(null)}>Cancel</button>
-                            {!ok && (
-                              <span className="hint warn" role="alert">Pick today or a later day.</span>
-                            )}
-                          </>
-                        );
-                      })() : (
-                        <button className="btn ghost"
-                                onClick={() => setMoving({ key: row.key, date: clientClock(row).next })}>
-                          Change date
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
+        {days.map((day) => (day.rows.length === 1 ? payRow(day.rows[0], true) : (
+          <div className="payday" key={day.key}>
+            <div className={"payday-head" + (day.late ? " late" : day.soft ? " owed" : "")}>
+              <span>{dayLabel(day.date, day.soft, day.late)}</span>
+              <span className="payday-total" title={dateOf(day.rows.map(([r]) => r))}>
+                {totalOf(day.rows.map(([r]) => r))}
+              </span>
             </div>
-          ))}
+            {day.rows.map((entry) => payRow(entry, false))}
+          </div>
+        )))}
       </div>
     </div>
   );

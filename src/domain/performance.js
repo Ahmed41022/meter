@@ -1,4 +1,4 @@
-import { overlapMs } from "./time.js";
+import { clockMs, overlapMs, spansIn } from "./time.js";
 import { isIdle, sessionCents } from "./sessions.js";
 import { companyOf, fold, isOffClock } from "./projects.js";
 import { earningsIn, isCancelled, isPending } from "./earnings.js";
@@ -191,6 +191,11 @@ export const bucketsFor = (period, now, offset = 0, earliest = Infinity) => {
  * `rateOf` is a parameter for the same reason `earningsCents` takes a rate —
  * which rate applies to a session is the caller's question to answer, and a
  * task carrying an override answers it differently from the snapshot.
+ *
+ * Hours are time on the clock (`clockMs`): parallel tasks that ran together
+ * count their shared hours once, while each is still paid for all of its own.
+ * Idle time is what was idle while nothing was billed, as a task's clock keeps
+ * running through it.
  */
 export const performanceIn = (sessions, from, to, now, rateOf = (s) => s.rate, earnings = []) => {
   const billedCents = {};
@@ -211,12 +216,13 @@ export const performanceIn = (sessions, from, to, now, rateOf = (s) => s.rate, e
   // figure in no unit at all — so every per-hour figure takes its hours from
   // here, in the currency of the money it divides.
   const billedMsByCurrency = {};
-  let billedMs = 0;
-  let idleMs = 0;
+  const billed = [];
+  const timed = [];
 
   for (const session of sessions) {
     const ms = sessionMsInWindow(session, from, to, now);
     if (ms <= 0) continue;
+    timed.push(session);
     const idle = isIdle(session);
     // Cancelled work was done and then rejected. The hours happened, so they
     // stay in the time figures; the money never arrived, so it is in none.
@@ -225,12 +231,7 @@ export const performanceIn = (sessions, from, to, now, rateOf = (s) => s.rate, e
     // end: it threw away hours that were really spent, so a project whose
     // work was all turned down vanished from every breakdown, and the heat
     // map still shaded a day the headline above it called empty.
-    if (idle) {
-      idleMs += ms;
-    } else {
-      billedMs += ms;
-      billedMsByCurrency[session.currency] = (billedMsByCurrency[session.currency] || 0) + ms;
-    }
+    if (!idle) billed.push(session);
     const cents = sessionCents(session, from, to, now, rateOf);
     if (idle) {
       idleCents[session.currency] = (idleCents[session.currency] || 0) + cents;
@@ -242,6 +243,12 @@ export const performanceIn = (sessions, from, to, now, rateOf = (s) => s.rate, e
       billedCents[session.currency] = (billedCents[session.currency] || 0) + cents;
       timedCents[session.currency] = (timedCents[session.currency] || 0) + cents;
     }
+  }
+
+  const billedMs = clockMs(billed, from, to, now);
+  const idleMs = clockMs(timed, from, to, now) - billedMs;
+  for (const currency of new Set(billed.map((s) => s.currency))) {
+    billedMsByCurrency[currency] = clockMs(billed.filter((s) => s.currency === currency), from, to, now);
   }
 
   // Money with no hours behind it: it reaches the totals and the rate, but it
@@ -405,29 +412,38 @@ export const activeBuckets = (trend) => trend.filter((b) => b.billedMs > 0).leng
  *
  * The distribution is the same overlap rule as everywhere else, applied day by
  * day: a session running 23:30 → 00:30 puts half an hour in each of two cells
- * rather than colouring one of them twice as dark.
+ * rather than colouring one of them twice as dark. Hours are on the clock, as
+ * `performanceIn` counts them.
  */
-export const dailyTotals = (sessions, from, to, now) => {
-  const byDay = new Map();
-  for (const session of sessions) {
-    const idle = isIdle(session);
-    for (const segment of session.segments || []) {
-      const start = Math.max(segment.startedAt, from);
-      const end = Math.min(segment.endedAt ?? now, to);
-      if (!(end > start)) continue;
-      for (let at = periodBoundary("day", start, 0); at < end; ) {
-        const next = periodBoundary("day", at, 1);
+export const dailyTotals = (sessions, from, to, now) => spread(
+  sessions, from, to, now, (t) => periodBoundary("day", t, 0), (t) => periodBoundary("day", t, 1));
+
+/**
+ * Time on the clock, cut into buckets: `startOf` gives the bucket a moment is
+ * in, `nextOf` where it ends. Each bucket keyed by its start holds
+ * `{ billedMs, idleMs }`, idle being only what nothing billed ran beside.
+ */
+export const spread = (sessions, from, to, now, startOf, nextOf) => {
+  const byBucket = new Map();
+  const add = (spans, field) => {
+    for (const [start, end] of spans) {
+      for (let at = startOf(start); at < end; ) {
+        const next = nextOf(at);
         const ms = Math.min(end, next) - Math.max(start, at);
         if (ms > 0) {
-          const cell = byDay.get(at) || { billedMs: 0, idleMs: 0 };
-          if (idle) cell.idleMs += ms; else cell.billedMs += ms;
-          byDay.set(at, cell);
+          const cell = byBucket.get(at) || { billedMs: 0, idleMs: 0 };
+          cell[field] += ms;
+          byBucket.set(at, cell);
         }
         at = next;
       }
     }
-  }
-  return byDay;
+  };
+  add(spansIn(sessions.filter((s) => !isIdle(s)), from, to, now), "billedMs");
+  // Everything at all, less what was billed, is what was only idle.
+  add(spansIn(sessions, from, to, now), "idleMs");
+  for (const cell of byBucket.values()) cell.idleMs -= cell.billedMs;
+  return byBucket;
 };
 
 /**

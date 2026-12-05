@@ -93,7 +93,7 @@ const soleRewardsFor = (earnings, taskId) =>
  * against it. A clawback recorded against one task is not that task's
  * acceptance reward, and must not stand in for it.
  */
-const isReward = (earning) => earning.kind !== EARNING.ADJUSTMENT;
+const isReward = (earning) => earning.kind !== EARNING.ADJUSTMENT && earning.onAcceptance !== true;
 
 /**
  * How every reward line this file writes begins, which is what tells one
@@ -276,6 +276,31 @@ export const answerTasks = (state, project, taskIds, answer, at) => {
     state, moving, answer === TASK.ACCEPTED ? PAY.PAID : PAY.CANCELLED,
   );
   return setTaskStateMany(next, project.id, ids, answer, at);
+};
+
+/**
+ * A bonus for each of these tasks, on top of its price, for being accepted:
+ * "+$100 an accepted task this week". It is its own line, so the task's price
+ * stays what it is, and it can arrive on a payday of its own (`payday`, a date
+ * on the client's clock), as such a bonus usually comes a week or so after
+ * the task's money. Without one it rides with the task.
+ *
+ * Only tasks accepted get one, and the line is the task's: rejecting the task
+ * cancels it, accepting again puts it back, and reopening leaves it pending,
+ * as with the rest of the task's money. Handing the task in again does not
+ * take it for the task's reward.
+ */
+export const addAcceptanceBonus = (state, project, taskIds, { cents, payday = null, note = "" }, at, nextId) => {
+  const owner = liveProject(state, project);
+  let next = state;
+  for (const taskId of taskIds ?? []) {
+    if (!isAccepted(findTask(owner, taskId))) continue;
+    next = addEarning(next, owner, {
+      cents, kind: EARNING.BONUS, taskIds: [taskId], status: PAY.PAID, payday, onAcceptance: true,
+      note: note.trim() || `Acceptance bonus · ${taskLabel(owner, taskId)}`,
+    }, at, nextId());
+  }
+  return next;
 };
 
 /**

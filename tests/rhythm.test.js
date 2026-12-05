@@ -61,6 +61,18 @@ describe("which hours of the day the work lands in", () => {
     expect(rows[12].billedMs).toBe(10 * 60_000);
   });
 
+  it("fills an hour once however many parallel tasks ran in it", () => {
+    const rows = byHourOfDay([
+      block(at(2026, 4, 4, 9), at(2026, 4, 4, 11), { id: "a" }),
+      block(at(2026, 4, 4, 9, 30), at(2026, 4, 4, 10, 30), { id: "b" }),
+      block(at(2026, 4, 4, 10), at(2026, 4, 4, 11), { id: "i", kind: KIND.IDLE }),
+    ], from, to, now);
+    expect([rows[9].billedMs, rows[10].billedMs, rows[10].idleMs]).toEqual([HOUR, HOUR, 0]);
+    const [day] = byWeekday([block(at(2026, 4, 4, 9), at(2026, 4, 4, 17), { id: "x" }),
+      block(at(2026, 4, 4, 9), at(2026, 4, 4, 17), { id: "y" })], from, to, now).filter((r) => r.billedMs);
+    expect(day.billedMs).toBe(8 * HOUR);
+  });
+
   it("returns all twenty-four hours whether or not they were worked", () => {
     const rows = byHourOfDay([], from, to, now);
     expect(rows).toHaveLength(24);

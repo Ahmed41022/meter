@@ -343,11 +343,11 @@ describe("companies, and projects that have stopped", () => {
     id, name: id, currentRate: 100, currency: "USD", createdAt: dayStart(300),
     sessionGoal: null, overallGoal: null, tasks: [], ...extra,
   });
-  const block = (id, pid, hours, back = 0, rate = 100, kind = "billed") => ({
+  const block = (id, pid, hours, back = 0, rate = 100, kind = "billed", from = 9) => ({
     id, projectId: pid, kind, taskId: null, rate, currency: "USD",
-    createdAt: dayStart(back) + 9 * HOUR, closedAt: dayStart(back) + (9 + hours) * HOUR,
+    createdAt: dayStart(back) + from * HOUR, closedAt: dayStart(back) + (from + hours) * HOUR,
     deletedAt: null,
-    segments: [{ startedAt: dayStart(back) + 9 * HOUR, endedAt: dayStart(back) + (9 + hours) * HOUR }],
+    segments: [{ startedAt: dayStart(back) + from * HOUR, endedAt: dayStart(back) + (from + hours) * HOUR }],
   });
   const open = async (seed) => {
     const dom = await bootDash(seed, ALL_TIME);
@@ -363,7 +363,7 @@ describe("companies, and projects that have stopped", () => {
         project("b", { name: "Reviews", company: "Northwind" }),
         project("c", { name: "Lumen", company: "Lumen Labs", currentRate: 10 }),
       ],
-      sessions: [block("s1", "a", 2), block("s2", "b", 3), block("s3", "c", 4, 0, 10)],
+      sessions: [block("s1", "a", 2, 1), block("s2", "b", 3, 1, 100, "billed", 11), block("s3", "c", 4, 1, 10, "billed", 14)],
     });
     const rows = crows(d);
     expect(rows[0]).toMatch(/Northwind/);
@@ -494,7 +494,7 @@ describe("companies, and projects that have stopped", () => {
         name: "Finished", status: "done", statusAt: dayStart(2),
         overallGoal: { type: "money", target: 200, period: "lifetime" },
       })],
-      sessions: [block("s2", "b", 3, 1), block("s3", "b", 1, 1, 100, "idle")],
+      sessions: [block("s2", "b", 3, 1), block("s3", "b", 1, 1, 100, "idle", 12)],
     });
     await toProjects(d, "Work");
     d.querySelector(".done-head").click();

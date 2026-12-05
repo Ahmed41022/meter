@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { elapsedMs, isRunning, lastActivityAt } from "../domain/time.js";
+import { clockMs, elapsedMs, isRunning, lastActivityAt } from "../domain/time.js";
 import { formatMoney, formatShortDuration } from "../domain/money.js";
 import {
   companyOf, isDone as projectDone, isPaused, searchProjects,
@@ -138,7 +138,7 @@ export default function ProjectsView({
         return orderByName(list, (p) => p.name, desc);
       case "time":
         return orderByNumber(list, (p) => {
-          const ms = mineOf(p).reduce((a, s) => a + elapsedMs(s, now), 0);
+          const ms = clockMs(mineOf(p), -Infinity, Infinity, now);
           return ms > 0 ? ms : null;
         }, desc);
       default:

@@ -12,10 +12,10 @@ guardBuiltApp();
 
 const T = Date.now();
 const MIN = 60_000;
-const sitting = (id, projectId, rate, currency) => ({
-  id, projectId, kind: "billed", taskId: null, rate, currency, createdAt: T - 10 * MIN,
-  closedAt: T - 4 * MIN, deletedAt: null,
-  segments: [{ startedAt: T - 10 * MIN, endedAt: T - 4 * MIN }],
+const sitting = (id, projectId, rate, currency, ago = 4) => ({
+  id, projectId, kind: "billed", taskId: null, rate, currency, createdAt: T - (ago + 6) * MIN,
+  closedAt: T - ago * MIN, deletedAt: null,
+  segments: [{ startedAt: T - (ago + 6) * MIN, endedAt: T - ago * MIN }],
 });
 const project = (id, name, rate, currency) => ({
   id, name, currentRate: rate, currency, createdAt: T - 30 * 86_400_000,
@@ -27,7 +27,7 @@ const pref = (id, value) => ({ id, value, createdAt: 1, updatedAt: 1, deletedAt:
 // EGP 1000/h = EGP 100.00, all in its own currency.
 const ledger = (prefs = []) => ({
   projects: [project("o", "Orion", 200, "USD"), project("s", "Sphinx", 1000, "EGP")],
-  sessions: [sitting("s1", "o", 200, "USD"), sitting("s2", "s", 1000, "EGP")],
+  sessions: [sitting("s1", "o", 200, "USD"), sitting("s2", "s", 1000, "EGP", 10)],
   earnings: [{
     id: "e1", projectId: "o", taskId: null, kind: "piece", cents: 500, currency: "EUR",
     at: T - 5 * MIN, note: "", createdAt: T - 5 * MIN, deletedAt: null,

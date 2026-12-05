@@ -256,7 +256,7 @@ export const sessionEarnedCents = (state, sessionId) =>
 export const earningsIn = (earnings, from, to) =>
   earnings.filter((e) => e.at >= from && e.at < to);
 
-export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, note = "", status, taskIds = [], units = null, sessionId = null, payday = null, received = false, currency = null }, now, id) => {
+export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, note = "", status, taskIds = [], units = null, sessionId = null, payday = null, received = false, currency = null, onAcceptance = false }, now, id) => {
   const amount = Math.round(cents);
   if (!Number.isFinite(amount) || amount === 0) return state;
   // An earning has no span, only this instant, so without one it belongs to
@@ -304,6 +304,9 @@ export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, no
          */
         ...(isDay(payday) ? { payday } : {}),
         ...(received === true ? { received: true } : {}),
+        // A bonus paid for a task's acceptance, on top of its price: never the
+        // task's own reward, which handing it in again would re-price.
+        ...(onAcceptance === true ? { onAcceptance: true } : {}),
         createdAt: now,
         deletedAt: null,
       },

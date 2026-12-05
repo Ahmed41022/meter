@@ -13,9 +13,9 @@ const at = (d, h = 12, m = 0) => new Date(2026, 10, d, h, m).getTime();
 const P = (id, extra = {}) => ({ id, name: id.toUpperCase(), currentRate: 10, currency: "USD", createdAt: 1, ...extra });
 const projects = [P("a", { company: "Alignerr" }), P("b", { company: "alignerr " }), P("c"), P("life", { offClock: true })];
 let n = 0;
-const S = (projectId, d, hours, extra = {}) => ({
-  id: `s${++n}`, projectId, taskId: null, kind: "billed", rate: 10, currency: "USD", createdAt: at(d, 8),
-  segments: [{ startedAt: at(d, 8), endedAt: at(d, 8) + hours * H }], closedAt: at(d, 8) + hours * H, deletedAt: null, ...extra,
+const S = (projectId, d, hours, { from = 8, ...extra } = {}) => ({
+  id: `s${++n}`, projectId, taskId: null, kind: "billed", rate: 10, currency: "USD", createdAt: at(d, from),
+  segments: [{ startedAt: at(d, from), endedAt: at(d, from) + hours * H }], closedAt: at(d, from) + hours * H, deletedAt: null, ...extra,
 });
 const ctx = (sessions, now, extra = {}) => ({ projects, sessions, earnings: [], rateOf: (s) => s.rate, now, ...extra });
 const F = (extra = {}) => ({ type: "time", target: 360, period: "day", scope: { kind: "all" }, days: [1, 2, 3, 4, 5, 6, 7], ...extra });
@@ -59,7 +59,8 @@ describe("the daily goal there was before", () => {
 });
 
 describe("where a goal stands", () => {
-  const sessions = [S("a", 4, 2), S("b", 4, 1), S("c", 4, 4), S("life", 4, 8), S("a", 4, 3, { kind: "idle" }), S("a", 2, 5)];
+  const sessions = [S("a", 4, 2, { from: 0 }), S("b", 4, 1, { from: 2 }), S("c", 4, 4, { from: 3 }), S("life", 4, 8),
+    S("a", 4, 3, { kind: "idle", from: 12 }), S("a", 2, 5)];
   it("covers all work, one company or one project, and never life or idle time", () => {
     const value = (scope, period = "day") => goalStanding(one({ scope, period }), ctx(sessions, at(4, 20))).value / 60;
     expect(value({ kind: "all" })).toBe(7);

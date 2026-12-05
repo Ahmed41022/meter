@@ -23,7 +23,8 @@ const seed = (extra = {}) => {
   });
   const s = (id, projectId, rate, x = {}) => ({
     id, projectId, taskId: null, kind: "billed", rate, currency: "USD", createdAt: day,
-    segments: [{ startedAt: day, endedAt: day + M }], closedAt: day + M, deletedAt: null, ...x,
+    // A minute each, one after another: work that shared a minute counts it once.
+    segments: [{ startedAt: day + id * M, endedAt: day + (+id + 1) * M }], closedAt: day + (+id + 1) * M, deletedAt: null, ...x,
   });
   return {
     projects: [p("a", "Alpha", 60, { company: "Alignerr" }), p("b", "Beta", 120), p("l", "Garden", 0, { offClock: true })],
@@ -251,35 +252,33 @@ describe("when the day ends", () => {
   }, 30_000);
 
   it("says once that time is getting short, as a goal crosses to it, and not of one already there", async () => {
-    // Two parallel meters do two hours in one, so what is 1.2 times the time
-    // left fits until one of them stops. No waiting for a clock to get there.
+    // Three quarters of the time left fits; a tenth of the day later it is
+    // most of what is left. The page's clock is moved on rather than waited
+    // for, and an idle meter, which counts toward no goal, ticks it each second.
     const now = Date.now();
     const endsAt = hourAhead();
     const left = dayLeft(now, endsAt).leftMs;
     const meter = (id) => ({
-      id, projectId: "a", taskId: `t${id}`, kind: "billed", rate: 60, currency: "USD", createdAt: now,
-      segments: [{ startedAt: now, endedAt: null, lastTick: now }], closedAt: null, deletedAt: null, parallel: true,
+      id, projectId: "a", taskId: null, kind: "idle", rate: 60, currency: "USD", createdAt: now,
+      segments: [{ startedAt: now, endedAt: null, lastTick: now }], closedAt: null, deletedAt: null,
     });
     const asks = (id, projectId, share, order) => goal(id, {
       scope: { kind: "project", projectId }, order, terms: [{ from: 0, target: (share * left) / M, days: [1, 2, 3, 4, 5, 6, 7] }],
     });
-    const base = seed();
     const dom = await boot(
       seed({
-        projects: base.projects.map((p) => (p.id === "a" ? {
-          ...p, parallelTasks: true, tasks: [{ id: "t1", label: "One", createdAt: 1 }, { id: "t2", label: "Two", createdAt: 1 }],
-        } : p)),
-        sessions: [meter("1"), meter("2")], goals: [asks("g1", "a", 1.2, 0), asks("g2", "b", 0.95, 1)],
+        sessions: [meter("1")], goals: [asks("g1", "a", 0.75, 0), asks("g2", "b", 0.95, 1)],
         prefs: [{ id: "dayEndsAt", value: endsAt, createdAt: 1, deletedAt: null }],
       }),
       null,
-      "window.__notes = []; window.Notification = function (title, o) { window.__notes.push([title, o.body]); };"
+      "window.__shift = 0; const real = Date.now.bind(Date); Date.now = () => real() + window.__shift;"
+      + " window.__notes = []; window.Notification = function (title, o) { window.__notes.push([title, o.body]); };"
       + " window.Notification.permission = 'granted'; window.Notification.requestPermission = () => {};",
     );
     const d = dom.window.document;
     const notes = () => dom.window.__notes.filter(([title]) => title === "Time is getting short").map(([, body]) => body);
     expect(notes()).toEqual([]);
-    d.querySelector(".runbar-stop").click();
+    dom.window.__shift = left / 10;
     await until(() => notes().length > 0, { what: "the notice" });
     await settle();
     expect(notes()).toEqual([expect.stringMatching(/^Alpha: .* to go, .* left today\.$/)]);

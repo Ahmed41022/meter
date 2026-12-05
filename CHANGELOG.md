@@ -7,6 +7,28 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+### Added
+
+- **Accepted + bonus**, beside Accepted on a project's tasks: a bonus for each
+  task on top of its price, such as a campaign's +$100 an accepted task. It is
+  its own line, so the task keeps its price, and it arrives on the payday
+  picked, by default the one after the task's. A rejection cancels it with the
+  rest of the task's money.
+- **Part of it**, when marking an upcoming payment already paid: what came
+  early, with the rest still expected on the payment's day.
+
+### Changed
+
+- Hours are **time on the clock**. Parallel tasks that ran together count their
+  shared hours once, so ten tasks over an eight-hour day are eight hours, not
+  eighty: on Today, the Overview, the calendar, When you work, each project and
+  company, and time goals. Each task is still paid for all of its own time, and
+  what an hour came to is the money over the clock's hours.
+- Upcoming payments lists one row for each client's money on a day, however
+  many payments were moved onto it, and says where they were moved from.
+  Several clients paid on one day are listed under that day once, with its
+  total. Answering such a row answers each payment in it, the oldest first.
+
 ## [1.6.0] — 2026-11-25
 
 Minor rather than major: the one new thing stored is a preference, which older

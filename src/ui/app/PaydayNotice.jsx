@@ -1,6 +1,7 @@
 import { formatMoney } from "../../domain/money.js";
 import { SETTING, saveSetting } from "../../storage/settings.js";
 import { clockFor } from "../../domain/payouts.js";
+import { byPayday } from "../../domain/payout.js";
 import { dayKey } from "../../domain/objectives.js";
 import PaymentAnswer, { payDay } from "../PaymentAnswer.jsx";
 
@@ -10,18 +11,20 @@ import PaymentAnswer, { payDay } from "../PaymentAnswer.jsx";
  * Payments tab that owns the one-time question about past paydays.
  */
 export default function PaydayNotice({ pay, state, now, answerPayment, setLaterDay }) {
+  // Payments of one client's on the same day are asked about together.
+  const [row] = byPayday(pay.overdue);
   return (
     <div className="banner" role="status">
       <span className="eyebrow">A payday has passed</span>
       <p>
-        {pay.overdue[0].company}&apos;s payday on {payDay(pay.overdue[0].date)}
-        {" "}({formatMoney(pay.overdue[0].cents, pay.overdue[0].currency)}) has passed.
+        {row.company}&apos;s payday on {payDay(row.date)}
+        {" "}({formatMoney(row.cents, row.currency)}) has passed.
         What happened?
       </p>
-      <PaymentAnswer key={pay.overdue[0].key} row={pay.overdue[0]}
-                     clock={clockFor(state, pay.overdue[0], now)}
+      <PaymentAnswer key={row.key} row={row}
+                     clock={clockFor(state, row, now)}
                      choices={["paid", "partial", "cancelled"]} dismissLabel="Later"
-                     onSave={(fields) => answerPayment(pay.overdue[0], fields)}
+                     onSave={(fields) => answerPayment(row, fields)}
                      onCancel={() => {
                        saveSetting(SETTING.PAYOUT_LATER, dayKey(now));
                        setLaterDay(dayKey(now));
