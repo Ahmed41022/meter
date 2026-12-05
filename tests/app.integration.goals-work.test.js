@@ -275,7 +275,6 @@ describe("when the day ends", () => {
       + " window.__notes = []; window.Notification = function (title, o) { window.__notes.push([title, o.body]); };"
       + " window.Notification.permission = 'granted'; window.Notification.requestPermission = () => {};",
     );
-    const d = dom.window.document;
     const notes = () => dom.window.__notes.filter(([title]) => title === "Time is getting short").map(([, body]) => body);
     expect(notes()).toEqual([]);
     dom.window.__shift = left / 10;
