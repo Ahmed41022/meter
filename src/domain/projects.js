@@ -107,7 +107,7 @@ export const addProject = (
   {
     name, rate, currency, offClock = false, perTask = null, paysOnAcceptance = false,
     company = "", bonusPerHour = null, taskLimit = null, sessionGoal = null, overallGoal = null,
-    parallelTasks = false, taskMinMs = null,
+    parallelTasks = false, taskMinMs = null, onCompletion = null, bonuses = [],
   },
   now,
   id,
@@ -136,6 +136,9 @@ export const addProject = (
       ...(!offClock && parallelTasks ? { parallelTasks: true } : {}),
       ...(!offClock && taskMinMs > 0 ? { taskMinMs } : {}),
       ...(!offClock && bonusPerHour > 0 ? { bonusPerHour } : {}),
+      // What a task handed in pays whatever its answer, and the bonuses.
+      ...(!offClock && onCompletion > 0 ? { onCompletion } : {}),
+      ...(!offClock && Array.isArray(bonuses) && bonuses.length ? { bonuses } : {}),
       ...(!offClock && taskLimit?.ms > 0
         ? { taskLimits: [{ from: null, ms: taskLimit.ms, factor: taskLimit.factor ?? 0 }] }
         : {}),

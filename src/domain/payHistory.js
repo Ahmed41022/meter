@@ -67,7 +67,7 @@ import { isBilled, sessionCents } from "./sessions.js";
 import { tasksFor } from "./tasks.js";
 import { taskState } from "./taskState.js";
 import { pricer } from "./terms.js";
-import { isCancelled, isPending, tasksOf } from "./earnings.js";
+import { isCancelled, isPending, partOf, tasksOf } from "./earnings.js";
 
 export const STATUS = {
   PAID: "paid", PARTIAL: "partial", CANCELLED: "cancelled",
@@ -273,7 +273,7 @@ const addWorkedLines = (state, now, index, base, clocks) => {
       if (named.length !== 1 || !tasks.has(named[0]) || !open(named[0])) continue;
       const task = tasks.get(named[0]);
       add(e.at, e.currency, {
-        key: `task:${task.id}:${e.kind || "other"}`, kind: "task", part: e.kind || "other",
+        key: `task:${task.id}:${partOf(e)}`, kind: "task", part: partOf(e),
         taskId: task.id, label: task.label, project: project.name, projectId: project.id, cents: e.cents, status: null,
       });
     }

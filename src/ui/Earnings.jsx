@@ -3,7 +3,7 @@ import { formatMoney } from "../domain/money.js";
 import { findTask, tasksFor } from "../domain/tasks.js";
 import {
   EARNING, PAY, isCancelled, isPending, isPieceOnly, perTask, perTaskCents, priceFor,
-  tasksOf,
+  partOf, tasksOf,
 } from "../domain/earnings.js";
 import { nextPaydays } from "../domain/payPeriod.js";
 import {
@@ -205,7 +205,7 @@ export default function Earnings({
                     {named ?? "no task"}
                   </button>
                 ) : (named ?? "no task")}
-                {" · "}{KIND_WORD[e.kind] ?? e.kind}
+                {" · "}{partOf(e) === "completion" ? "On completion" : KIND_WORD[e.kind] ?? e.kind}
                 {e.units ? ` · ${e.units} × ${formatMoney(Math.round(e.cents / e.units), e.currency)}` : ""}
                 {e.note ? ` · ${e.note}` : ""}
               </span>

@@ -1002,6 +1002,9 @@ describe("fixes: paydays and settling", () => {
     expect(page()).toMatch(/Work handed in right now would be paid on/);
     expect(page()).toMatch(/paid in the run for the period it was handed in, answered or not/);
     expect(page()).not.toMatch(/accepted right now/);
+    // What a status means is behind the "?" beside it.
+    d.querySelector('.help-q[aria-label="About Status"]').click();
+    await settle();
     expect(page()).toMatch(/a meter already running keeps going until you stop it/);
     expect(page()).not.toMatch(/stop the meter/);
   }, 30_000);

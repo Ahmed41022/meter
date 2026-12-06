@@ -59,9 +59,9 @@ describe("how a project pays, in its settings", () => {
     expect(words(d)).not.toMatch(/Acceptance reward/);
     expect(save(d).disabled).toBe(true);
     expect(words(d)).toMatch(/What does one task pay\?/);
-    await type(dom, field(d, "Per accepted task"), "0");
+    await type(dom, field(d, "On acceptance"), "0");
     expect(save(d).disabled).toBe(true);
-    await type(dom, field(d, "Per accepted task"), "500");
+    await type(dom, field(d, "On acceptance"), "500");
     expect(words(d)).toMatch(/Apply the new way it pays/);
     save(d).click();
     await settle();
@@ -77,7 +77,7 @@ describe("how a project pays, in its settings", () => {
   it("reaches the past when asked, and can be undone", async () => {
     const { dom, d } = await open(seed());
     await model(d, "Per task");
-    await type(dom, field(d, "Per accepted task"), "500");
+    await type(dom, field(d, "On acceptance"), "500");
     await reach(d, "Past included");
     expect(words(d)).toMatch(/Hours already recorded stop paying/);
     save(d).click();
@@ -97,9 +97,9 @@ describe("how a project pays, in its settings", () => {
     const on = () => d.querySelector('[aria-label="How this project pays"] [aria-selected="true"]').textContent;
     expect(on()).toBe("Per task");
     expect(words(d)).not.toMatch(/has to be a number above zero|What does/);
-    await type(dom, field(d, "Per accepted task"), "");
+    await type(dom, field(d, "On acceptance"), "");
     expect(save(d).disabled).toBe(true);
-    await type(dom, field(d, "Per accepted task"), "600");
+    await type(dom, field(d, "On acceptance"), "600");
     save(d).click();
     await settle();
     expect(proj(dom)).toMatchObject({ perTask: 600, currentRate: 0 });
@@ -124,7 +124,7 @@ describe("how a project pays, in its settings", () => {
     await model(d, "By the hour");
     await type(dom, field(d, "Hourly rate"), "30");
     await choose(d, "What acceptance pays", "A flat amount");
-    expect(field(d, "Per accepted task").value).toBe("500");
+    expect(field(d, "On acceptance").value).toBe("500");
     save(d).click();
     await settle();
     expect(proj(dom)).toMatchObject({ currentRate: 30, perTask: 500 });

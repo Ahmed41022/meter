@@ -5,6 +5,7 @@ import { payDay } from "../PaymentAnswer.jsx";
 import { isOpen } from "../../domain/time.js";
 import { liveSessions } from "../../domain/sessions.js";
 import { paysOnAcceptance } from "../../domain/earnings.js";
+import { completionPrice } from "../../domain/bonuses.js";
 import {
   findTask, removeTask, renameTask, setTaskNote, setTaskPrice, setTaskRate,
 } from "../../domain/tasks.js";
@@ -79,12 +80,21 @@ export function taskActions({ commit, flash, stateRef, project }) {
       commit((s) => {
         const live = s.projects.find((p) => p.id === project.id);
         if (!live) return s;
-        const answered = answerTasks(s, live, taskIds, answer, when);
+        // `uid` lets the answer write what it pays: the campaigns running
+        // now, and a completion price for a task answered straight from open.
+        const answered = answerTasks(s, live, taskIds, answer, when, uid);
         return bonus && answer === TASK.ACCEPTED
           ? addAcceptanceBonus(answered, live, taskIds, bonus, when, uid) : answered;
       });
       const one = taskIds.length === 1;
       const count = `${taskIds.length} task${one ? "" : "s"}`;
+      // What the project's running campaigns paid, said with the rest.
+      const before = new Set((snapshot.earnings ?? []).map((e) => e.id));
+      const campaigns = (stateRef.current.earnings ?? [])
+        .filter((e) => !before.has(e.id) && e.bonusId && !e.deletedAt);
+      const fromCampaigns = campaigns.length === 0 ? ""
+        : ` ${formatMoney(campaigns.reduce((a, e) => a + e.cents, 0), project.currency)} in campaign bonuses${
+          campaigns.some((e) => e.later > 0) ? ", some on a later payday" : ""}.`;
       const extra = bonus && answer === TASK.ACCEPTED
         ? ` A ${formatMoney(bonus.cents, project.currency)} bonus${one ? "" : " each"} ${
           bonus.payday ? `is on ${payDay(bonus.payday)}` : `comes with ${one ? "its" : "their"} pay`}.` : "";
@@ -92,9 +102,10 @@ export function taskActions({ commit, flash, stateRef, project }) {
       // cancelled by answering one task in it.
       flash(
         answer === TASK.ACCEPTED
-          ? `${count} accepted. ${one ? "Its hours and its own reward are" : "Their hours and their own rewards are"} paid.${extra}`
-          : `${count} rejected. ${one ? "Its" : "Their"} money is cancelled and the hours `
-            + "stay on the record; answering Accepted puts the money back.",
+          ? `${count} accepted. ${one ? "Its hours and its own reward are" : "Their hours and their own rewards are"} paid.${extra}${fromCampaigns}`
+          : `${count} rejected. ${one ? "Its" : "Their"} money is cancelled`
+            + (completionPrice(project) !== null ? `, all but the ${formatMoney(Math.round(completionPrice(project) * 100), project.currency)} for completion` : "")
+            + ", and the hours stay on the record; answering Accepted puts the money back.",
         "Undo", () => commit(() => snapshot),
       );
     },

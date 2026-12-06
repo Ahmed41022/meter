@@ -308,7 +308,7 @@ describe("creating a project that is paid per task", () => {
     expect(d.querySelector('[aria-label="How this project pays"]')).not.toBeNull();
     expect(field(d, "Hourly rate")).not.toBeNull();
     await pick(d, "Per task");
-    expect(field(d, "Per accepted task")).not.toBeNull();
+    expect(field(d, "On acceptance")).not.toBeNull();
     expect(field(d, "Hourly rate")).toBeUndefined();
   }, 25_000);
 
@@ -325,7 +325,7 @@ describe("creating a project that is paid per task", () => {
     const { dom, d } = await open();
     await pick(d, "Per task");
     setValue(dom.window, field(d, "Name"), "Batch work");
-    setValue(dom.window, field(d, "Per accepted task"), "250");
+    setValue(dom.window, field(d, "On acceptance"), "250");
     await settle();
     btn(d, /^Add project$/i).click();
     await settle();

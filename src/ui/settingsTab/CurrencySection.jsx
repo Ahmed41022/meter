@@ -1,3 +1,4 @@
+import HelpLabel from "../Help.jsx";
 import { offerableCurrencies } from "../../domain/fx.js";
 import { HOSTS } from "../../fx/rates.js";
 import { currencyLabel, currencyName } from "../currencyNames.js";
@@ -121,16 +122,15 @@ export default function CurrencySection({
           </select>
         </div>
         <label className="field" style={{ marginTop: 16 }}>
-          <span className="eyebrow">Show totals in</span>
+          <HelpLabel label="Show totals in">
+            Shared by every device that syncs. Without usable rates, totals stay as earned.
+          </HelpLabel>
           <select className="inp" value={displayCurrency}
                   onChange={(e) => onDisplayCurrency(e.target.value)}>
             {shown.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}
             <option value="earned">As earned</option>
           </select>
         </label>
-        <div className="hint">
-          Shared by every device that syncs. Without usable rates, totals stay as earned.
-        </div>
       </div>
 
       <p className="fx-note">

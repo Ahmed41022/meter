@@ -183,6 +183,37 @@ export const CSS = `
    After a row of choices that wedges the text against the buttons. */
 .modes + .hint{margin-top:10px;}
 .hint.warn{color:var(--amber);}
+/* The "?" beside a label, and what it opens (Help.jsx). Small to look at, but
+   its reach is a finger's: the ring is drawn on the button, the hit area is
+   the larger box around it. */
+.help-q{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:16px;height:16px;margin-left:7px;padding:0;border-radius:999px;
+  border:1px solid var(--line-hi);background:transparent;color:var(--muted);
+  font:700 10px/1 var(--sans);letter-spacing:0;text-transform:none;cursor:pointer;
+  vertical-align:1px;}
+.help-q::before{content:"?";}
+.help-q::after{content:"";position:absolute;inset:-9px;}
+.help-q:hover,.help-q[aria-expanded="true"]{border-color:var(--jade);color:var(--jade);}
+.help-q:focus-visible{outline:2px solid var(--jade);outline-offset:2px;}
+.help-text{display:block;margin-top:0;}
+.sec-head + .help-text{margin-top:-4px;}
+/* Bonus campaigns, in a project's settings and the create card. */
+.bonus-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:10px 0;border-top:1px solid var(--line-2);}
+.bonus-row:first-of-type{border-top:0;}
+.bonus-what{min-width:0;flex:1;}
+.bonus-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
+.bonus-sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px;overflow-wrap:anywhere;}
+.bonus-acts{display:flex;gap:4px;flex:none;}
+.bonus-past{font-size:12.5px;color:var(--ink-2);margin-top:6px;}
+.bonus-form{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);}
+.bonus-form .controls{margin-top:6px;}
+.bonuses{margin-bottom:16px;}
+/* A date box has a width of its own that will not shrink to its half of the
+   row; on a phone the form's choices stack, so none is cut to a few letters. */
+.bonus-form .pair > *{min-width:0;}
+.bonus-form .inp{min-width:0;width:100%;box-sizing:border-box;}
+@media (max-width:520px){.bonus-form .pair{flex-direction:column;gap:0;}}
 
 /* Nothing typed on the settings panel is saved until this says so. */
 .savebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px;

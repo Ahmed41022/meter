@@ -13,6 +13,9 @@ import RateTerms from "./settings/RateTerms.jsx";
 import CompanyPayday from "./settings/CompanyPayday.jsx";
 import ProjectState from "./settings/ProjectState.jsx";
 import Danger from "./settings/Danger.jsx";
+import BonusCampaigns from "./settings/BonusCampaigns.jsx";
+import HelpLabel from "./Help.jsx";
+import { uid } from "./app/shared.js";
 
 // Read from here by ProjectView, which asks without opening the panel.
 export { unsavedSettings };
@@ -20,6 +23,7 @@ export { unsavedSettings };
 export default function Settings({
   project, projects = [], onPatch, onDeleteProject, onSetStatus, hasRunningSession,
   payPeriod = null, companies = [], onSetPayPeriod, now = Date.now(), onSetTerms, onOpenSettings,
+  bonusMissed = null, onGiveBonus = null,
 }) {
   const [form, setForm] = useState(() => restored(project, payPeriod));
   /**
@@ -72,6 +76,9 @@ export default function Settings({
 
   const { name, company, rate, reward, each, perHour, period, sessionGoal, overallGoal } = form;
   const { limit, over, least, model } = form;
+  // Older drafts, kept from before these existed, lack them.
+  const done = form.done ?? "";
+  const bonuses = form.bonuses ?? [];
   const work = !isOffClock(project);
   const piece = work && model === MODEL.PER_TASK;
   const modelChanged = work && model !== saved.model;
@@ -81,6 +88,9 @@ export default function Settings({
    * paying the old way under a switch that says the new one.
    */
   const payMissing = piece ? !(Number(each) > 0) : modelChanged && !(Number(rate) > 0);
+  // Empty is none; anything else has to be an amount above zero.
+  const doneRefused = done.trim() !== "" && !(Number(done) > 0);
+  const doneChanged = !isOffClock(project) && !doneRefused && done !== (saved.done ?? "");
   // Not a number of hours: left as it is, and said so beside the box.
   const leastMs = readHours(least);
 
@@ -148,7 +158,7 @@ export default function Settings({
     normaliseGoal(isOffClock(project) ? { ...goal, type: "time" } : goal);
 
   const save = () => {
-    if (payMissing) return;
+    if (payMissing || doneRefused) return;
     const parsed = Number(rate);
     /** The amount, but only for the model actually chosen. */
     const chosen = (kind, value) =>
@@ -172,6 +182,10 @@ export default function Settings({
         bonusPerHour: piece ? null : chosen(REWARD.PER_HOUR, Number(perHour)),
         perTask: piece ? Number(each) : chosen(REWARD.PER_TASK, Number(each)),
       }),
+      // A changed completion price goes through `onSetTerms` below, where it
+      // can reach the tasks already handed in.
+      ...(doneChanged && !onSetTerms ? { onCompletion: done.trim() === "" ? null : Number(done) } : {}),
+      ...(JSON.stringify(bonuses) !== JSON.stringify(saved.bonuses ?? []) ? { bonuses } : {}),
       sessionGoal: asGoal(sessionGoal),
       overallGoal: asGoal(overallGoal),
     });
@@ -181,7 +195,7 @@ export default function Settings({
     // is new. "No schedule" for a company that has none has nothing to say,
     // and writes nothing rather than an empty record.
     if (target && (rule !== null || scheduleOf(target) !== null)) onSetPayPeriod?.(target, rule);
-    if ((rateChanged || limitChanged || modelChanged) && onSetTerms) {
+    if ((rateChanged || limitChanged || modelChanged || doneChanged) && onSetTerms) {
       onSetTerms({
         pay: !modelChanged ? null : {
           model,
@@ -193,6 +207,7 @@ export default function Settings({
         limit: limitChanged
           ? { ms: limit.trim() === "" ? null : Math.round(limitHours * HOUR), factor: overPct / 100 }
           : null,
+        completion: doneChanged ? { price: done.trim() === "" ? null : Number(done) } : null,
       }, scope);
     }
     setScope(SCOPE.FORWARD);
@@ -216,7 +231,14 @@ export default function Settings({
                  each={each} perHour={perHour} set={set} onKey={onKey}
                  limitRefused={limitRefused} limitHours={limitHours} overPct={overPct}
                  rateChanged={rateChanged} limitChanged={limitChanged} scope={scope}
-                 setScope={setScope} hasRunningSession={hasRunningSession} />
+                 setScope={setScope} hasRunningSession={hasRunningSession}
+                 done={done} doneChanged={doneChanged} doneRefused={doneRefused} />
+
+      {work && (
+        <BonusCampaigns bonuses={bonuses} saved={saved.bonuses ?? []} currency={project.currency}
+                        onChange={(next) => set({ bonuses: next })} onKey={onKey} newId={uid}
+                        missed={bonusMissed} onGivePast={onGiveBonus} />
+      )}
 
       <CompanyPayday project={project} projects={projects} company={company}
                      setCompany={setCompany} onKey={onKey} target={target} clash={clash}
@@ -224,14 +246,14 @@ export default function Settings({
                      period={period} setPeriod={setPeriod} rule={rule} now={now}
                      onOpenSettings={onOpenSettings} />
 
-      <div className="sec-head" style={{ marginTop: 22 }}>
-        <span className="eyebrow">Session goal</span>
-      </div>
+      <HelpLabel head label="Session goal" style={{ marginTop: 22 }}>
+        A target for one sitting, in money or time, which the meter counts toward. Optional.
+      </HelpLabel>
       {goalFields(project, set, "sessionGoal", sessionGoal, false)}
 
-      <div className="sec-head" style={{ marginTop: 10 }}>
-        <span className="eyebrow">Overall goal</span>
-      </div>
+      <HelpLabel head label="Overall goal" style={{ marginTop: 10 }}>
+        A target for a week, a month or the whole project, in money or time. Optional.
+      </HelpLabel>
       {goalFields(project, set, "overallGoal", overallGoal, true)}
 
       {/*
@@ -249,7 +271,7 @@ export default function Settings({
         {dirty ? (
           <>
             <span className="savebar-note">Unsaved changes</span>
-            <button className="btn primary" disabled={payMissing} onClick={save}>Save changes</button>
+            <button className="btn primary" disabled={payMissing || doneRefused} onClick={save}>Save changes</button>
             <button className="btn ghost" onClick={() => setForm(saved)}>Discard</button>
           </>
         ) : (
@@ -262,10 +284,6 @@ export default function Settings({
           already happened". Everything above is typed and staged; everything
           below is one click with an immediate consequence, which is why it
           has no Save of its own to go looking for. */}
-      <p className="hint" style={{ marginTop: 10 }}>
-        Everything above here is saved together with that button. Everything below takes
-        effect the moment you press it.
-      </p>
 
       <ProjectState project={project} onPatch={onPatch} onSetStatus={onSetStatus} />
 

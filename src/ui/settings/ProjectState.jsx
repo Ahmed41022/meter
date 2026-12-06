@@ -1,6 +1,7 @@
 import { isOffClock, statusOf } from "../../domain/projects.js";
 import { allowsParallel } from "../../domain/concurrency.js";
 import { paysOnAcceptance } from "../../domain/earnings.js";
+import HelpLabel from "../Help.jsx";
 
 /**
  * The controls below the Save bar: what a project counts as, when it pays and
@@ -10,9 +11,12 @@ import { paysOnAcceptance } from "../../domain/earnings.js";
 export default function ProjectState({ project, onPatch, onSetStatus }) {
   return (
     <>
-      <div className="sec-head" style={{ marginTop: 22 }}>
-        <span className="eyebrow">Counts as</span>
-      </div>
+      <HelpLabel head label="Counts as" style={{ marginTop: 22 }}>
+        Off the clock is for what you track but don&apos;t work: sleep, play, time away. The hours
+        stay recorded and get their own panel; they never reach an earnings figure. Everything
+        from here down takes effect the moment you press it; what is above the Save bar waits
+        for Save.
+      </HelpLabel>
       {/* One choice between two states, so a segmented control — `.btn` grows
           to fill its row, which turned a toggle into two slabs the size of
           Save buttons. */}
@@ -28,16 +32,17 @@ export default function ProjectState({ project, onPatch, onSetStatus }) {
           Off the clock
         </button>
       </div>
-      <div className="hint">
-        Off the clock is for what you track but don&apos;t work: sleep, play, time away. The hours
-        stay recorded and get their own panel; they never reach an earnings figure.
-      </div>
 
       {!isOffClock(project) && (
         <>
-          <div className="sec-head" style={{ marginTop: 22 }}>
-            <span className="eyebrow">When it pays</span>
-          </div>
+          <HelpLabel head label="When it pays" style={{ marginTop: 22 }}>
+            Paid once accepted means nothing counts as earned until somebody says yes. Sessions
+            start out <strong>pending</strong> and stay that way when you submit, reported on
+            their own line rather than in your earnings; the acceptance reward waits beside them.
+            Accepting pays both. A rejection cancels both, and the hours stay on the record with
+            their time and without their money. What completion pays is earned on hand-in either
+            way, and a rejection leaves it.
+          </HelpLabel>
           <div className="modes" role="tablist" aria-label="When this project pays">
             <button role="tab" aria-selected={!paysOnAcceptance(project)}
                     className={"seg-btn" + (paysOnAcceptance(project) ? "" : " on")}
@@ -50,17 +55,13 @@ export default function ProjectState({ project, onPatch, onSetStatus }) {
               Once accepted
             </button>
           </div>
-          <div className="hint">
-            Paid once accepted means nothing counts as earned until somebody says yes. Sessions
-            start out <strong>pending</strong> and stay that way when you submit, reported on
-            their own line rather than in your earnings; the acceptance reward waits beside them.
-            Accepting pays both. A rejection cancels both, and the hours stay on the record with
-            their time and without their money.
-          </div>
 
-          <div className="sec-head" style={{ marginTop: 22 }}>
-            <span className="eyebrow">Parallel tasks</span>
-          </div>
+          <HelpLabel head label="Parallel tasks" style={{ marginTop: 22 }}>
+            Allowed is for work whose clock keeps ticking while something else does the waiting.
+            Several of its tasks can run at once, and it can run beside other projects; whatever
+            is not your main task says <strong>working in background</strong>. Each task&apos;s
+            time counts in full for its money, and the hours count once on the clock.
+          </HelpLabel>
           <div className="modes" role="tablist" aria-label="Whether this project's tasks can run in parallel">
             {[[false, "One at a time"], [true, "Allowed"]].map(([on, label]) => (
               <button key={label} role="tab" aria-selected={allowsParallel(project) === on}
@@ -70,18 +71,12 @@ export default function ProjectState({ project, onPatch, onSetStatus }) {
               </button>
             ))}
           </div>
-          <div className="hint">
-            Allowed is for work whose clock keeps ticking while something else does the waiting.
-            Several of its tasks can run at once, and it can run beside other projects; whatever
-            is not your main task says <strong>working in background</strong>. Each task&apos;s
-            time counts in full, so the hours can add up to more than the clock on the wall.
-          </div>
         </>
       )}
 
-      <div className="sec-head" style={{ marginTop: 22 }}>
-        <span className="eyebrow">Status</span>
-      </div>
+      <HelpLabel head label="Status" style={{ marginTop: 22 }}>
+        {statusText(project)}
+      </HelpLabel>
       {/* Three states, one control — two checkboxes could express "paused and
           done", which is not a thing a project can be. */}
       <div className="modes" role="tablist" aria-label="Project status">
@@ -93,8 +88,12 @@ export default function ProjectState({ project, onPatch, onSetStatus }) {
           </button>
         ))}
       </div>
-      <div className="hint">
-        {statusOf(project) === "done"
+    </>
+  );
+}
+
+/** What the project's status means, for the one it has now. */
+const statusText = (project) => (statusOf(project) === "done"
           ? "Finished. It has left the Targets panel and won't take new time, and its page now "
             + "reports what it came to. Every hour it recorded is still in your history."
           : statusOf(project) === "paused"
@@ -102,8 +101,4 @@ export default function ProjectState({ project, onPatch, onSetStatus }) {
               + "time — set it running again when you come back to it."
             : "Paused keeps it in place for work that has gone quiet. Done files it away with a "
               + "closing summary. Both leave Targets and take no new time, though a meter already "
-              + "running keeps going until you stop it; neither hides any history."}
-      </div>
-    </>
-  );
-}
+              + "running keeps going until you stop it; neither hides any history.");

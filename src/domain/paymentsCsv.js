@@ -38,7 +38,9 @@ export const STATUS_WORD = {
   [STATUS.NETTED]: "Nothing to come", [STATUS.COMING]: "Coming",
 };
 
-const KIND_NAMES = { hours: "Hours", piece: "Per accepted item", bonus: "Bonus", adjust: "Adjustment" };
+const KIND_NAMES = {
+  hours: "Hours", completion: "On completion", piece: "Per accepted item", bonus: "Bonus", adjust: "Adjustment",
+};
 
 /** A line as a kind and a label: "Bonus" and "batch 4417", as the screen
  *  prints them. */

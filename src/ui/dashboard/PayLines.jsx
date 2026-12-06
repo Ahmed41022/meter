@@ -2,10 +2,14 @@ import { useState } from "react";
 import { formatMoney } from "../../domain/money.js";
 import { KIND_WORD } from "../Earnings.jsx";
 
+/** What a line of a task's money is called. */
+const partWord = (part) => (part === "hours" ? "Hours" : part === "completion" ? "On completion"
+  : KIND_WORD[part] ?? "Other");
+
 /** A line's words, as the panel has always printed them: the kind first and
  *  the task after, "Bonus · batch 4417", or a shared reward and its count. */
 export const lineText = (t) => (t.kind === "reward" ? `${t.label} · ${t.covers} tasks`
-  : `${t.part === "hours" ? "Hours" : KIND_WORD[t.part] ?? "Other"}${
+  : `${partWord(t.part)}${
     t.kind === "extra"
       ? [t.label, t.taskLabel].filter(Boolean).map((x) => ` · ${x}`).join("")
       : ` · ${t.label}`}`);
@@ -22,7 +26,7 @@ export function LineName({ t }) {
       {t.kind === "reward" ? lineText(t) : (
         <>
           <span className="payline-kind">
-            {t.part === "hours" ? "Hours" : KIND_WORD[t.part] ?? "Other"}
+            {partWord(t.part)}
           </span>
           {t.kind === "extra"
             ? [t.label, t.taskLabel].filter(Boolean).map((x) => ` · ${x}`).join("")

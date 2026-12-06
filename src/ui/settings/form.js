@@ -4,6 +4,7 @@ import { bonusPerHour, perTask, rewardModel } from "../../domain/earnings.js";
 import { modelOf } from "../../domain/payModel.js";
 import { currentLimit } from "../../domain/terms.js";
 import { hoursText, projectMinimum } from "../../domain/minimum.js";
+import { bonusesOf, completionPrice } from "../../domain/bonuses.js";
 
 /**
  * The panel's form: how a project and its company's schedule become the strings
@@ -89,6 +90,9 @@ export const formOf = (project, payPeriod) => ({
   reward: rewardModel(project) ?? "none",
   each: perTask(project) === null ? "" : String(perTask(project)),
   perHour: bonusPerHour(project) === null ? "" : String(bonusPerHour(project)),
+  // What a task handed in pays whatever its answer, and the campaigns.
+  done: completionPrice(project) === null ? "" : String(completionPrice(project)),
+  bonuses: bonusesOf(project),
   sessionGoal: project.sessionGoal || { type: "money", target: "" },
   overallGoal: project.overallGoal || { type: "money", target: "", period: "week" },
 });

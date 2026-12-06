@@ -7,6 +7,32 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+### Added
+
+- **On completion**, beside the acceptance price, on a new project and in a
+  project's settings: what each task handed in pays whether it is accepted or
+  rejected, such as $100 a task and $400 more once accepted. A rejection
+  cancels the rest of the task's money and leaves this; it lands on the task's
+  payday and is listed as "On completion". Set with the past included, it
+  reaches every task already handed in, rejected ones too. Hourly projects can
+  have one as well.
+- **Bonuses**, optional, on a new project and in a project's settings, picked
+  from a list (a flat amount per accepted task, extra per hour once accepted,
+  a flat amount per task handed in) or set up with Custom: per task or per
+  hour, on acceptance or on completion, arriving with the task's pay or up to
+  three paydays later, with first and last days if it has them. Several can
+  run at once. Accepting or handing in a task pays each one running, once per
+  task, and a bonus set up late says which tasks it missed and can be given to
+  them.
+
+### Changed
+
+- In settings, the explanations under each box are behind a **?** beside its
+  label; warnings still show. The per-task price is called "On acceptance".
+
+Older builds read the new fields as ordinary lines of the task: they would
+cancel a rejected task's completion money if they answered it.
+
 ## [1.7.0] — 2026-12-05
 
 Minor rather than major: what is new in the ledger is optional fields older

@@ -195,6 +195,15 @@ export const tasksOf = (earning) => {
   return earning?.taskId ? [earning.taskId] : [];
 };
 
+/**
+ * Which line of a task's money an earning is, where its money is listed by
+ * kind: its kind, except that a task's completion price is a line of its own,
+ * "On completion", so it never reads as money for an accepted item.
+ */
+export const COMPLETION_PART = "completion";
+export const partOf = (earning) =>
+  (earning?.onCompletion === true && !earning.bonusId ? COMPLETION_PART : earning?.kind || "other");
+
 export const namesTask = (earning, taskId) =>
   !!taskId && tasksOf(earning).includes(taskId);
 
@@ -256,7 +265,8 @@ export const sessionEarnedCents = (state, sessionId) =>
 export const earningsIn = (earnings, from, to) =>
   earnings.filter((e) => e.at >= from && e.at < to);
 
-export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, note = "", status, taskIds = [], units = null, sessionId = null, payday = null, received = false, currency = null, onAcceptance = false }, now, id) => {
+export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, note = "", status, taskIds = [], units = null, sessionId = null, payday = null, received = false, currency = null, onAcceptance = false,
+  onCompletion = false, bonusId = null, later = 0 }, now, id) => {
   const amount = Math.round(cents);
   if (!Number.isFinite(amount) || amount === 0) return state;
   // An earning has no span, only this instant, so without one it belongs to
@@ -307,6 +317,14 @@ export const addEarning = (state, project, { cents, kind = EARNING.BONUS, at, no
         // A bonus paid for a task's acceptance, on top of its price: never the
         // task's own reward, which handing it in again would re-price.
         ...(onAcceptance === true ? { onAcceptance: true } : {}),
+        // Money the task earned by being handed in, which a rejection does
+        // not take back (bonuses.js).
+        ...(onCompletion === true ? { onCompletion: true } : {}),
+        // The campaign it came from, and how many paydays behind the task's
+        // own it lands: counted from the task's payday whenever that turns
+        // out to be, which on work paid once accepted is not known yet.
+        ...(bonusId ? { bonusId: String(bonusId) } : {}),
+        ...(Number.isInteger(later) && later > 0 ? { later } : {}),
         createdAt: now,
         deletedAt: null,
       },

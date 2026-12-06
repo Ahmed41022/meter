@@ -1,3 +1,4 @@
+import HelpLabel from "../Help.jsx";
 import { PERIODS } from "../../domain/performance.js";
 import {
   BY_COMPANY_ORDERS, BY_PROJECT_ORDERS, CARD_ORDERS, EARNINGS_ORDERS, LIFE_ORDERS,
@@ -44,7 +45,9 @@ export default function DefaultsSection({
       <h2 className="settings-title" id="settings-defaults">Defaults</h2>
       <div className="panel">
         <label className="field">
-          <span className="eyebrow">Overview opens on</span>
+          <HelpLabel label="Overview opens on">
+            These defaults are shared by every device that syncs. The theme is per device.
+          </HelpLabel>
           <select className="inp" value={overviewPeriod}
                   onChange={(e) => onOverviewPeriod(e.target.value)}>
             <option value="last">The last one used on this device</option>
@@ -71,9 +74,6 @@ export default function DefaultsSection({
           </select>
         </label>
         <div className="hint day-ends">{endsWords(dayEndsAt)}</div>
-        <div className="hint">
-          Shared by every device that syncs. The theme above is per device.
-        </div>
       </div>
     </section>
   );

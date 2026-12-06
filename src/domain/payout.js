@@ -98,9 +98,12 @@ import { fold, isOffClock } from "./projects.js";
 import { tasksFor } from "./tasks.js";
 import { pricer } from "./terms.js";
 import { TASK, taskState } from "./taskState.js";
-import { EARNING, isCancelled, isPending, paysOnAcceptance, tasksOf } from "./earnings.js";
+import {
+  COMPLETION_PART, EARNING, isCancelled, isPending, partOf, paysOnAcceptance, tasksOf,
+} from "./earnings.js";
 import { OUTCOME, answersByPayment, livePayouts, payoutKey } from "./payouts.js";
 import { dayOnClock, isDay, payHistoryFor, payPeriodFor, paydayOn, paydayThrough } from "./payPeriod.js";
+import { shiftPayday } from "./bonuses.js";
 
 /** What the clock earned under one task, at whatever rate each sitting is
  *  valued at, time over a limit at its share. Idle time is left out, as it
@@ -129,7 +132,7 @@ const into = (map, key, seed) => {
 
 /** Where a task's own lines sit among themselves: the clock first, then the
  *  kinds of earning in the order Earnings lists them, anything else last. */
-const PARTS = ["hours", EARNING.PIECE, EARNING.BONUS, EARNING.ADJUSTMENT];
+const PARTS = ["hours", COMPLETION_PART, EARNING.PIECE, EARNING.BONUS, EARNING.ADJUSTMENT];
 const partRank = (part) => {
   const at = PARTS.indexOf(part);
   return at === -1 ? PARTS.length : at;
@@ -287,7 +290,15 @@ export const forecastRows = (state, now, settled = false) => {
     const byAnswer = paysOnAcceptance(project);
     for (const task of tasksFor(project)) {
       const status = taskState(task);
-      if (status === null || status === TASK.CANCELLED) continue;
+      if (status === null) continue;
+      /*
+       * A rejected task's money is not coming, all but what it earned by
+       * being handed in (bonuses.js): that lands on the payday its answer
+       * would have paid on, as an acceptance's would.
+       */
+      const rejected = status === TASK.CANCELLED;
+      const mine = (sole.get(task.id) ?? []).filter((e) => !rejected || e.onCompletion === true);
+      if (rejected && mine.length === 0) continue;
       const pendingReview = byAnswer && status === TASK.SUBMITTED;
 
       /*
@@ -312,7 +323,8 @@ export const forecastRows = (state, now, settled = false) => {
        * answer itself only stands in where a ledger somehow lacks one.
        */
       const handedIn = Number.isFinite(task.submittedAt) ? task.submittedAt : task.stateAt;
-      const pay = paydayFor(rule, pendingReview ? now : byAnswer ? task.stateAt : handedIn);
+      const anchor = pendingReview ? now : byAnswer ? task.stateAt : handedIn;
+      const pay = paydayFor(rule, anchor);
       if (pay === null) continue;
 
       /*
@@ -348,15 +360,16 @@ export const forecastRows = (state, now, settled = false) => {
        * already paid, which leaves them off, or moved to a day of their own,
        * which dates them there and leaves the rest of the task where it was.
        */
-      if ((task.hoursReceived === true) === settled) {
+      if (!rejected && (task.hoursReceived === true) === settled) {
         const hoursPay = isDay(task.hoursPayday) ? paydayOn(rule, task.hoursPayday) : pay;
         add(hoursPay, currency, "hours", hourlyCents(byTask, project, task.id, now), null,
             dayOrNull(task.hoursReceivedOn));
       }
       // Only lines naming this task alone. A reward shared across many tasks
       // is not this one's to date, and is dated on its own below.
-      for (const earning of sole.get(task.id) ?? []) {
-        add(pay, earning.currency, earning.kind || "other", earning.cents, earning.id,
+      for (const earning of mine) {
+        // A campaign's money can land paydays behind the task's own.
+        add(earning.later > 0 ? shiftPayday(rule, pay, anchor, earning.later) : pay, earning.currency, partOf(earning), earning.cents, earning.id,
             dayOrNull(earning.receivedOn));
       }
 
@@ -442,12 +455,12 @@ export const forecastRows = (state, now, settled = false) => {
       // Moved to a payday of its own, a task's bonus still goes with the
       // task's answer: a rejected task's money is not coming, whatever date
       // it was given.
-      if (task && taskState(task) === TASK.CANCELLED) continue;
+      if (task && taskState(task) === TASK.CANCELLED && earning.onCompletion !== true) continue;
       const row = into(isPending(earning) ? waiting : due, `${client}|${pay.date}|${earning.currency}`,
                        { client, company, at: pay.at, date: pay.date, currency: earning.currency });
       row.cents += earning.cents;
       row.tasks.push({
-        key: `extra:${earning.id}`, kind: "extra", part: earning.kind || "other",
+        key: `extra:${earning.id}`, kind: "extra", part: partOf(earning),
         earningId: earning.id, label: earning.note || "", project: project.name,
         projectId: project.id, cents: earning.cents,
         ...(task ? { taskId: task.id, taskLabel: task.label } : {}),

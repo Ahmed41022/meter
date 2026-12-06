@@ -1,7 +1,9 @@
 import {
   addProject, patchProject, removeProject, setStatus,
 } from "../../domain/projects.js";
-import { repriceHourlyRewards } from "../../domain/settle.js";
+import {
+  applyBonusToPast, applyCompletionToPast, bonusMissedBy, repriceHourlyRewards,
+} from "../../domain/settle.js";
 import { setPayPeriod } from "../../domain/payPeriod.js";
 import { setPayModel } from "../../domain/payModel.js";
 import { SCOPE, setOwnLimit, setProjectRate, setTaskLimit } from "../../domain/terms.js";
@@ -24,7 +26,7 @@ export function projectActions({ commit, flash, stateRef, project, setOpenProjec
       // Asked while the person is clicking: see onSetTerms.
       if (patch.taskMinMs > 0 && patch.taskMinMs !== project.taskMinMs) askToNotify();
     },
-    onSetTerms: ({ rate, limit, pay = null }, scope) => {
+    onSetTerms: ({ rate, limit, pay = null, completion = null }, scope) => {
       const snapshot = stateRef.current;
       const at = Date.now();
       commit((s) => {
@@ -37,6 +39,12 @@ export function projectActions({ commit, flash, stateRef, project, setOpenProjec
           // from the old limit; reaching the past, it follows the new.
           if (scope === SCOPE.ALL) next = repriceHourlyRewards(next, project.id, at);
         }
+        // A completion price set or changed: from now on, the next hand-in
+        // reads it; with the past, every task handed in is paid it now.
+        if (completion) {
+          next = patchProject(next, project.id, { onCompletion: completion.price });
+          if (scope === SCOPE.ALL) next = applyCompletionToPast(next, project.id, at, uid);
+        }
         return next;
       });
       // Asked here, while the person is clicking: the crossing itself
@@ -47,6 +55,22 @@ export function projectActions({ commit, flash, stateRef, project, setOpenProjec
       if (scope === SCOPE.ALL) {
         flash("Repriced the whole project.", "Undo", () => commit(() => snapshot));
       }
+    },
+    /* How many tasks a campaign missed, and paying it to them: the tasks
+       accepted (or handed in) within its days before it was set up. */
+    bonusMissed: (bonusId) => {
+      const s = stateRef.current;
+      const live = s.projects.find((p) => p.id === project.id) ?? project;
+      return bonusMissedBy(s, live, bonusId).length;
+    },
+    onGiveBonus: (bonusId) => {
+      const snapshot = stateRef.current;
+      const live = snapshot.projects.find((p) => p.id === project.id) ?? project;
+      const count = bonusMissedBy(snapshot, live, bonusId).length;
+      commit((s) => applyBonusToPast(s, s.projects.find((p) => p.id === project.id) ?? project,
+                                     bonusId, Date.now(), uid));
+      flash(`Bonus given to ${count} task${count === 1 ? "" : "s"}, each on the payday it would have had.`,
+            "Undo", () => commit(() => snapshot));
     },
     onSetOwnLimit: (taskId, ms) => commit((s) => setOwnLimit(s, project.id, taskId, ms)),
     onSetOwnMinimum: (taskId, ms) => {

@@ -46,6 +46,10 @@ import { formatShortDuration } from "./money.js";
 import { isBilled, stopSession } from "./sessions.js";
 import { findTask, taskLabel } from "./tasks.js";
 import { overLimitFor } from "./terms.js";
+import { dayOnClock, payPeriodFor } from "./payPeriod.js";
+import {
+  BONUS_ON, bonusCents, bonusName, bonusesAt, bonusesOf, completionPrice, runsOn,
+} from "./bonuses.js";
 import {
   TASK, isAccepted, isOpenTask, isRejected, setTaskStateMany, taskState,
 } from "./taskState.js";
@@ -93,7 +97,114 @@ const soleRewardsFor = (earnings, taskId) =>
  * against it. A clawback recorded against one task is not that task's
  * acceptance reward, and must not stand in for it.
  */
-const isReward = (earning) => earning.kind !== EARNING.ADJUSTMENT && earning.onAcceptance !== true;
+const isReward = (earning) => earning.kind !== EARNING.ADJUSTMENT && earning.onAcceptance !== true
+  && earning.onCompletion !== true && !earning.bonusId;
+
+/** Money a task earned by being handed in: its completion price, and what a
+ *  campaign paying on completion gave it. A rejection leaves these alone. */
+const isCompletion = (earning) => earning.onCompletion === true;
+
+/** The completion price's own line, as opposed to a campaign's. */
+const COMPLETED = "Completed · ";
+const priceLines = (earnings, taskId) =>
+  soleRewardsFor(earnings, taskId).filter((e) => isCompletion(e) && !e.bonusId);
+
+/** Billed time on a task as an hourly reward pays it: time over a limit at the
+ *  limit's share. */
+const paidMsOf = (state, owner, taskId, now) => {
+  const billedMs = billedMsForTask(state, owner.id, taskId, now);
+  const over = overLimitFor(owner, sessionsUnder(state, owner.id, taskId), now);
+  return over ? billedMs - over.ms + over.ms * over.factor : billedMs;
+};
+
+/** One line written for a campaign, for one task. */
+const campaignLine = (owner, taskId, bonus, cents) => ({
+  cents, kind: EARNING.BONUS, taskIds: [taskId], status: PAY.PAID,
+  bonusId: bonus.id, later: bonus.later,
+  ...(bonus.on === BONUS_ON.COMPLETION ? { onCompletion: true } : { onAcceptance: true }),
+  note: `${bonusName(bonus)} · ${taskLabel(owner, taskId)}`,
+});
+
+/**
+ * What a task earns by being handed in, written or brought back.
+ *
+ * Its completion price: the line it already has, paid again and, where this
+ * app wrote it, at the price and date of this hand-in; or a fresh one. A
+ * second line from a ledger that somehow holds two is deleted, so the task is
+ * never paid twice. The campaigns paying on completion: the lines it already
+ * has, paid again (a per-hour one priced from its hours now), and a fresh one
+ * for each campaign running at `at` that it has none from.
+ */
+const completeTask = (state, owner, taskId, at, now, nextId, rule) => {
+  let next = state;
+  const price = completionPrice(owner);
+  const [keep, ...extra] = priceLines(next.earnings, taskId);
+  const paidMs = paidMsOf(next, owner, taskId, now);
+  const campaigns = new Map(bonusesOf(owner).map((b) => [b.id, b]));
+  const gone = new Set(extra.map((e) => e.id));
+  const paid = [];
+  const fresh = new Map();
+  if (keep) {
+    const ours = String(keep.note ?? "").startsWith(COMPLETED);
+    if (ours && price === null) gone.add(keep.id);
+    else {
+      paid.push(keep.id);
+      if (ours) fresh.set(keep.id, { cents: Math.round(price * 100), at });
+    }
+  }
+  const had = new Set();
+  for (const e of soleRewardsFor(next.earnings, taskId)) {
+    if (!isCompletion(e) || !e.bonusId) continue;
+    had.add(e.bonusId);
+    paid.push(e.id);
+    const bonus = campaigns.get(e.bonusId);
+    if (bonus && bonus.per === "hour") {
+      const cents = bonusCents(bonus, paidMs);
+      if (cents > 0) fresh.set(e.id, { cents });
+      else { gone.add(e.id); paid.pop(); }
+    }
+  }
+  if (gone.size || fresh.size) {
+    next = {
+      ...next,
+      earnings: next.earnings.map((e) => {
+        if (gone.has(e.id)) return { ...e, deletedAt: now };
+        return fresh.has(e.id) ? { ...e, ...fresh.get(e.id) } : e;
+      }),
+    };
+  }
+  next = setPayStateMany(next, paid, PAY.PAID);
+  if (!keep && price !== null) {
+    next = addEarning(next, owner, {
+      cents: Math.round(price * 100), kind: EARNING.PIECE, taskIds: [taskId], status: PAY.PAID,
+      onCompletion: true, note: `${COMPLETED}${taskLabel(owner, taskId)}`,
+    }, at, nextId());
+  }
+  for (const bonus of bonusesAt(owner, rule, BONUS_ON.COMPLETION, at)) {
+    if (had.has(bonus.id)) continue;
+    const cents = bonusCents(bonus, paidMs);
+    if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), at, nextId());
+  }
+  return next;
+};
+
+/**
+ * The campaigns paying on acceptance that a task just accepted has no line
+ * from yet. One it already has (accepted before, rejected or reopened since)
+ * was put back by the answer itself, so a task is paid each campaign once.
+ */
+const rewardAcceptance = (state, owner, taskId, at, now, nextId, rule) => {
+  let next = state;
+  const had = new Set(soleRewardsFor(next.earnings, taskId).map((e) => e.bonusId).filter(Boolean));
+  const running = bonusesAt(owner, rule, BONUS_ON.ACCEPTANCE, at).filter((b) => !had.has(b.id));
+  if (running.length === 0) return next;
+  const paidMs = paidMsOf(next, owner, taskId, now);
+  for (const bonus of running) {
+    const cents = bonusCents(bonus, paidMs);
+    if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), at, nextId());
+  }
+  return next;
+};
 
 /**
  * How every reward line this file writes begins, which is what tells one
@@ -224,6 +335,8 @@ export const submitTasks = (state, project, taskIds, now, nextId, at = now) => {
     // decides what its money is worth, so moving them all leaves no row behind
     // disagreeing with the rest of the batch.
     for (const s of sessionsUnder(next, owner.id, taskId)) settling.push(s.id);
+    // What it earns for being handed in, whatever the answer turns out to be.
+    if (nextId) next = completeTask(next, owner, taskId, at, now, nextId, payPeriodFor(next, owner));
 
     const own = soleRewardsFor(next.earnings, taskId).filter(isReward);
     if (own.length > 0) {
@@ -261,21 +374,33 @@ export const submitTasks = (state, project, taskIds, now, nextId, at = now) => {
  * A reward shared across many tasks is the one exception, as always: it is
  * not this task's to settle or to cancel, and `soleRewardsFor` leaves it be.
  */
-export const answerTasks = (state, project, taskIds, answer, at) => {
+export const answerTasks = (state, project, taskIds, answer, at, nextId = null) => {
   const ids = taskIds ?? [];
   if (ids.length === 0) return state;
-  const earnings = state.earnings ?? [];
+  const owner = liveProject(state, project);
+  const rule = nextId ? payPeriodFor(state, owner) : null;
+  let next = state;
   const moving = [];
 
   for (const taskId of ids) {
-    for (const e of soleRewardsFor(earnings, taskId)) moving.push(e.id);
-    for (const s of sessionsUnder(state, project.id, taskId)) moving.push(s.id);
+    // A task answered straight from open was handed in by the answer: what
+    // handing it in earns is written now, as `submitTasks` would have.
+    if (nextId && isOpenTask(findTask(owner, taskId))) {
+      next = completeTask(next, owner, taskId, at, at, nextId, rule);
+    }
+    // What it earned by being handed in stays whatever the answer.
+    for (const e of soleRewardsFor(next.earnings ?? [], taskId)) if (!isCompletion(e)) moving.push(e.id);
+    for (const s of sessionsUnder(next, project.id, taskId)) moving.push(s.id);
   }
 
-  const next = setPayStateMany(
-    state, moving, answer === TASK.ACCEPTED ? PAY.PAID : PAY.CANCELLED,
+  next = setPayStateMany(
+    next, moving, answer === TASK.ACCEPTED ? PAY.PAID : PAY.CANCELLED,
   );
-  return setTaskStateMany(next, project.id, ids, answer, at);
+  next = setTaskStateMany(next, project.id, ids, answer, at);
+  if (nextId && answer === TASK.ACCEPTED) {
+    for (const taskId of ids) next = rewardAcceptance(next, owner, taskId, at, at, nextId, rule);
+  }
+  return next;
 };
 
 /**
@@ -331,9 +456,13 @@ export const reopenTasks = (state, project, taskIds, now) => {
   const withdrawn = [];
   for (const taskId of ids) {
     const task = findTask(owner, taskId);
+    if (isOpenTask(task)) continue;
+    // Open again, it is not handed in, so what handing it in earned waits for
+    // the next hand-in, which pays the same lines again.
+    for (const e of soleRewardsFor(state.earnings, taskId)) if (isCompletion(e)) withdrawn.push(e.id);
     if (!isAccepted(task) && !isRejected(task)) continue;
     for (const s of sessionsUnder(state, owner.id, taskId)) withdrawn.push(s.id);
-    for (const e of soleRewardsFor(state.earnings, taskId)) withdrawn.push(e.id);
+    for (const e of soleRewardsFor(state.earnings, taskId)) if (!isCompletion(e)) withdrawn.push(e.id);
   }
   const next = withdrawn.length === 0 ? state : setPayStateMany(state, withdrawn, PAY.PENDING);
   return setTaskStateMany(next, owner.id, ids, null, now);
@@ -396,6 +525,80 @@ export const repriceHourlyRewards = (state, projectId, now) => {
     const billedMs = billedMsForTask(next, projectId, task.id, now);
     const over = overLimitFor(project, sessionsUnder(next, projectId, task.id), now);
     next = repriceReward(next, project, task.id, billedMs, own, now, keep.at, over);
+  }
+  return next;
+};
+
+/**
+ * The completion price brought to every task already handed in, for a price
+ * set or changed with the past included: a line this app wrote is priced
+ * afresh, keeping its date and state, or taken off where there is no price
+ * now; a task with none gets one, paid, dated when it was handed in. Rejected
+ * tasks are handed in too, and are paid it the same.
+ */
+export const applyCompletionToPast = (state, projectId, now, nextId) => {
+  const project = (state.projects ?? []).find((p) => p.id === projectId);
+  if (!project) return state;
+  const price = completionPrice(project);
+  let next = state;
+  for (const task of project.tasks ?? []) {
+    if (isOpenTask(task)) continue;
+    const [keep, ...extra] = priceLines(next.earnings, task.id);
+    const gone = new Set(extra.map((e) => e.id));
+    const ours = keep && String(keep.note ?? "").startsWith(COMPLETED);
+    if (ours && price === null) gone.add(keep.id);
+    if (gone.size || (ours && price !== null)) {
+      next = {
+        ...next,
+        earnings: next.earnings.map((e) => {
+          if (gone.has(e.id)) return { ...e, deletedAt: now };
+          return ours && price !== null && e.id === keep.id ? { ...e, cents: Math.round(price * 100) } : e;
+        }),
+      };
+    }
+    if (!keep && price !== null) {
+      next = addEarning(next, project, {
+        cents: Math.round(price * 100), kind: EARNING.PIECE, taskIds: [task.id], status: PAY.PAID,
+        onCompletion: true, note: `${COMPLETED}${taskLabel(project, task.id)}`,
+      }, task.submittedAt ?? task.stateAt ?? now, nextId());
+    }
+  }
+  return next;
+};
+
+/**
+ * The tasks a campaign would have paid had it been set up in time, and that it
+ * has not: accepted within its days, for one paying on acceptance; handed in
+ * within them, rejected included, for one paying on completion. Read on the
+ * client's clock, as the campaign's days are.
+ */
+export const bonusMissedBy = (state, project, bonusId) => {
+  const owner = liveProject(state, project);
+  const bonus = bonusesOf(owner).find((b) => b.id === bonusId);
+  if (!bonus) return [];
+  const rule = payPeriodFor(state, owner);
+  return (owner.tasks ?? []).filter((task) => {
+    if (task.deletedAt) return false;
+    const when = bonus.on === BONUS_ON.COMPLETION
+      ? (isOpenTask(task) ? null : task.submittedAt ?? task.stateAt)
+      : (isAccepted(task) ? task.stateAt : null);
+    if (!Number.isFinite(when) || !runsOn(bonus, dayOnClock(rule, when))) return false;
+    return !soleRewardsFor(state.earnings, task.id).some((e) => e.bonusId === bonus.id);
+  }).map((task) => task.id);
+};
+
+/** Pays a campaign to the tasks `bonusMissedBy` finds, each line dated when its
+ *  task got there, so it lands on the payday it would have. */
+export const applyBonusToPast = (state, project, bonusId, now, nextId) => {
+  const owner = liveProject(state, project);
+  const bonus = bonusesOf(owner).find((b) => b.id === bonusId);
+  if (!bonus) return state;
+  let next = state;
+  for (const taskId of bonusMissedBy(state, owner, bonusId)) {
+    const task = findTask(owner, taskId);
+    const when = bonus.on === BONUS_ON.COMPLETION ? task.submittedAt ?? task.stateAt : task.stateAt;
+    const cents = bonusCents(bonus, paidMsOf(next, owner, taskId, now));
+    if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), when, nextId());
   }
   return next;
 };

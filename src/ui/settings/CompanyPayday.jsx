@@ -2,6 +2,7 @@ import { companiesIn, isOffClock } from "../../domain/projects.js";
 import { paysOnAcceptance } from "../../domain/earnings.js";
 import { describePeriod } from "../../domain/payPeriod.js";
 import PayScheduleFields from "./PayScheduleFields.jsx";
+import HelpLabel from "../Help.jsx";
 
 /**
  * The client half of the panel: which company a project is for and when that
@@ -19,8 +20,12 @@ export default function CompanyPayday({
       {!isOffClock(project) && (
         <>
           <label className="field">
-            <span className="eyebrow">Company</span>
-            <input className="inp" value={company} list="meter-companies"
+            <HelpLabel label="Company">
+              Projects sharing a company are totalled together on the Overview — what each
+              one earned, the hours, and what an hour actually came to across all of them. The
+              company&apos;s payday is shared by all of its projects.
+            </HelpLabel>
+            <input className="inp" value={company} list="meter-companies" aria-label="Company"
                    placeholder="who it's for — optional" onKeyDown={onKey}
                    onChange={(e) => setCompany(e.target.value)} />
           </label>
@@ -29,10 +34,6 @@ export default function CompanyPayday({
           <datalist id="meter-companies">
             {companiesIn(projects).map((c) => <option key={c} value={c} />)}
           </datalist>
-          <div className="hint">
-            Projects sharing a company are totalled together on the Overview — what each
-            one earned, the hours, and what an hour actually came to across all of them.
-          </div>
 
           <div className="sec-head" style={{ marginTop: 22 }}>
             <span className="eyebrow">Payday</span>

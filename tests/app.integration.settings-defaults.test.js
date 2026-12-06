@@ -35,7 +35,11 @@ describe("the Defaults section", () => {
     await toProjects(d, "Settings");
     expect([...d.querySelectorAll(".settings-title")].map((h) => h.textContent))
       .toEqual(["Appearance", "Defaults", "Currency", "Companies & paydays", "Sync & backup"]);
-    expect(section(d).textContent).toMatch(/Shared by every device that syncs/);
+    // Behind the label's "?", as every explanation in settings is.
+    expect(section(d).textContent).not.toMatch(/shared by every device that syncs/);
+    section(d).querySelector(".help-q").click();
+    await settle();
+    expect(section(d).textContent).toMatch(/shared by every device that syncs/);
   }, 25_000);
 
   it("offers the last-used choice first, then each period", async () => {

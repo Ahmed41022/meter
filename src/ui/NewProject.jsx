@@ -7,12 +7,16 @@ import { HOUR, periodForm, periodOf } from "./settings/form.js";
 import { readHours } from "../domain/minimum.js";
 import { goalFields } from "./settings/goalFields.jsx";
 import PayScheduleFields from "./settings/PayScheduleFields.jsx";
+import BonusCampaigns from "./settings/BonusCampaigns.jsx";
+import HelpLabel from "./Help.jsx";
+import { uid } from "./app/shared.js";
 
 export const CURRENCIES = ["EGP", "USD", "EUR", "GBP", "SAR", "AED"];
 
 const blank = (currency) => ({
   name: "", rate: "", perTask: "", currency, company: "",
   parallel: false, limit: "", over: "", least: "", reward: "none", each: "", perHour: "",
+  done: "", bonuses: [],
   sessionGoal: { type: "money", target: "" },
   overallGoal: { type: "money", target: "", period: "week" },
 });
@@ -71,6 +75,9 @@ export default function NewProject({
       return "A time limit has to be hours above zero, and what time over it pays a percentage from 0 up.";
     }
     if (Number.isNaN(readHours(form.least))) return "A minimum time has to be a number of hours.";
+    if (form.done.trim() !== "" && !(Number(form.done) > 0)) {
+      return "What does a task handed in pay? A number above zero, or empty for nothing.";
+    }
     if (!piece && form.reward === REWARD.PER_TASK && !(Number(form.each) > 0)) {
       return "What does an accepted task pay? A number above zero.";
     }
@@ -100,6 +107,8 @@ export default function NewProject({
       // would report income that never arrived.
       rate: life || piece ? 0 : Number(form.rate),
       offClock: life,
+      onCompletion: !life && form.done.trim() !== "" ? Number(form.done) : null,
+      bonuses: life ? [] : form.bonuses,
       perTask: piece ? Number(form.perTask)
         : reward === REWARD.PER_TASK ? Number(form.each) : null,
       // Per-item work is, by definition, worth something only once the item is
@@ -162,9 +171,13 @@ export default function NewProject({
           </div>
           <div className="pair">
             <label className="field">
-              <span className="eyebrow">
-                {model === "perTask" ? "Per accepted task" : "Hourly rate"}
-              </span>
+              {model === "perTask" ? (
+                <HelpLabel label="On acceptance" name="on acceptance">
+                  What a task pays once it is accepted. The clock still runs, so you can see what
+                  an hour of it came to, but the money comes from the tasks you log as accepted,
+                  not from the time.
+                </HelpLabel>
+              ) : <span className="eyebrow">Hourly rate</span>}
               <input className="inp" type="number" min="0" step="any"
                      value={model === "perTask" ? form.perTask : form.rate}
                      placeholder={model === "perTask" ? "250" : "450"}
@@ -178,12 +191,17 @@ export default function NewProject({
               </select>
             </label>
           </div>
-          {model === "perTask" && (
-            <div className="hint">
-              The clock still runs, so you can see what an hour of it came to — but the
-              money comes from the tasks you log as accepted, not from the time.
-            </div>
-          )}
+          <label className="field">
+            <HelpLabel label={`On completion (${form.currency})`} name="on completion">
+              Paid for every task handed in, accepted or rejected, on the task&apos;s payday. A
+              rejection cancels the rest of the task&apos;s money and leaves this.
+            </HelpLabel>
+            <input className="inp" type="number" min="0" step="any" value={form.done}
+                   placeholder="optional" aria-label={`On completion (${form.currency})`}
+                   onChange={field("done")} onKeyDown={onKey} />
+          </label>
+          <BonusCampaigns bonuses={form.bonuses} currency={form.currency} newId={uid}
+                          onChange={(bonuses) => set({ bonuses })} onKey={onKey} />
 
           <label className="field">
             <span className="eyebrow">Company</span>
@@ -229,7 +247,12 @@ export default function NewProject({
             <>
               <div className="pair">
                 <label className="field">
-                  <span className="eyebrow">Time limit per task (hours)</span>
+                  <HelpLabel label="Time limit per task (hours)" name="the time limit">
+                    {form.limit.trim() !== "" && limitHours > 0 && overPct >= 0
+                      ? <>A task&apos;s first {+limitHours.toFixed(2)}h of billed time pay the full rate;
+                        time over it pays {overPct === 0 ? "nothing" : `${+overPct.toFixed(2)}% of it`}.</>
+                      : "A task's billed time up to the limit pays the full rate, and time over it the share set beside it."}
+                  </HelpLabel>
                   <input className="inp" type="number" min="0" step="any" value={form.limit}
                          placeholder="none" onChange={field("limit")} onKeyDown={onKey} />
                 </label>
@@ -240,22 +263,20 @@ export default function NewProject({
                          onChange={field("over")} onKeyDown={onKey} />
                 </label>
               </div>
-              {form.limit.trim() !== "" && limitHours > 0 && overPct >= 0 && (
-                <div className="hint">
-                  A task&apos;s first {+limitHours.toFixed(2)}h of billed time pay the full rate;
-                  time over it pays {overPct === 0 ? "nothing" : `${+overPct.toFixed(2)}% of it`}.
-                </div>
-              )}
               <label className="field">
-                <span className="eyebrow">Minimum time per task (hours)</span>
+                <HelpLabel label="Minimum time per task (hours)" name="the minimum time">
+                  An open task&apos;s clock counts down from the minimum of billed time, and says
+                  when it is met. Pay is not affected.
+                </HelpLabel>
                 <input className="inp" inputMode="decimal" value={form.least}
                        placeholder="none" onChange={field("least")} onKeyDown={onKey} />
               </label>
               {!piece && (
                 <>
-                  <div className="sec-head" style={{ marginTop: 18 }}>
-                    <span className="eyebrow">Acceptance reward</span>
-                  </div>
+                  <HelpLabel head label="Acceptance reward" style={{ marginTop: 18 }}>
+                    Optional: a flat amount for each task accepted, or more for every hour of it,
+                    on top of the hourly rate. A rejection cancels it.
+                  </HelpLabel>
                   <div className="modes" role="tablist" aria-label="What acceptance pays">
                     {[["none", "Nothing"], [REWARD.PER_TASK, "A flat amount"],
                       [REWARD.PER_HOUR, "More per hour"]].map(([key, label]) => (
@@ -268,7 +289,7 @@ export default function NewProject({
                   </div>
                   {form.reward === REWARD.PER_TASK && (
                     <label className="field" style={{ marginTop: 14 }}>
-                      <span className="eyebrow">Per accepted task ({form.currency})</span>
+                      <span className="eyebrow">On acceptance ({form.currency})</span>
                       <input className="inp" type="number" min="0" step="any" value={form.each}
                              placeholder="what one accepted item pays"
                              onChange={field("each")} onKeyDown={onKey} />
@@ -288,9 +309,9 @@ export default function NewProject({
           )}
           {!life && (
             <>
-              <div className="sec-head" style={{ marginTop: 18 }}>
-                <span className="eyebrow">Parallel tasks</span>
-              </div>
+              <HelpLabel head label="Parallel tasks" style={{ marginTop: 18 }}>
+                Allowed lets several of its tasks run at once, and beside other projects.
+              </HelpLabel>
               <div className="modes" role="tablist" aria-label="Whether its tasks can run in parallel">
                 {[[false, "One at a time"], [true, "Allowed"]].map(([on, label]) => (
                   <button key={label} type="button" role="tab" aria-selected={form.parallel === on}
@@ -299,9 +320,6 @@ export default function NewProject({
                     {label}
                   </button>
                 ))}
-              </div>
-              <div className="hint">
-                Allowed lets several of its tasks run at once, and beside other projects.
               </div>
             </>
           )}
@@ -313,9 +331,6 @@ export default function NewProject({
             <span className="eyebrow">Overall goal</span>
           </div>
           {goalFields(shape, setGoal, "overallGoal", form.overallGoal, true)}
-          <div className="hint">
-            All of this can be changed later in the project&apos;s Settings.
-          </div>
         </div>
       )}
 

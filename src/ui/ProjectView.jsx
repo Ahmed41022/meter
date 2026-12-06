@@ -27,7 +27,7 @@ export default function ProjectView({
   projects = [], onSetStatus,
   earnings = [], onAddEarning, onRemoveEarning, onSetPayState, onSetPayStateMany,
   onSetEarningTasks, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
-  payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings,
+  payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings, bonusMissed, onGiveBonus,
   defaultEarningsSort = "newest", defaultSessionsSort = "newest",
   objectives = [], today, onAddObjective, onToggleObjective, onFocusObjective,
   onRemoveObjective, onEditObjective,
@@ -254,6 +254,7 @@ export default function ProjectView({
       <SettingsSection
         project={project} projects={projects} onPatch={onPatch} onSetTerms={onSetTerms}
         onDeleteProject={onDeleteProject} onSetStatus={onSetStatus} payPeriod={payPeriod}
+        bonusMissed={bonusMissed} onGiveBonus={onGiveBonus}
         companies={companies} onSetPayPeriod={onSetPayPeriod} now={now}
         running={openMeters.some((m) => isRunning(m.session))}
         onOpenSettings={onOpenSettings}
