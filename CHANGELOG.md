@@ -7,6 +7,11 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.8.0] — 2026-12-06
+
+Minor rather than major: what is new in the ledger is optional fields older
+builds ignore.
+
 ### Added
 
 - **On completion**, beside the acceptance price, on a new project and in a
@@ -923,7 +928,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/Ahmed41022/meter/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Ahmed41022/meter/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Ahmed41022/meter/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/Ahmed41022/meter/compare/v1.4.0...v1.5.0

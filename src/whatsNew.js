@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.8.0",
+    at: "2026-12-06",
+    news: [
+      ["On completion", "A project can pay for every task handed in, accepted or rejected, beside what acceptance pays: $100 a task and $400 more once accepted. A rejection leaves the completion money. Hourly projects can have it too."],
+      ["Bonuses", "Add bonus campaigns to a project from a list, or set up your own: per task or per hour, on acceptance or on completion, up to three paydays later. Several can run at once, and one set up late can be given to the tasks it missed."],
+      ["Help behind a ?", "Settings explain each box behind a ? beside its label, so the boxes are easier to see."],
+    ],
+  },
+  {
     version: "1.7.0",
     at: "2026-12-05",
     news: [
