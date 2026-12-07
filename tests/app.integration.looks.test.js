@@ -21,6 +21,7 @@ const STYLES = {
   classic: { tabs: ["Today", "Overview", "Payments", "Work", "Life", "Settings"], work: "Work" },
   pocket: { tabs: ["Now", "Work", "Money", "Insights", "Life", "Settings"], work: "Work" },
   console: { tabs: ["Track", "Tasks", "Projects", "Pay", "Stats", "Life", "Setup"], work: "Projects" },
+  almanac: { tabs: ["Today", "Work", "Money", "Life", "Insights", "Settings"], work: "Work" },
 };
 
 const tabs = (d) => [...d.querySelectorAll("[role=tab]")].filter((t) => !t.closest(".settings-sec"));

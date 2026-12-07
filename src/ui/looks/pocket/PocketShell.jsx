@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Wallet from "./Wallet.jsx";
+import MeterMark from "../MeterMark.jsx";
 
 /**
  * Pocket: bright and rounded, made for the phone first.
@@ -64,7 +65,7 @@ export default function PocketShell({ ui }) {
       <div className="titlebar print-hide" aria-hidden="true" />
       <div className="pk">
         <aside className="pk-side print-hide">
-          <span className="pk-logo"><i aria-hidden="true" />meter</span>
+          <span className="pk-logo"><MeterMark />Meter</span>
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}

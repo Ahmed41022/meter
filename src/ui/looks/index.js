@@ -3,6 +3,8 @@ import PocketShell from "./pocket/PocketShell.jsx";
 import { POCKET_CSS } from "./pocket/css.js";
 import ConsoleShell from "./console/ConsoleShell.jsx";
 import { CONSOLE_CSS } from "./console/css.js";
+import AlmanacShell from "./almanac/AlmanacShell.jsx";
+import { ALMANAC_CSS } from "./almanac/css.js";
 
 /**
  * The styles the app can be drawn in, picked per device in Settings.
@@ -28,6 +30,10 @@ export const LOOKS = [
   {
     id: "console", name: "Console", blurb: "Dense and keyboard first: a Tasks board and Ctrl K.",
     home: "today", Shell: ConsoleShell, css: CONSOLE_CSS,
+  },
+  {
+    id: "almanac", name: "Almanac", blurb: "A daily paper: serif type, ruled pages, a front page.",
+    home: "today", Shell: AlmanacShell, css: ALMANAC_CSS,
   },
 ];
 

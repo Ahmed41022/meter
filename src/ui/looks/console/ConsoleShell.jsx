@@ -4,6 +4,7 @@ import { formatDuration } from "../../../domain/money.js";
 import { stopSession } from "../../../domain/sessions.js";
 import TaskBoard from "./TaskBoard.jsx";
 import Palette from "./Palette.jsx";
+import MeterMark from "../MeterMark.jsx";
 
 /**
  * Console: dark first, dense, keyboard friendly.
@@ -74,7 +75,7 @@ export default function ConsoleShell({ ui }) {
       <div className="titlebar print-hide" aria-hidden="true" />
       <div className="cs">
         <nav className="cs-rail print-hide" role="tablist" aria-label="Views">
-          <span className="cs-logo" aria-hidden="true">m</span>
+          <MeterMark className="cs-logo" />
           {TABS.map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key && !project} title={label}
                     className={"cs-ri" + (tab === key ? " on" : "")} onClick={() => go(key)}>

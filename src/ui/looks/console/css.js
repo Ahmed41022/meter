@@ -60,8 +60,7 @@ ${P} .cs{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-row
   padding-top:env(titlebar-area-height, 0px);}
 ${P} .cs-rail{grid-row:1/4;position:sticky;top:env(titlebar-area-height, 0px);height:calc(100vh - env(titlebar-area-height, 0px));
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;background:var(--cs-rail);border-right:1px solid var(--line);}
-${P} .cs-logo{width:34px;height:34px;border-radius:9px;background:var(--cs-lime);color:var(--cs-on-lime);display:grid;place-items:center;
-  font:700 17px var(--mono);margin-bottom:12px;}
+${P} .cs-logo{width:34px;height:34px;margin-bottom:12px;}
 ${P} .cs-ri{width:52px;height:50px;border-radius:10px;border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;
   color:var(--faint);position:relative;cursor:pointer;font:inherit;padding:0;}
 ${P} .cs-ri:hover{color:var(--ink-2);}

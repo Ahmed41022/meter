@@ -64,9 +64,7 @@ ${P} .pk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh
 ${P} .pk-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;
   padding:calc(26px + env(titlebar-area-height, 0px)) 16px 20px calc(16px + env(safe-area-inset-left));}
 ${P} .pk-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 8px 22px;}
-${P} .pk-logo i{width:32px;height:32px;border-radius:11px;position:relative;flex:none;
-  background:conic-gradient(var(--jade) 0 62%,var(--pk-coral) 62% 80%,var(--pk-sun) 80%);}
-${P} .pk-logo i::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--paper);}
+${P} .pk-logo .meter-mark{width:32px;height:32px;flex:none;}
 ${P} .pk-nav{display:flex;flex-direction:column;gap:4px;}
 ${P} .pk-navbtn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;border:0;
   background:none;color:var(--muted);font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-align:left;}
