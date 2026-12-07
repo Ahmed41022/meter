@@ -251,6 +251,29 @@ describe("answering with amounts", () => {
     expect(answerRow(s0, row, { outcome: OUTCOME.CANCELLED, projectId: "gone" })).toBe(s0);
   });
 
+  it("keeps 'partly received' with nothing received as a move, so its lines stay free", () => {
+    const s0 = state();
+    const s = answerRow(s0, rowOf(s0), { outcome: OUTCOME.PARTIAL, receivedNow: 0, movedTo: "2026-11-25" });
+    expect(live(s)).toMatchObject({ outcome: "moved", movedTo: "2026-11-25" });
+    expect(live(s)).not.toHaveProperty("receivedCents");
+    const { due } = upcomingPay(s, NOW);
+    expect(due.map((r) => [r.date, r.cents, r.moved])).toEqual([["2026-11-25", 4_000, true]]);
+    expect(due[0].partial).toBeUndefined();
+    // One already partly received stays partial when nothing more comes.
+    const some = answerRow(s0, rowOf(s0), { outcome: OUTCOME.PARTIAL, receivedNow: 1_500, movedTo: "2026-11-25" });
+    const again = answerRow(some, upcomingPay(some, NOW).due[0], { outcome: OUTCOME.PARTIAL, receivedNow: 0, movedTo: "2026-12-02" });
+    expect(live(again)).toMatchObject({ outcome: "partial", receivedCents: 1_500, movedTo: "2026-12-02" });
+  });
+
+  it("lists one saved as partial with nothing received (as older versions did) as a move", () => {
+    const s0 = state();
+    const s = answerRow(s0, rowOf(s0), { outcome: OUTCOME.PARTIAL, receivedNow: 1_500, movedTo: "2026-11-25" });
+    const old = { ...s, payouts: s.payouts.map((p) => ({ ...p, receivedCents: 0 })) };
+    const { due } = upcomingPay(old, NOW);
+    expect(due.map((r) => [r.date, r.cents, r.moved])).toEqual([["2026-11-25", 4_000, true]]);
+    expect(due[0].partial).toBeUndefined();
+  });
+
   it("adds up what a partial answer receives, and closes against what was expected at first", () => {
     let s = state();
     s = answerRow(s, rowOf(s), { outcome: OUTCOME.PARTIAL, receivedNow: 1_500, movedTo: "2026-11-25" });

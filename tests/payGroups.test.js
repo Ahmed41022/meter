@@ -51,8 +51,9 @@ describe("one answer about several payments", () => {
     expect(said({ outcome: "partial", receivedNow: 2500, movedTo: "2026-12-16" })).toEqual([
       ["2026-12-02", { outcome: "paid", receivedNow: 2000 }],
       ["2026-12-09", { outcome: "partial", receivedNow: 500, movedTo: "2026-12-16" }]]);
-    expect(said({ outcome: "partial", receivedNow: 0, movedTo: "2026-12-16" }).map(([, f]) => f.outcome))
-      .toEqual(["partial", "partial"]);
+    // Nothing came: each is answered with nothing, which is kept as a move.
+    expect(said({ outcome: "partial", receivedNow: 0, movedTo: "2026-12-16" }).map(([, f]) => [f.outcome, f.receivedNow]))
+      .toEqual([["partial", 0], ["partial", 0]]);
     // Part paid early, the rest on the day they are all on: what got nothing
     // of it is not answered at all.
     expect(said({ outcome: "partial", receivedNow: 2500, movedTo: "2026-12-09" })).toEqual([

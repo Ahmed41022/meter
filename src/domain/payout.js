@@ -493,8 +493,10 @@ export const listRow = (row, answer, rule) => {
     : { ...row, scheduled: row.date };
   // Partly received: only the rest is still coming, and the row says so. The
   // figure is worked from what was expected on the day it was first
-  // answered, which is what the amount received was measured against.
-  if (moved && answer.outcome === OUTCOME.PARTIAL) {
+  // answered, which is what the amount received was measured against. One
+  // saved as partial with nothing received (as older versions did) is only a
+  // move, and is listed as one.
+  if (moved && answer.outcome === OUTCOME.PARTIAL && (answer.receivedCents ?? 0) > 0) {
     const expected = answer.expectedCents ?? row.cents;
     const got = answer.receivedCents ?? 0;
     listed = { ...listed, cents: Math.max(0, expected - got), partial: { expectedCents: expected, receivedCents: got } };

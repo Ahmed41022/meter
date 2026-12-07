@@ -88,6 +88,7 @@ export function paymentActions({ commit, flash, stateRef }) {
   const answerPayment = (row, fields) => {
     const money = (c) => formatMoney(c, row.currency);
     const message = fields.outcome === OUTCOME.CANCELLED ? `Cancelled. ${money(row.cents)} off your earnings.`
+      : fields.outcome === OUTCOME.PARTIAL && !fields.receivedNow ? `Moved to ${payDay(fields.movedTo)}.`
       : fields.outcome === OUTCOME.PARTIAL ? `Received ${money(fields.receivedNow)}. The rest is on ${payDay(fields.movedTo)}.`
         : fields.receivedNow !== undefined && fields.receivedNow !== row.cents
           ? `Recorded ${money(fields.receivedNow)} received.` : "Marked as paid.";

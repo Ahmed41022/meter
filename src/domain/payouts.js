@@ -117,10 +117,10 @@ const whole = (n) => Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
  * book it to. `makeId` is called for each new record.
  */
 export const answerPayout = (state, answer, now, makeId) => {
-  const { client, currency, scheduled, outcome, movedTo, projectId, receivedNow } = answer;
+  const { client, currency, scheduled, movedTo, projectId, receivedNow } = answer;
   const name = String(client ?? "").trim();
-  if (!name || !currency || !isDay(scheduled) || !OUTCOMES.has(outcome)) return state;
-  const away = outcome === OUTCOME.MOVED || outcome === OUTCOME.PARTIAL;
+  if (!name || !currency || !isDay(scheduled) || !OUTCOMES.has(answer.outcome)) return state;
+  const away = answer.outcome === OUTCOME.MOVED || answer.outcome === OUTCOME.PARTIAL;
   if (away && !isDay(movedTo)) return state;
   if (receivedNow != null && whole(receivedNow) === null) return state;
 
@@ -131,6 +131,10 @@ export const answerPayout = (state, answer, now, makeId) => {
   const forecast = whole(answer.expectedCents);
   const expected = found?.expectedCents ?? (forecast === null ? null : forecast + before);
   const got = receivedNow == null ? null : whole(receivedNow);
+  // "Partly received" with nothing received, now or before, is a payment moved
+  // to a later day, and is kept as one: a partial payment is answered as a
+  // whole, which would hold its lines for no money at all.
+  const outcome = answer.outcome === OUTCOME.PARTIAL && before + (got ?? 0) === 0 ? OUTCOME.MOVED : answer.outcome;
 
   let received = null;
   // Paid with no amount said is paid exactly as expected, whatever that was.
