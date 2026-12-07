@@ -18,7 +18,7 @@ const CHOICES = {
 const EARLY = { ...CHOICES, partial: "Part of it" };
 
 /** Typed money to cents, or null for anything that is not a sum of money. */
-const toCents = (text) => {
+export const toCents = (text) => {
   if (String(text).trim() === "") return null;
   const n = Math.round(Number(text) * 100);
   return Number.isFinite(n) && n >= 0 ? n : null;

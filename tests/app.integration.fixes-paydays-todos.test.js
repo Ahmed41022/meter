@@ -490,7 +490,7 @@ describe("fixes: paydays and settling", () => {
       // Each paid exactly what it was owed, so none needs an adjustment.
       expect(answers.map((p) => [p.outcome, p.expectedCents, p.receivedCents ?? null]))
         .toEqual([["paid", 4000, null], ["paid", 4000, null], ["paid", 4000, null]]);
-      expect(stored(dom).earnings.filter((e) => e.kind === "adjustment" && !e.deletedAt)).toEqual([]);
+      expect(stored(dom).earnings.filter((e) => e.kind === "adjust" && !e.deletedAt)).toEqual([]);
       // And Undo puts all three back as they were.
       btn(d.querySelector(".toast"), /^Undo$/).click();
       await settle();
@@ -796,6 +796,37 @@ describe("fixes: paydays and settling", () => {
         await settle();
         expect(amounts(d)).toEqual(["$80.00"]);
         expect(alpha()).not.toHaveProperty("hoursReceived");
+      }, 30_000);
+
+      it("marks lines paid for more than they list, booking the difference, and Undo takes it all back", async () => {
+        const dom = await bootPayments(twoComing(), ASKED);
+        const d = dom.window.document;
+        await open(d, 0);
+        await pick(d, /Hours · alpha/);
+        await pick(d, /Hours · beta/);
+        const got = picked(d).querySelector("input.payline-got");
+        // Starts at what they list.
+        expect(got.value).toBe("80");
+        setValue(dom.window, got, "");
+        await settle();
+        expect(btn(picked(d), /^Mark paid$/).disabled).toBe(true);
+        setValue(dom.window, got, "95.5");
+        await settle();
+        expect(picked(d).textContent).toMatch(/\$15\.50 more than listed/);
+        btn(picked(d), /^Mark paid$/).click();
+        await settle();
+        expect(amounts(d)).toEqual([]);
+        expect(d.querySelector(".toast").textContent).toMatch(/2 lines marked as paid: \$95\.50 received, \$15\.50 more than listed/);
+        const tasks = stored(dom).projects[0].tasks;
+        expect(tasks.every((t) => t.hoursReceived === true)).toBe(true);
+        const adjustments = () => (stored(dom).earnings ?? []).filter((e) => e.kind === "adjust" && !e.deletedAt);
+        expect(adjustments()).toHaveLength(1);
+        expect(adjustments()[0]).toMatchObject({ cents: 1_550, received: true, receivedOn: tasks[0].hoursReceivedOn });
+        expect(stored(dom).payouts ?? []).toEqual([]);
+        btn(d.querySelector(".toast"), /^Undo$/).click();
+        await settle();
+        expect(amounts(d)).toEqual(["$80.00"]);
+        expect(adjustments()).toEqual([]);
       }, 30_000);
 
       it("moves a line of an overdue payment to a coming day, and refuses the past", async () => {

@@ -532,6 +532,13 @@ export const CSS = `
   font-family:var(--sans);}
 .payact .inp{width:auto;min-width:0;flex:1 1 150px;}
 .payact .btn{padding-top:8px;padding-bottom:8px;}
+/* What came for the lines picked: a figure, so only as wide as one; its
+   note takes a line of its own under the buttons. */
+.payact .inp.payline-got{flex:0 1 120px;}
+/* Its buttons keep their words on one line, so on a phone they move under
+   the figure rather than squeeze beside it. */
+.payact[aria-label="Selected lines"] .btn{white-space:nowrap;flex:1 0 auto;}
+.payact .hint{flex-basis:100%;grid-column:1/-1;margin:0;}
 .payform{display:flex;flex-direction:column;gap:10px;margin-top:10px;font-family:var(--sans);}
 .payform .field{margin:0;}
 .banner .payform{margin-top:12px;}

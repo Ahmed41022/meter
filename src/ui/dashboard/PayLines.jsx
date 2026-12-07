@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatMoney } from "../../domain/money.js";
 import { KIND_WORD } from "../Earnings.jsx";
+import { toCents } from "../PaymentAnswer.jsx";
 
 /** What a line of a task's money is called. */
 const partWord = (part) => (part === "hours" ? "Hours" : part === "completion" ? "On completion"
@@ -49,12 +50,18 @@ export function LineName({ t }) {
  * expected on the day it was answered, not the sum of its lines, and taking a
  * line out of it would leave that figure saying something it no longer means.
  *
+ * Marked paid, what came for the lines picked is said beside them: it starts
+ * at what they list and follows the picking until it is typed over. A
+ * different figure is the caller's to book as an adjustment.
+ *
  * Which lines are picked lives here, and is forgotten when the row closes.
  * `onMarkLines` answers false when it refused, and the choice then stays.
  */
 export default function PayLines({ row, clock, onMarkLines }) {
   const [picked, setPicked] = useState([]);
   const [moveTo, setMoveTo] = useState(null);
+  // What came, as typed; null is "what they list", and follows the picking.
+  const [came, setCame] = useState(null);
   // On a row of several payments only the lines of one partly received are
   // held, and they are said to be.
   const whole = Boolean(row.partial) && !row.parts;
@@ -63,8 +70,10 @@ export default function PayLines({ row, clock, onMarkLines }) {
   // Kept to the lines still on the row: it is worked out again every minute.
   const chosen = row.tasks.filter((t) => picked.includes(t.key));
   const toggle = (key) => setPicked((cur) => (cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]));
-  const done = () => { setPicked([]); setMoveTo(null); };
+  const done = () => { setPicked([]); setMoveTo(null); setCame(null); };
   const sum = chosen.reduce((total, t) => total + t.cents, 0);
+  const got = came === null ? sum : toCents(came);
+  const gotOk = got !== null && got > 0;
   const from = clock.today;
   const ok = moveTo !== null && moveTo !== "" && moveTo >= from;
 
@@ -99,14 +108,27 @@ export default function PayLines({ row, clock, onMarkLines }) {
           </span>
           {moveTo === null ? (
             <>
-              <button className="btn primary"
-                      onClick={() => { if (onMarkLines(row, chosen, { received: true }) !== false) done(); }}>
+              <input className="inp payline-got" type="number" step="any" min="0"
+                     aria-label={`Received for the selected lines (${row.currency})`}
+                     value={came ?? String(sum / 100)} onChange={(e) => setCame(e.target.value)} />
+              <button className="btn primary" disabled={!gotOk}
+                      onClick={() => {
+                        const change = got === sum ? { received: true } : { received: true, receivedCents: got };
+                        if (onMarkLines(row, chosen, change) !== false) done();
+                      }}>
                 Mark paid
               </button>
               <button className="btn ghost" onClick={() => setMoveTo(clock.next ?? from)}>
                 Move…
               </button>
               <button className="btn ghost" onClick={done}>Clear</button>
+              {!gotOk && <span className="hint warn" role="alert">Type what came for them.</span>}
+              {gotOk && got !== sum && (
+                <span className="hint payline-diff">
+                  {formatMoney(Math.abs(got - sum), row.currency)} {got > sum ? "more" : "less"} than listed.
+                  The difference goes into your earnings as an adjustment.
+                </span>
+              )}
             </>
           ) : (
             <>

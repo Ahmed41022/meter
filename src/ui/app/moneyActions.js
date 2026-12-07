@@ -7,7 +7,7 @@ import {
   OUTCOME, answerPayouts, answersByPayment, largestProject, payoutKey, restorePayment, snapshotPayment,
 } from "../../domain/payouts.js";
 import { splitAnswer } from "../../domain/payout.js";
-import { lineRefs, markLines, readMarks, writeMarks } from "../../domain/paylines.js";
+import { lineRefs, linesDifference, markLines, readMarks, writeMarks } from "../../domain/paylines.js";
 import { payDay } from "../PaymentAnswer.jsx";
 import { uid } from "./shared.js";
 
@@ -100,8 +100,9 @@ export function paymentActions({ commit, flash, stateRef }) {
 
   /**
    * Some lines of a payment, not the whole of it: marked paid, `{ received:
-   * true }`, or moved to a day of their own, `{ payday }`. The Undo writes the
-   * marks back as they were, as an edit. A move onto a day this client's
+   * true, receivedCents }` with what came for them (left out, exactly what
+   * they list), or moved to a day of their own, `{ payday }`. The Undo writes
+   * the marks back as they were, as an edit, and takes back the difference. A move onto a day this client's
    * payment was already answered for is refused, because the lines would join
    * that answered payment and vanish with it; false says it was refused.
    */
@@ -121,13 +122,38 @@ export function paymentActions({ commit, flash, stateRef }) {
     const stamped = (of) => (change.received ? { ...change, on: of.scheduled ?? of.date } : change);
     const parts = row.parts ?? [row];
     const partOf = (line) => parts.find((p) => p.key === line.of) ?? row;
-    commit((s) => parts.reduce((acc, part) => {
-      const mine = lines.filter((line) => partOf(line) === part);
-      return mine.length ? markLines(acc, mine, stamped(part)) : acc;
-    }, s));
+    // What came for them, said when it was not what they list: the difference
+    // is booked to the project most of them are on, on the payday the first
+    // of them was part of.
+    const listed = lines.reduce((total, line) => total + line.cents, 0);
+    const extra = change.received && Number.isFinite(change.receivedCents) ? change.receivedCents - listed : 0;
+    const projectId = extra ? largestProject({ tasks: lines }) : null;
+    const project = projectId ? (stateRef.current.projects ?? []).find((p) => p.id === projectId && !p.deletedAt) : null;
+    if (extra && !project) {
+      flash("These lines are on no project to book the difference to.");
+      return false;
+    }
+    const money = (c) => formatMoney(c, row.currency);
+    const on = stamped(partOf(lines[0])).on;
+    const adjustmentId = extra ? uid() : null;
+    commit((s) => {
+      const next = parts.reduce((acc, part) => {
+        const mine = lines.filter((line) => partOf(line) === part);
+        return mine.length ? markLines(acc, mine, stamped(part)) : acc;
+      }, s);
+      return extra ? linesDifference(next, project, {
+        cents: extra, currency: row.currency, on, at: Date.now(),
+        note: `Received ${money(change.receivedCents)} for lines listed at ${money(listed)} · ${row.company}, ${payDay(on)}`,
+      }, adjustmentId) : next;
+    });
     const what = lines.length === 1 ? "1 line" : `${lines.length} lines`;
-    flash(change.received ? `${what} marked as paid.` : `${what} moved to ${payDay(change.payday)}.`,
-          "Undo", () => commit((s) => writeMarks(s, before)));
+    const said = !change.received ? `${what} moved to ${payDay(change.payday)}.`
+      : extra ? `${what} marked as paid: ${money(change.receivedCents)} received, ${money(Math.abs(extra))} ${extra > 0 ? "more" : "less"} than listed.`
+        : `${what} marked as paid.`;
+    flash(said, "Undo", () => commit((s) => {
+      const back = writeMarks(s, before);
+      return adjustmentId ? removeEarning(back, adjustmentId, Date.now()) : back;
+    }));
     return true;
   };
 

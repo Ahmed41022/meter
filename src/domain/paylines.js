@@ -25,7 +25,10 @@
  * Marking a line paid takes it off the list. Moving it puts it on the payment
  * for its new day, beside whatever else that client pays then, which is what
  * the platform will send. Neither touches the money in the earnings: a line
- * marked paid came as listed, and a different amount is said on the row.
+ * marked paid came as listed. Where what came for the lines picked was not
+ * what they listed, the difference is an adjustment of its own
+ * (`linesDifference`), already received on that payday, as answering the
+ * whole row writes one.
  *
  * Absent means what it always meant, so nothing is migrated, and every change
  * is a rebuilt record so the sync stamp sees it. Undo is `readMarks` before
@@ -33,6 +36,7 @@
  *
  * Like the rest of `domain/`, nothing here reads the clock or storage.
  */
+import { EARNING, addEarning } from "./earnings.js";
 import { isDay } from "./payPeriod.js";
 import { tasksFor } from "./tasks.js";
 
@@ -145,4 +149,20 @@ export const markLines = (state, lines, change) => {
       ? { ...m, received: true, receivedOn: isDay(change.on) ? change.on : m.received ? m.receivedOn : null }
       : { ...m, received: false, receivedOn: null, payday: change.payday }));
   return writeMarks(state, marks);
+};
+
+/**
+ * What came for lines marked paid, when it was not what they listed: the
+ * difference, `cents`, more (positive) or less, as an adjustment booked to
+ * `project` in the payment's currency. It is already received, on `on`, the
+ * payday the lines were marked on, so that payday's history adds up to what
+ * came. Nothing to add, or no day, changes nothing. `id` is the new record's.
+ */
+export const linesDifference = (state, project, { cents, currency, on, at, note }, id) => {
+  if (!project || !isDay(on)) return state;
+  const next = addEarning(state, project, {
+    cents, kind: EARNING.ADJUSTMENT, at, note, received: true, currency,
+  }, at, id);
+  if (next === state) return state;
+  return writeMarks(next, [{ type: "earning", id, received: true, receivedOn: on, payday: null }]);
 };
