@@ -141,11 +141,17 @@ ${P} .cs-task{display:flex;flex-direction:column;gap:4px;text-align:left;width:1
   background:var(--raise);border:1px solid var(--line-hi);color:inherit;font:inherit;}
 ${P} .cs-task:hover{border-color:var(--jade);}
 ${P} .cs-task.run{border-color:var(--cs-lime);box-shadow:0 8px 30px -12px var(--cs-glow);}
-${P} .cs-task-top{display:flex;justify-content:space-between;gap:8px;}
-${P} .cs-task-id{font:600 13px var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-${P} .cs-task-h{font:12px var(--mono);color:var(--muted);white-space:nowrap;}
-${P} .cs-task-sub{font-size:12.5px;color:var(--muted);}
+/* A long name wraps onto a second line (then stops) rather than running out of the card. */
+${P} .cs-task-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0;}
+${P} .cs-task-id{flex:1;min-width:0;font:600 13px/1.35 var(--mono);overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+${P} .cs-task-h{flex:none;font:12px/1.5 var(--mono);color:var(--muted);white-space:nowrap;}
+${P} .cs-task-sub{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* The board may use a wide window's whole width. */
+${P} .cs-body > .cs-tasks{max-width:1600px;}
 ${P} .cs-more, ${P} .cs-ghost{font-size:12.5px;color:var(--faint);text-align:center;padding:6px;}
+${P} .cs-more{border:1px dashed var(--line-hi);border-radius:9px;background:none;font:inherit;font-size:12.5px;cursor:pointer;}
+${P} .cs-more:hover{color:var(--jade);border-color:var(--jade);}
 ${P} .cs-ghost{border:1px dashed var(--line-hi);border-radius:9px;}
 
 /* ---- Ctrl K ---- */

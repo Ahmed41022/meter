@@ -18,10 +18,10 @@ const seed = {
 
 /** Each style's tabs, by the names it shows, and the one that lists projects. */
 const STYLES = {
-  classic: { tabs: ["Today", "Overview", "Payments", "Work", "Life", "Settings"], work: "Work" },
-  pocket: { tabs: ["Now", "Work", "Money", "Insights", "Life", "Settings"], work: "Work" },
+  classic: { tabs: ["Today", "Overview", "Payments", "Work", "Tasks", "Life", "Settings"], work: "Work" },
+  pocket: { tabs: ["Now", "Work", "Tasks", "Money", "Insights", "Life", "Settings"], work: "Work" },
   console: { tabs: ["Track", "Tasks", "Projects", "Pay", "Stats", "Life", "Setup"], work: "Projects" },
-  almanac: { tabs: ["Today", "Work", "Money", "Life", "Insights", "Settings"], work: "Work" },
+  almanac: { tabs: ["Today", "Work", "Tasks", "Money", "Life", "Insights", "Settings"], work: "Work" },
 };
 
 const tabs = (d) => [...d.querySelectorAll("[role=tab]")].filter((t) => !t.closest(".settings-sec"));
@@ -146,4 +146,46 @@ describe("pocket's + button", () => {
     await until(() => d.querySelector(".pk-work input[placeholder]"), { what: "the new-project form" });
     expect(tabs(d).find((t) => t.getAttribute("aria-selected") === "true").textContent.trim()).toBe("Work");
   }, 25_000);
+});
+
+describe("the Tasks tab", () => {
+  const many = Array.from({ length: 14 }, (_, i) => ({
+    id: `t${i}`, label: `batch ${i}`, createdAt: Date.now() - (i + 1) * 3_600_000,
+  }));
+  const withTasks = {
+    projects: [{
+      ...seed.projects[0],
+      tasks: [...many, { id: "r1", label: "batch handed in", createdAt: Date.now() - 86_400_000,
+        state: "submitted", stateAt: Date.now() - 3_600_000, submittedAt: Date.now() - 3_600_000 }],
+    }],
+    sessions: [],
+  };
+
+  for (const id of ["classic", "pocket", "almanac"]) {
+    it(`${id}: lists tasks by where they stand, shows the rest on asking, and a task opens its project`, async () => {
+      const dom = await boot(withTasks, { "meter:look": id });
+      const d = dom.window.document;
+      await settle();
+      await clickTab(d, "Tasks");
+      const text = () => d.querySelector(".mtr").textContent;
+      // The newest open ones; the oldest waits behind "more".
+      expect(text()).toMatch(/batch 0/);
+      expect(text()).not.toMatch(/batch 13/);
+      btn(d, /more/).click();
+      await settle();
+      expect(text()).toMatch(/batch 13/);
+      // Classic and Pocket show one state at a time; Almanac all four columns.
+      if (id !== "almanac") {
+        expect(text()).not.toMatch(/batch handed in/);
+        [...d.querySelectorAll("[role=tab]")].find((t) => /^In review/.test(t.textContent.trim())).click();
+        await settle();
+      }
+      expect(text()).toMatch(/batch handed in/);
+      const task = [...d.querySelectorAll("button, .trow")].find((b) => /batch handed in/.test(b.textContent)
+        && !b.querySelector("button, .trow"));
+      task.click();
+      await settle();
+      expect(d.querySelector(".plate-name")?.textContent).toMatch(/Orion/);
+    }, 25_000);
+  }
 });

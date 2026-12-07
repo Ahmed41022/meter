@@ -104,11 +104,11 @@ const hook = (dom) => {
 };
 
 describe("the Payments tab", () => {
-  it("is the third of six tabs, and opens Upcoming payments above the history", async () => {
+  it("is the third of seven tabs, and opens Upcoming payments above the history", async () => {
     const dom = await open();
     const d = dom.window.document;
     expect(text(d.querySelectorAll(".tabs [role=tab]")))
-      .toEqual(["Today", "Overview", "Payments", "Work", "Life", "Settings"]);
+      .toEqual(["Today", "Overview", "Payments", "Work", "Tasks", "Life", "Settings"]);
     expect(d.querySelector("[role=tab][aria-selected=true]").textContent).toBe("Payments");
     const heads = text(d.querySelectorAll(".sec-head .eyebrow"));
     expect(heads.findIndex((h) => /Upcoming payments/.test(h)))

@@ -764,7 +764,7 @@ export const CSS = `
    and the padding on a phone: 12px type and 5px sides make the bar about 336px
    against the 351px a 375px screen leaves (12px page padding each side), and
    11px type at 350px and under keeps 320px fitting. Wider than 420px is exactly
-   as before. */
+   as before. Seven since Tasks (1.10): still inside 320px, measured. */
 @media (max-width:420px){
   .tabs{gap:2px;}
   .tab{font-size:12px;padding:8px clamp(3px,calc((100vw - 300px) / 15),6px);}
@@ -782,6 +782,7 @@ export const CSS = `
   border-radius:7px;background:none;color:var(--muted);cursor:pointer;}
 .seg:hover{color:var(--ink-2);}
 .seg.on{background:var(--pill);color:var(--ink);box-shadow:0 1px 2px rgba(16,22,19,.07);}
+.classic-taskpick{margin-bottom:12px;flex-wrap:wrap;}
 .stepper{display:flex;gap:4px;}
 .step{font-family:inherit;font-size:17px;line-height:1;width:34px;height:34px;
   border:1px solid var(--line);background:var(--card);color:var(--ink-2);

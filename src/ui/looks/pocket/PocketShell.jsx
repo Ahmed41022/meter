@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Wallet from "./Wallet.jsx";
+import Tasks from "./Tasks.jsx";
 import MeterMark from "../MeterMark.jsx";
 
 /**
@@ -13,6 +14,7 @@ import MeterMark from "../MeterMark.jsx";
 const ICON = {
   today: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6" /></>,
   work: <><rect x="3" y="7" width="18" height="13" rx="3" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></>,
+  tasks: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" /></>,
   payments: <><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2M3 10h18" /></>,
   overview: <path d="M3 12h4l3-8 4 16 3-8h4" />,
   life: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
@@ -22,11 +24,11 @@ const ICON = {
 const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>;
 
 const TABS = [
-  ["today", "Now"], ["work", "Work"], ["payments", "Money"], ["overview", "Insights"],
+  ["today", "Now"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["overview", "Insights"],
   ["life", "Life"], ["settings", "Settings"],
 ];
-/** On a phone the last two sit behind More. */
-const BAR = ["today", "work", "payments", "overview"];
+/** On a phone the rest sit behind More. */
+const BAR = ["today", "work", "tasks", "payments"];
 
 /**
  * The round + button, on every screen. Where a screen has an "add" of its own
@@ -105,6 +107,7 @@ const greeting = (now) => {
 
 const HELLO = {
   work: ["Work", "Your projects"],
+  tasks: ["Tasks", "Where each one stands"],
   life: ["Life", "Time just for you"],
   payments: ["Money", "Coming your way"],
   overview: ["Insights", "How it's going"],
@@ -126,6 +129,7 @@ export default function PocketShell({ ui }) {
     : tab === "overview" ? screen.overview()
     : tab === "payments" ? screen.payments()
     : tab === "settings" ? screen.settings()
+    : tab === "tasks" ? <Tasks projects={ui.projects} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} />
     : screen.projects(tab);
 
   const nowTab = tab === "today" && !project;

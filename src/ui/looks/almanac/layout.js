@@ -70,6 +70,26 @@ ${S} .sortbtn{border-radius:0;border:0;border-bottom:1px solid transparent;backg
   letter-spacing:.12em;text-transform:uppercase;padding:3px 0;margin-right:10px;}
 ${S} .sortbtn.on{background:none;color:var(--ink);border-bottom-color:var(--al-red);}
 
+/* ---- Tasks: four ruled columns of listings ---- */
+${P} .al-taskcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px;border-top:3px double var(--ink);}
+${P} .al-tcol{padding:10px 18px 18px;border-left:1px solid var(--line);min-width:0;}
+${P} .al-tcol:first-child{border-left:0;padding-left:0;}
+${P} .al-tcol:last-child{padding-right:0;}
+${P} .al-tcol-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--ink);
+  font:700 11.5px var(--al-label);letter-spacing:.16em;text-transform:uppercase;}
+${P} .al-tcol-h span{font:italic 500 15px var(--sans);letter-spacing:0;color:var(--muted);}
+${P} .al-tcol.t-rejected .al-tcol-h{color:var(--al-red);}
+${P} .al-task{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line-2);background:none;padding:9px 0;
+  cursor:pointer;color:var(--ink);font:inherit;}
+${P} .al-task:hover .al-task-name{color:var(--al-red);}
+${P} .al-task-line{display:flex;align-items:baseline;gap:6px;}
+${P} .al-task-line::after{content:"";order:1;flex:1 1 14px;min-width:14px;border-bottom:2px dotted var(--line-hi);transform:translateY(-4px);}
+${P} .al-task-name{font:600 16px/1.25 var(--sans);overflow-wrap:anywhere;min-width:0;}
+${P} .al-task-h{order:2;flex:none;font:500 14px var(--sans);}
+${P} .al-task-by{display:block;font:italic 13.5px var(--sans);color:var(--muted);margin-top:2px;}
+${P} .al-task.run .al-task-name::before{content:"● ";color:var(--al-red);}
+${P} .al-task-none{font:italic 14px var(--sans);color:var(--faint);margin:10px 0;}
+
 /* ---- Money and Insights: figures in ruled columns ---- */
 ${S} .stmt-totals, ${S} .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;
   border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);}
@@ -101,7 +121,14 @@ ${S} .tick.filled{background:var(--ink-2);} ${S} .tick.head{background:var(--al-
   ${P} .al-today > .sec:has(.todos){grid-column:1;}
   ${P} .al-today > .sec:has(.trg, .goal-foot){grid-column:2;}
 }
+@media (max-width: 900px) {
+  ${P} .al-taskcols{grid-template-columns:1fr 1fr;}
+  ${P} .al-tcol:nth-child(3){border-left:0;padding-left:0;}
+  ${P} .al-tcol:nth-child(2){padding-right:0;}
+}
 @media (max-width: 640px) {
+  ${P} .al-taskcols{grid-template-columns:1fr;}
+  ${P} .al-tcol{border-left:0;padding:10px 0 14px;}
   ${S} .trow-label, ${S} .row-when{font-size:15px;}
   /* History lines: the leader runs from the time to the figure, the detail beneath. */
   ${S} .row > div:first-child{flex-wrap:wrap;row-gap:0;}

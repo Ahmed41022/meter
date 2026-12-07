@@ -161,7 +161,7 @@ ${P} .foot{margin-top:44px;padding-top:14px;border-top:3px double var(--ink);}
   ${P} .al-brand{font-size:32px;}
   ${P} .al-brand .meter-mark{width:32px;height:32px;}
   ${P} .al-date{font-size:13.5px;}
-  ${P} .al-nav{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 12px;overflow:visible;}
+  ${P} .al-nav{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:8px 12px;overflow:visible;}
   ${P} .al-navbtn{letter-spacing:.12em;font-size:11.5px;justify-self:start;}
   ${P} .al-main{padding:18px calc(16px + env(safe-area-inset-right)) 40px calc(16px + env(safe-area-inset-left));}
   ${P} .al-ribbon .runbar{padding:8px 16px;}

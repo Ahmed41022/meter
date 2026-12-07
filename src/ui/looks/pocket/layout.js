@@ -75,6 +75,28 @@ ${P} .tile:nth-child(2)::before{background:linear-gradient(140deg,var(--pk-coral
 ${P} .tile:nth-child(3)::before{background:linear-gradient(140deg,var(--jade-hi),var(--pk-mark-2));}
 ${P} .tile-val{font-family:var(--sans);font-weight:800;}
 
+/* ---- Tasks: pills to pick, the tasks as tiles ---- */
+${P} .pk-taskpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 14px;margin:0 -2px;}
+${P} .pk-pill{flex:none;display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:9px 10px 9px 16px;cursor:pointer;
+  background:var(--card);color:var(--ink-2);font:inherit;font-weight:700;font-size:14px;box-shadow:var(--shadow);}
+${P} .pk-pill b{min-width:26px;padding:2px 7px;border-radius:999px;background:var(--jade-soft);color:var(--jade);font-size:12.5px;}
+${P} .pk-pill.on{background:var(--pk-hero);color:var(--pk-white);}
+${P} .pk-pill.on b{background:rgba(255,255,255,.22);color:var(--pk-white);}
+${P} .pk-tasklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;}
+${P} .pk-task{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;text-align:left;cursor:pointer;
+  border:0;border-radius:22px;padding:16px 16px 14px;background:var(--card);box-shadow:var(--shadow);color:var(--ink);font:inherit;
+  border-top:5px solid var(--pk-tone, var(--jade));}
+${P} .pk-task.t-review{--pk-tone:var(--pk-sun);} ${P} .pk-task.t-accepted{--pk-tone:var(--jade);}
+${P} .pk-task.t-rejected{--pk-tone:var(--pk-coral);} ${P} .pk-task.t-open{--pk-tone:var(--pk-mark-2);}
+${P} .pk-task.run{box-shadow:0 0 0 2px var(--jade), var(--shadow);}
+${P} .pk-task-name{font-weight:800;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+${P} .pk-task-proj{font-size:13px;color:var(--muted);max-width:100%;overflow-wrap:anywhere;}
+${P} .pk-task-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;margin-top:auto;padding-top:8px;}
+${P} .pk-task-foot b{font-size:19px;font-weight:800;letter-spacing:-.02em;}
+${P} .pk-task-when{font-size:12px;font-weight:700;color:var(--muted);background:var(--raise);border-radius:999px;padding:3px 9px;}
+${P} .pk-tasklist + .controls{margin-top:16px;}
+
 /* ---- the round + on every screen ---- */
 ${P} .pk-fab{position:fixed;z-index:49;right:calc(28px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));
   display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 20px 12px 14px;cursor:pointer;
@@ -128,6 +150,10 @@ ${P} .face .money, ${P} .face .clock-main{font-family:var(--sans);font-weight:80
   ${P} .pk-fab-menu{right:calc(18px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));}
 
   ${P} .tiles{grid-template-columns:1fr 1fr;}
+  ${P} .pk-tasklist{grid-template-columns:1fr 1fr;gap:10px;}
+  ${P} .pk-task{padding:14px 13px 12px;}
+  ${P} .pk-task-name{font-size:14.5px;}
+  ${P} .pk-task-foot{flex-wrap:wrap;}
   /* Settings: a list, the question on the left and the answer on the right. */
   ${P} .pk-settings .panel > .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);align-items:center;gap:12px;
     padding:10px 0;margin:0;border-bottom:1px solid var(--line-2);}

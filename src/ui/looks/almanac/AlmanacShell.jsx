@@ -1,5 +1,6 @@
 import { PaydayBox, PaydayStrip } from "./Paydays.jsx";
 import MeterMark from "../MeterMark.jsx";
+import Tasks from "./Tasks.jsx";
 
 /**
  * Almanac: the app as a daily paper.
@@ -11,12 +12,13 @@ import MeterMark from "../MeterMark.jsx";
  * the shared ones (see App.jsx), dressed by almanac/css.js.
  */
 const TABS = [
-  ["today", "Today"], ["work", "Work"], ["payments", "Money"], ["life", "Life"],
+  ["today", "Today"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["life", "Life"],
   ["overview", "Insights"], ["settings", "Settings"],
 ];
 
 const HEAD = {
   work: ["Work", "Every project, what it has earned and where it stands."],
+  tasks: ["Tasks", "Every task, by where it stands: open, in review, accepted, rejected."],
   payments: ["The money pages", "What is coming, what came, and what is still owed."],
   life: ["Life", "The time that is yours: tracked, never billed."],
   overview: ["Insights", "How the weeks and months are going."],
@@ -73,6 +75,7 @@ export default function AlmanacShell({ ui }) {
         {tab === "overview" ? screen.overview()
           : tab === "payments" ? screen.payments()
           : tab === "settings" ? screen.settings()
+          : tab === "tasks" ? <Tasks projects={ui.projects} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} />
           : screen.projects(tab)}
       </div>
     </>

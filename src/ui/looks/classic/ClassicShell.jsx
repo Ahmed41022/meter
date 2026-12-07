@@ -1,7 +1,8 @@
 import TopBar from "../../app/TopBar.jsx";
+import Tasks from "./Tasks.jsx";
 
 /**
- * The app as it has always looked: the running bars, the six tabs across the
+ * The app as it has always looked: the running bars, the tabs across the
  * top, the notices, one screen, and the footer.
  *
  * Every style gets the same `ui` (see App.jsx) and decides only where things
@@ -26,6 +27,7 @@ export default function ClassicShell({ ui }) {
           : tab === "overview" ? screen.overview()
           : tab === "payments" ? screen.payments()
           : tab === "settings" ? screen.settings()
+          : tab === "tasks" ? <Tasks projects={ui.projects} sessions={ui.state.sessions} now={ui.now} onOpen={ui.openProject} />
           : screen.projects(tab === "life" ? "life" : "work")}
       </div>
       {ui.foot}
