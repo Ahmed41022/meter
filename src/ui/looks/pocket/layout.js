@@ -1,0 +1,121 @@
+/**
+ * Pocket's arrangement of the shared screens: a phone app. Things you tap sit
+ * in rows you swipe sideways, projects are tiles two to a row, the totals are
+ * coloured cards, and the history reads as a timeline. Only placement and
+ * shape live here; the colours are css.js's tokens, so another style's palette
+ * could be put on this layout.
+ */
+const P = '.mtr[data-look="pocket"]';
+
+export const POCKET_LAYOUT = `
+/* ---- swipe rows: Start again, goals, statement totals, sort ---- */
+${P} .agains, ${P} .stmt-totals{display:flex;flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;
+  scrollbar-width:none;gap:10px;padding:4px 2px 10px;margin:0 -2px;}
+${P} .agains::-webkit-scrollbar, ${P} .stmt-totals::-webkit-scrollbar{display:none;}
+${P} .panel.agains{background:none;box-shadow:none;border:0;}
+${P} .again{flex:none;scroll-snap-align:start;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;
+  column-gap:10px;align-items:center;border:0;border-radius:999px;padding:8px 18px 8px 8px;background:var(--card);box-shadow:var(--shadow);}
+${P} .again::before{content:"";grid-row:1/3;width:34px;height:34px;border-radius:50%;background:var(--pk-hero);}
+${P} .again::after{content:"";grid-row:1/3;grid-column:1;justify-self:center;width:0;height:0;margin-left:3px;
+  border-left:10px solid var(--pk-white);border-top:6px solid transparent;border-bottom:6px solid transparent;}
+${P} .again-name, ${P} .again-task{grid-column:2;white-space:nowrap;}
+${P} .again:hover{background:var(--jade-soft);}
+
+/* Goals: a card each, side by side, swiped on a phone. */
+${P} .trg{background:var(--raise);border-radius:20px;padding:16px 18px;}
+${P} .trg + .trg{border-top:0;margin-top:12px;padding-top:16px;}
+${P} .bar{height:12px;background:var(--jade-soft);}
+${P} .bar-fill{background:var(--pk-hero);}
+
+/* Today: what was tracked, as tiles. */
+${P} .pk-today .panel:has(> .trow){display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;
+  background:none;box-shadow:none;padding:0;}
+${P} .pk-today .panel > .trow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px;border:0;
+  background:var(--card);border-radius:20px;box-shadow:var(--shadow);}
+${P} .pk-today .panel > .trow .trow-amt{order:-1;font-family:var(--sans);font-size:22px;font-weight:800;letter-spacing:-.02em;}
+${P} .pk-today .panel > .trow .trow-time{font-family:var(--sans);font-weight:600;color:var(--jade);}
+
+/* Recent and every list of past days: a timeline. */
+${P} .day .panel{background:none;box-shadow:none;padding:0 0 0 22px;position:relative;}
+${P} .day .panel::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;border-radius:2px;background:var(--line-hi);}
+${P} .day .row{position:relative;background:var(--card);border:0;border-radius:18px;padding:12px 16px;margin-bottom:8px;box-shadow:var(--shadow);}
+${P} .day .row::before{content:"";position:absolute;left:-20px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;
+  background:var(--jade);box-shadow:0 0 0 3px var(--paper);}
+${P} .day-head{padding-left:22px;}
+
+/* ---- Work and Life ---- */
+${P} .grand{background:var(--pk-wallet);color:var(--pk-white);border-radius:26px;padding:20px 22px;}
+${P} .grand .eyebrow, ${P} .grand .dash-sub{color:var(--pk-white);opacity:.8;}
+${P} .grand-amt{color:var(--pk-white);font-family:var(--sans);font-weight:800;letter-spacing:-.03em;}
+${P} .grand .fx-btn{background:rgba(255,255,255,.16);color:var(--pk-white);border:0;}
+${P} .sortbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
+${P} .sortbtn{flex:none;border-radius:999px;}
+${P} .stack .card{flex-direction:column;align-items:stretch;gap:12px;position:relative;padding:18px;}
+${P} .stack .card::before{content:"";width:38px;height:38px;border-radius:13px;background:var(--pk-hero);}
+${P} .stack .card:nth-child(4n+2)::before{background:linear-gradient(140deg,var(--pk-coral),var(--pk-sun));}
+${P} .stack .card:nth-child(4n+3)::before{background:linear-gradient(140deg,var(--jade-hi),var(--pk-mark-2));}
+${P} .stack .card:nth-child(4n+4)::before{background:linear-gradient(140deg,var(--jade),var(--pk-coral));}
+${P} .stack .card > span:last-child{text-align:left;}
+${P} .stack .card-amt{font-family:var(--sans);font-size:24px;font-weight:800;letter-spacing:-.02em;}
+${P} .stack .card-amt, ${P} .stack .card-dur{text-align:left;}
+${P} .stack .card-meta{font-family:var(--sans);}
+
+/* ---- Money ---- */
+${P} .stmt-card{flex:0 0 min(78%,260px);scroll-snap-align:start;border:0;border-radius:22px;background:var(--card);box-shadow:var(--shadow);}
+${P} .stmt-card:first-child{background:var(--pk-hero);color:var(--pk-white);}
+${P} .stmt-card:first-child *{color:inherit;}
+${P} .hist-month .sec-head, ${P} .hist-coming .sec-head{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;}
+
+/* ---- Insights ---- */
+${P} .dash-head .segmented{flex:1;}
+${P} .dash-head .seg{flex:1;}
+${P} .tile{position:relative;padding:62px 18px 16px;}
+${P} .tile::before{content:"";position:absolute;left:18px;top:16px;width:34px;height:34px;border-radius:12px;background:var(--pk-hero);}
+${P} .tile:nth-child(2)::before{background:linear-gradient(140deg,var(--pk-coral),var(--pk-sun));}
+${P} .tile:nth-child(3)::before{background:linear-gradient(140deg,var(--jade-hi),var(--pk-mark-2));}
+${P} .tile-val{font-family:var(--sans);font-weight:800;}
+
+/* ---- a project: its meter as the big coloured card ---- */
+${P} .face{background:var(--pk-hero);color:var(--pk-white);border:0;box-shadow:0 18px 40px -22px var(--pk-glow);}
+${P} .face *{color:inherit;}
+${P} .face .state, ${P} .face .task-chip{background:rgba(255,255,255,.18);border:0;}
+${P} .face .tick{background:rgba(255,255,255,.35);}
+${P} .face .tick.filled{background:rgba(255,255,255,.6);} ${P} .face .tick.head{background:var(--pk-white);}
+${P} .face .btn.primary{background:var(--pk-white);color:var(--pk-on-white);box-shadow:none;}
+${P} .face .btn.ghost{background:rgba(255,255,255,.14);border-color:transparent;}
+${P} .face .money, ${P} .face .clock-main{font-family:var(--sans);font-weight:800;}
+
+@media (max-width: 640px) {
+  /* Now, top to bottom: the meter, one tap to start again, goals, to-dos, today, the timeline. */
+  ${P} .pk-today{display:flex;flex-direction:column;}
+  ${P} .pk-today > .sec:has(.agains){order:-3;margin-top:4px;}
+  ${P} .pk-today > .sec:has(.trg, .goal-foot){order:-2;}
+  /* Two goals or more: swiped sideways, one card at a time. */
+  ${P} .pk-today > .sec .panel:has(.trg ~ .trg){display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+    background:none;box-shadow:none;padding:0 0 6px;}
+  ${P} .pk-today > .sec .panel:has(.trg ~ .trg) .trg{flex:0 0 84%;scroll-snap-align:start;margin:0;background:var(--card);box-shadow:var(--shadow);}
+  ${P} .pk-today > .sec .panel:has(.trg ~ .trg) .goal-foot{flex:none;align-self:center;margin:0 8px;}
+  ${P} .pk-today .panel:has(> .trow){grid-template-columns:1fr 1fr;}
+
+  /* Work and Life: two tiles to a row, New project floats above the tab bar. */
+  ${P} .pk-work .stack, ${P} .pk-life .stack{grid-template-columns:1fr 1fr;gap:10px;}
+  ${P} .stack .card{padding:14px;gap:10px;}
+  ${P} .stack .card-name{font-size:15px;overflow-wrap:anywhere;}
+  ${P} .stack .card-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  ${P} .stack .card-amt{font-size:19px;}
+  ${P} .pk-work > .sec:last-child .controls, ${P} .pk-life > .sec:last-child .controls{position:fixed;z-index:49;
+    right:calc(18px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));margin:0;}
+  ${P} .pk-work > .sec:last-child .btn.primary, ${P} .pk-life > .sec:last-child .btn.primary{padding:15px 22px;
+    background:var(--pk-hero);border:0;box-shadow:0 14px 30px -10px var(--pk-glow);}
+  ${P} .pk-work > .sec:last-child .btn.primary::before, ${P} .pk-life > .sec:last-child .btn.primary::before{content:"+ ";}
+
+  ${P} .tiles{grid-template-columns:1fr 1fr;}
+  /* Settings: a list, the question on the left and the answer on the right. */
+  ${P} .pk-settings .panel > .field{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,44%);align-items:center;gap:12px;
+    padding:10px 0;margin:0;border-bottom:1px solid var(--line-2);}
+  ${P} .pk-settings .panel > .field .eyebrow{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600;color:var(--ink);margin:0;}
+  ${P} .pk-settings .panel > .field .inp{border-radius:999px;background:var(--jade-soft);border-color:transparent;color:var(--jade);
+    font-weight:700;font-size:13.5px;padding:8px 12px;}
+  ${P} .face{border-radius:28px;}
+}
+`;
