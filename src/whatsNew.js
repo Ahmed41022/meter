@@ -9,6 +9,14 @@
  */
 export const RELEASES = [
   {
+    version: "1.9.0",
+    at: "2026-12-07",
+    news: [
+      ["Styles to try", "Settings, under Appearance, has three new styles beside Classic: Pocket, bright and rounded with a tab bar; Console, dense, with a Tasks board and Ctrl K; and Almanac, a daily paper. Each lays out every screen its own way. The choice is kept on this device only."],
+      ["A + on every screen", "In Pocket, the round + adds what the screen is about: a to-do, a project, time on a project. Where a screen has nothing of its own, it offers a short list."],
+    ],
+  },
+  {
     version: "1.8.0",
     at: "2026-12-06",
     news: [

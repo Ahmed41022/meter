@@ -7,6 +7,29 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-07
+
+Minor rather than major: nothing in the ledger changed. The style is a setting
+of the device, like the theme.
+
+### Added
+
+- **Styles**, picked in Settings under Appearance and kept per device: Classic
+  (as before), **Pocket** (bright and rounded; a side bar, and a tab bar on a
+  phone; the running meter as a big card; projects as tiles; a timeline of past
+  days), **Console** (dense and boxless; an icon rail; a Tasks board of every
+  task by state; Ctrl K to jump anywhere or stop a meter; lists as tables and
+  logs) and **Almanac** (a daily paper; a masthead, the running meter as a
+  ribbon, Today as a front page with the next payday boxed, dotted leaders,
+  goals as a weather box, projects as numbered listings). Each style has its own
+  version of the Meter mark; the app's icon is unchanged.
+- In Pocket, a **+** on every screen: it adds what the screen is about (a to-do,
+  a project or life area, time on a project), and elsewhere offers a short list
+  of what can be added.
+
+A trial: once one layout is chosen, every style will keep its colours, type and
+mark but take that layout.
+
 ## [1.8.0] — 2026-12-06
 
 Minor rather than major: what is new in the ledger is optional fields older
@@ -928,7 +951,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/Ahmed41022/meter/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Ahmed41022/meter/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Ahmed41022/meter/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/Ahmed41022/meter/compare/v1.5.0...v1.6.0
