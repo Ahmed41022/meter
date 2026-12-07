@@ -17,6 +17,9 @@ export const SETTING = {
    *  theme suits a phone at night and a desktop at noon are different
    *  questions, and syncing the answer would make one of them wrong. */
   THEME: "meter:theme",
+  /** Which style the app is drawn in (see ui/looks/). Per device, like the
+   *  theme: a phone and a desk can each wear the one that suits them. */
+  LOOK: "meter:look",
   /** The span this device last looked at on the Overview. Per device, not work,
    *  so it is not in the ledger. It is what the synced default "last used"
    *  (the `overviewPeriod` preference, see domain/prefs.js) means: when that

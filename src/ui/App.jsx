@@ -63,7 +63,7 @@ import { objectiveActions } from "./app/objectiveActions.js";
 import { todayActions } from "./app/todayActions.js";
 import { navigation } from "./app/navigation.js";
 import { companyActions } from "./app/companyActions.js";
-import TopBar from "./app/TopBar.jsx";
+import { DEFAULT_LOOK, LOOKS, lookById } from "./looks/index.js";
 import { backupHandlers } from "./app/backup.js";
 import VolatileNotice from "./app/VolatileNotice.jsx";
 import SaveFailedNotice from "./app/SaveFailedNotice.jsx";
@@ -281,6 +281,8 @@ export default function App({ store: injectedStore }) {
   const [clientDraft, setClientDraft] = useState("");
   const [sync, setSync] = useState({ state: "idle", at: null });
   const [theme, setTheme] = useState(() => loadSetting(SETTING.THEME, THEME.SYSTEM));
+  /** Which style this device draws the app in; see looks/. */
+  const [lookId, setLookId] = useState(() => loadSetting(SETTING.LOOK, DEFAULT_LOOK));
   const [merged, setMerged] = useState(null);
 
   /**
@@ -450,16 +452,19 @@ export default function App({ store: injectedStore }) {
     onOpenSettings: openSettings,
   };
 
-  return (
-    <CurrencyContext.Provider value={currency}>
-    {/* The attribute the palette already keys off: absent means follow the
-        system, and "light" is what overrides a system set to dark. */}
-    <div className="mtr" data-theme={theme === THEME.SYSTEM ? undefined : theme}>
-      <style>{CSS}</style>
-      <div className="titlebar print-hide" aria-hidden="true" />
-      <div className="wrap">
-        {/* Above everything, because it is about right now and the rest of the
-            page is about what has already happened. */}
+  const look = lookById(lookId);
+  /**
+   * Everything a style needs to draw the app, the same for every style: the
+   * data, the way about, and each working screen ready to place. A style
+   * arranges these (see looks/); it never re-implements what they do.
+   */
+  const ui = {
+    state, projects, project, tab, setTab, now, pay, goals, goalCtx, price, meters, theme,
+    device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
+    openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
+    closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
+    runningBars: (
+      <>
         {meters.map(({ session, project: owner, background, canBeMain }) => (
           <RunningBar
             key={session.id} sessions={state.sessions} several={meters.length > 1}
@@ -472,12 +477,10 @@ export default function App({ store: injectedStore }) {
             onStop={() => commit((s) => stopSession(s, session.id, Date.now()))}
           />
         ))}
-
-        <TopBar
-          project={project} tab={tab} setTab={setTab} setOpenProjectId={setOpenProjectId}
-          setFocusSession={setFocusSession}
-        />
-
+      </>
+    ),
+    notices: (
+      <>
         {/* An update is told about once, on whichever device opens first after
             it: the mark that it was read follows the ledger. */}
         <WhatsNew releases={newsOpen ? RELEASES.filter((r) => r.version === VERSION) : news}
@@ -561,180 +564,197 @@ export default function App({ store: injectedStore }) {
         {ready && backup.stale && (
           <BackupReminder backup={backup} exportBackup={exportBackup} />
         )}
-
-
-        {project ? (
-          <ProjectView
-            /* Keyed by the project, so opening another one starts a fresh
-               page rather than reusing this one. Every form inside it is
-               seeded once, from the project it opened on; reused for the
-               next project, Settings would show the first project's name and
-               rate, and Save would write them onto the second. */
-            key={project.id}
-            project={project} current={current} now={now} endsAt={endsAt}
-            meter={meter} openMeters={openMeters} onShowMeter={setShownMeter}
-            takenTasks={tasksGoing(state.sessions, project.id)}
-            takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}
-            sessions={sessionsFor(state, project.id)}
-            idleSessions={idleSessionsFor(state, project.id)}
-            {...sessionActions({
-              commit, flash, stateRef, device, project, current, showMeter: setShownMeter,
-            })}
-            {...taskActions({ commit, flash, stateRef, project })}
-            {...moneyActions({ commit, flash, stateRef, project })}
-            {...projectActions({ commit, flash, stateRef, project, setOpenProjectId })}
-            {...objectiveActions({ commit, flash, project })}
-            focusSession={focusSession}
-            objectives={objectivesFor(state, project.id)}
-            today={dayKey(now)}
-            projects={projects}
-            earnings={earningsFor(state, project.id)}
-            defaultEarningsSort={prefOf(state, "earningsSort")}
-            defaultSessionsSort={prefOf(state, "sessionsSort")}
-            /* As stored, so a zone this browser does not know is shown and
-               saved back rather than quietly dropped. */
-            payPeriod={storedPeriodFor(state, project)}
-            /* Every client's schedule, so Settings can say when a company
-               typed into it already has one that saving would replace. */
-            companies={state.companies ?? []}
-            onOpenSettings={openSettings}
-          />
-        ) : tab === "today" ? (
-          <TodayView
-            projects={projects}
-            sessions={liveSessions(state.sessions)}
-            earnings={liveEarnings(state)}
-            now={now} blocksStart={blocksStart}
-            goals={goals} goalCtx={goalCtx} goalActions={goalActions({ commit, flash })}
-            todos={liveTodos(state)}
-            {...todayActions({
-              commit, flash, stateRef, projects, device, openProject, showMeter: setShownMeter,
-            })}
-            onOpen={openProject}
-            onShowSession={showSession}
-          />
-        ) : tab === "overview" ? (
-          <DashboardView
-            projects={projects}
-            /* Both kinds: the dashboard reports idle time beside billed, and
-               `performanceIn` is what keeps the two apart. */
-            sessions={liveSessions(state.sessions)}
-            earnings={liveEarnings(state)}
-            objectives={liveObjectives(state)}
-            goals={goals} goalCtx={goalCtx} endsAt={endsAt}
-            /* The synced default, or "last" for this device's own memory. */
-            defaultPeriod={prefOf(state, "overviewPeriod")}
-            defaultProjectSort={prefOf(state, "byProjectSort")}
-            defaultCompanySort={prefOf(state, "byCompanySort")}
-            now={now}
-            today={dayKey(now)}
-            pastUnanswered={!payoutsAsked && pay.overdue.length > 0}
-            onOpenPayments={() => setTab("payments")}
-            onOpenProject={openProject}
-            onToggleObjective={(id) => commit((s) => toggleObjective(s, id, Date.now()))}
-          />
-        ) : tab === "payments" ? (
-          <PaymentsView
-            ledger={{
-              projects: state.projects, sessions: state.sessions, earnings: state.earnings,
-              companies: state.companies, payouts: state.payouts,
-            }}
-            pay={pay} now={now}
-            companyRules={state.companies ?? []}
-            asked={payoutsAsked}
-            onSettleAsk={() => { saveSetting(SETTING.PAYOUTS_ASKED, "1"); setPayoutsAsked(true); }}
-            onAnswer={answerPayment}
-            onPaid={(rows) => answerPayments(rows, OUTCOME.PAID, undefined,
-              rows.length === 1 ? "Marked as paid." : `${rows.length} payments marked as paid.`)}
-            onMovePayment={(row, date) => answerPayments([row], OUTCOME.MOVED, date, "Date changed.")}
-            onMarkLines={markPaymentLines}
-          />
-        ) : tab === "settings" ? (
-          <SettingsTab
-            theme={theme}
-            overviewPeriod={prefOf(state, "overviewPeriod")}
-            onOverviewPeriod={(value) => commit((s) => setPref(s, "overviewPeriod", value, Date.now()))}
-            dayEndsAt={endsAt}
-            onDayEndsAt={(value) => commit((s) => setPref(s, "dayEndsAt", value, Date.now()))}
-            sorts={Object.fromEntries(SORT_PREFS.map((key) => [key, prefOf(state, key)]))}
-            onSort={(key, value) => commit((s) => setPref(s, key, value, Date.now()))}
-            onTheme={(key) => {
-              setTheme(key);
-              saveSetting(SETTING.THEME, key === THEME.SYSTEM ? null : key);
-            }}
-            currency={{
-              fxOn, onFxOn: (on) => commit((s) => setPref(s, "fxOn", on, Date.now())),
-              fx,
-              favourites: prefOf(state, "favourites"),
-              onFavourites: (list) => commit((s) => setPref(s, "favourites", list, Date.now())),
-              displayCurrency: prefOf(state, "displayCurrency"),
-              onDisplayCurrency: (code) => commit((s) => setPref(s, "displayCurrency", code, Date.now())),
-            }}
-            companies={companyList(state)} now={now}
-            {...companyActions({ commit, flash, stateRef })}
-            backupProps={{
-              backup, onExport: exportBackup, onImport: importBackup, onExportCsv: exportCsv,
-              restore: restoring && {
-                name: restoring.name,
-                current: ledgerWords(state),
-                incoming: ledgerWords(restoring.state),
-              },
-              onConfirmRestore: confirmRestore, onCancelRestore: () => setRestoring(null),
-            }}
-            /* The Sync panel sits with Export and Restore: the three are the
-               answers to "where else does this exist". */
-            sync={(
-              <SyncPanels
-                key={intentSeq} relay={relay} intent={intent} onIntentUsed={() => setIntent(null)}
-                hasData={projects.length > 0 || liveSessions(state.sessions).length > 0}
-                driveConfigured={Boolean(clientId)}
-                drive={(
-              <Sync
-                clientId={clientId} draft={clientDraft} onDraft={setClientDraft}
-                onSaveClientId={() => {
-                  const id = clientDraft.trim();
-                  if (!id) return;
-                  saveSetting(SETTING.CLIENT_ID, id);
-                  setClientId(id);
-                  setClientDraft("");
-                }}
-                onForget={() => {
-                  saveSetting(SETTING.CLIENT_ID, null);
-                  setClientId("");
-                  authRef.current = null;
-                  revisionRef.current = null;
-                  setSync({ state: "idle", at: null });
-                }}
-                status={sync} now={now} signedIn={Boolean(authRef.current?.hasToken())}
-                canSignIn={originAllowed()} origin={window.location.origin}
-                onSync={() => runSync({ interactive: true })}
-                onSignOut={async () => {
-                  await authRef.current?.signOut();
-                  setSync({ state: "idle", at: null });
-                }}
-              />
-                )}
-              />
-            )}
-          />
-        ) : (
-          <ProjectsView
-            scope={tab}
-            projects={tab === "life" ? offClockProjects(projects) : workProjects(projects)}
-            sessions={tab === "life"
-              ? liveSessions(state.sessions)
-              : liveSessions(state.sessions).filter(isBilled)}
-            earnings={liveEarnings(state)}
-            objectives={liveObjectives(state)}
-            now={now}
-            defaultSort={prefOf(state, tab === "life" ? "lifeSort" : "cardsSort")}
-            companies={state.companies ?? []}
-            onOpen={openProject}
-            {...projectListActions({ commit })}
-          />
-        )}
-      </div>
-
+      </>
+    ),
+    screen: {
+      project: () => (
+        <ProjectView
+          /* Keyed by the project, so opening another one starts a fresh
+             page rather than reusing this one. Every form inside it is
+             seeded once, from the project it opened on; reused for the
+             next project, Settings would show the first project's name and
+             rate, and Save would write them onto the second. */
+          key={project.id}
+          project={project} current={current} now={now} endsAt={endsAt}
+          meter={meter} openMeters={openMeters} onShowMeter={setShownMeter}
+          takenTasks={tasksGoing(state.sessions, project.id)}
+          takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}
+          sessions={sessionsFor(state, project.id)}
+          idleSessions={idleSessionsFor(state, project.id)}
+          {...sessionActions({
+            commit, flash, stateRef, device, project, current, showMeter: setShownMeter,
+          })}
+          {...taskActions({ commit, flash, stateRef, project })}
+          {...moneyActions({ commit, flash, stateRef, project })}
+          {...projectActions({ commit, flash, stateRef, project, setOpenProjectId })}
+          {...objectiveActions({ commit, flash, project })}
+          focusSession={focusSession}
+          objectives={objectivesFor(state, project.id)}
+          today={dayKey(now)}
+          projects={projects}
+          earnings={earningsFor(state, project.id)}
+          defaultEarningsSort={prefOf(state, "earningsSort")}
+          defaultSessionsSort={prefOf(state, "sessionsSort")}
+          /* As stored, so a zone this browser does not know is shown and
+             saved back rather than quietly dropped. */
+          payPeriod={storedPeriodFor(state, project)}
+          /* Every client's schedule, so Settings can say when a company
+             typed into it already has one that saving would replace. */
+          companies={state.companies ?? []}
+          onOpenSettings={openSettings}
+        />
+      ),
+      today: () => (
+        <TodayView
+          projects={projects}
+          sessions={liveSessions(state.sessions)}
+          earnings={liveEarnings(state)}
+          now={now} blocksStart={blocksStart}
+          goals={goals} goalCtx={goalCtx} goalActions={goalActions({ commit, flash })}
+          todos={liveTodos(state)}
+          {...todayActions({
+            commit, flash, stateRef, projects, device, openProject, showMeter: setShownMeter,
+          })}
+          onOpen={openProject}
+          onShowSession={showSession}
+        />
+      ),
+      overview: () => (
+        <DashboardView
+          projects={projects}
+          /* Both kinds: the dashboard reports idle time beside billed, and
+             `performanceIn` is what keeps the two apart. */
+          sessions={liveSessions(state.sessions)}
+          earnings={liveEarnings(state)}
+          objectives={liveObjectives(state)}
+          goals={goals} goalCtx={goalCtx} endsAt={endsAt}
+          /* The synced default, or "last" for this device's own memory. */
+          defaultPeriod={prefOf(state, "overviewPeriod")}
+          defaultProjectSort={prefOf(state, "byProjectSort")}
+          defaultCompanySort={prefOf(state, "byCompanySort")}
+          now={now}
+          today={dayKey(now)}
+          pastUnanswered={!payoutsAsked && pay.overdue.length > 0}
+          onOpenPayments={() => setTab("payments")}
+          onOpenProject={openProject}
+          onToggleObjective={(id) => commit((s) => toggleObjective(s, id, Date.now()))}
+        />
+      ),
+      payments: () => (
+        <PaymentsView
+          ledger={{
+            projects: state.projects, sessions: state.sessions, earnings: state.earnings,
+            companies: state.companies, payouts: state.payouts,
+          }}
+          pay={pay} now={now}
+          companyRules={state.companies ?? []}
+          asked={payoutsAsked}
+          onSettleAsk={() => { saveSetting(SETTING.PAYOUTS_ASKED, "1"); setPayoutsAsked(true); }}
+          onAnswer={answerPayment}
+          onPaid={(rows) => answerPayments(rows, OUTCOME.PAID, undefined,
+            rows.length === 1 ? "Marked as paid." : `${rows.length} payments marked as paid.`)}
+          onMovePayment={(row, date) => answerPayments([row], OUTCOME.MOVED, date, "Date changed.")}
+          onMarkLines={markPaymentLines}
+        />
+      ),
+      settings: () => (
+        <SettingsTab
+          theme={theme}
+          overviewPeriod={prefOf(state, "overviewPeriod")}
+          onOverviewPeriod={(value) => commit((s) => setPref(s, "overviewPeriod", value, Date.now()))}
+          dayEndsAt={endsAt}
+          onDayEndsAt={(value) => commit((s) => setPref(s, "dayEndsAt", value, Date.now()))}
+          sorts={Object.fromEntries(SORT_PREFS.map((key) => [key, prefOf(state, key)]))}
+          onSort={(key, value) => commit((s) => setPref(s, key, value, Date.now()))}
+          onTheme={(key) => {
+            setTheme(key);
+            saveSetting(SETTING.THEME, key === THEME.SYSTEM ? null : key);
+          }}
+          looks={LOOKS} look={look.id}
+          onLook={(id) => {
+            setLookId(id);
+            saveSetting(SETTING.LOOK, id === DEFAULT_LOOK ? null : id);
+            // Each style has tabs of its own; Settings is one every style has,
+            // so the switch stays where it was made.
+            setOpenProjectId(null);
+            setFocusSession(null);
+            setTab("settings");
+          }}
+          currency={{
+            fxOn, onFxOn: (on) => commit((s) => setPref(s, "fxOn", on, Date.now())),
+            fx,
+            favourites: prefOf(state, "favourites"),
+            onFavourites: (list) => commit((s) => setPref(s, "favourites", list, Date.now())),
+            displayCurrency: prefOf(state, "displayCurrency"),
+            onDisplayCurrency: (code) => commit((s) => setPref(s, "displayCurrency", code, Date.now())),
+          }}
+          companies={companyList(state)} now={now}
+          {...companyActions({ commit, flash, stateRef })}
+          backupProps={{
+            backup, onExport: exportBackup, onImport: importBackup, onExportCsv: exportCsv,
+            restore: restoring && {
+              name: restoring.name,
+              current: ledgerWords(state),
+              incoming: ledgerWords(restoring.state),
+            },
+            onConfirmRestore: confirmRestore, onCancelRestore: () => setRestoring(null),
+          }}
+          /* The Sync panel sits with Export and Restore: the three are the
+             answers to "where else does this exist". */
+          sync={(
+            <SyncPanels
+              key={intentSeq} relay={relay} intent={intent} onIntentUsed={() => setIntent(null)}
+              hasData={projects.length > 0 || liveSessions(state.sessions).length > 0}
+              driveConfigured={Boolean(clientId)}
+              drive={(
+            <Sync
+              clientId={clientId} draft={clientDraft} onDraft={setClientDraft}
+              onSaveClientId={() => {
+                const id = clientDraft.trim();
+                if (!id) return;
+                saveSetting(SETTING.CLIENT_ID, id);
+                setClientId(id);
+                setClientDraft("");
+              }}
+              onForget={() => {
+                saveSetting(SETTING.CLIENT_ID, null);
+                setClientId("");
+                authRef.current = null;
+                revisionRef.current = null;
+                setSync({ state: "idle", at: null });
+              }}
+              status={sync} now={now} signedIn={Boolean(authRef.current?.hasToken())}
+              canSignIn={originAllowed()} origin={window.location.origin}
+              onSync={() => runSync({ interactive: true })}
+              onSignOut={async () => {
+                await authRef.current?.signOut();
+                setSync({ state: "idle", at: null });
+              }}
+            />
+              )}
+            />
+          )}
+        />
+      ),
+      /** Work or Life: the project cards of one kind. */
+      projects: (scope) => (
+        <ProjectsView
+          scope={scope}
+          projects={scope === "life" ? offClockProjects(projects) : workProjects(projects)}
+          sessions={scope === "life"
+            ? liveSessions(state.sessions)
+            : liveSessions(state.sessions).filter(isBilled)}
+          earnings={liveEarnings(state)}
+          objectives={liveObjectives(state)}
+          now={now}
+          defaultSort={prefOf(state, scope === "life" ? "lifeSort" : "cardsSort")}
+          companies={state.companies ?? []}
+          onOpen={openProject}
+          {...projectListActions({ commit })}
+        />
+      ),
+    },
+    foot: (
       <div className="foot print-hide">
         {/* Where the ledger stands with Drive, on every screen rather than
             only the one that configures it. Nothing at all before it is set
@@ -758,11 +778,22 @@ export default function App({ store: injectedStore }) {
           ) : `Meter v${VERSION}`}
         </p>
       </div>
+    ),
+    toast: toast && (
+      <Toast message={toast.message} action={toast.action}
+             onAction={() => { toast.run?.(); setToast(null); }} />
+    ),
+  };
+  const Shell = look.Shell;
 
-      {toast && (
-        <Toast message={toast.message} action={toast.action}
-               onAction={() => { toast.run?.(); setToast(null); }} />
-      )}
+  return (
+    <CurrencyContext.Provider value={currency}>
+    {/* The attribute the palette already keys off: absent means follow the
+        system, and "light" is what overrides a system set to dark. */}
+    <div className="mtr" data-look={look.id} data-theme={theme === THEME.SYSTEM ? undefined : theme}>
+      <style>{CSS}</style>
+      {look.css && <style>{look.css}</style>}
+      <Shell ui={ui} />
     </div>
     </CurrencyContext.Provider>
   );
