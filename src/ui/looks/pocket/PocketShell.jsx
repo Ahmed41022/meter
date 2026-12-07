@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Wallet from "./Wallet.jsx";
 import MeterMark from "../MeterMark.jsx";
 
@@ -27,6 +27,76 @@ const TABS = [
 ];
 /** On a phone the last two sit behind More. */
 const BAR = ["today", "work", "payments", "overview"];
+
+/**
+ * The round + button, on every screen. Where a screen has an "add" of its own
+ * it does that, by pressing the shared screen's own button for it, so what it
+ * does is exactly what that button does. Elsewhere (Money, Insights,
+ * Settings) it opens a short menu of the things there are to add, each taking
+ * you to its screen and pressing its button there.
+ */
+const ADD = {
+  todo: { tab: "today", text: /^\+ Add a to-do$/, label: "To-do" },
+  goal: { tab: "today", text: /^\+ Set goal$/, label: "Goal" },
+  project: { tab: "work", text: /^New \w+$/, label: "Project" },
+  area: { tab: "life", text: /^New \w+$/, label: "Life area" },
+  time: { tab: null, text: /^add time$/, label: "Time" },
+};
+/** Each screen's own add, if it has one. */
+const OWN = { today: "todo", work: "project", life: "area", project: "time" };
+const MENU = ["todo", "project", "goal", "area"];
+
+const findAdd = (text) => [...document.querySelectorAll(".pk-screen button")]
+  .find((b) => text.test(b.textContent.trim()));
+/** Press it once it is on the page: a tab just switched to draws a frame later. */
+const pressWhenThere = (text, tries = 30) => {
+  const b = findAdd(text);
+  if (b) { b.scrollIntoView?.({ block: "center", behavior: "smooth" }); b.click(); return; }
+  const later = globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 16));
+  if (tries > 0) later(() => pressWhenThere(text, tries - 1));
+};
+
+function Fab({ screen, go }) {
+  const [open, setOpen] = useState(false);
+  const own = ADD[OWN[screen]];
+  const [there, setThere] = useState(false);
+  // Looked for after every render: a screen's button can come and go (the
+  // to-do list's while one is being typed, a project's while its form is open).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- on purpose: every render, and it only sets on a change.
+  useEffect(() => {
+    const has = !!(own && findAdd(own.text));
+    if (has !== there) setThere(has);
+  });
+  useEffect(() => setOpen(false), [screen]);
+  const add = (a) => {
+    setOpen(false);
+    if (a.tab && a.tab !== screen) go(a.tab);
+    pressWhenThere(a.text);
+  };
+  // A screen whose own add is not on show just now (a form already open) gets no +.
+  if (own && !there) return null;
+  return (
+    <>
+      {open && (
+        <>
+          <button className="pk-scrim pk-fab-scrim" aria-label="Close" onClick={() => setOpen(false)} />
+          <div className="pk-fab-menu" role="menu">
+            {MENU.map((k) => (
+              <button key={k} role="menuitem" className="pk-moreitem" onClick={() => add(ADD[k])}>
+                <span className="pk-fab-plus" aria-hidden="true">+</span>{ADD[k].label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <button className={"pk-fab print-hide" + (open ? " open" : "")} aria-expanded={own ? undefined : open}
+              aria-label={own ? "Add: " + own.label : "Add"}
+              onClick={() => (own ? add(own) : setOpen((o) => !o))}>
+        <span aria-hidden="true">+</span>{own ? own.label : "Add"}
+      </button>
+    </>
+  );
+}
 
 const greeting = (now) => {
   const h = new Date(now).getHours();
@@ -111,6 +181,7 @@ export default function PocketShell({ ui }) {
         </main>
       </div>
 
+      <Fab screen={project ? "project" : tab} go={go} />
       <nav className="pk-tabbar print-hide" aria-label="Views">
         {BAR.map((key) => (
           <button key={key} className={"pk-barbtn" + (tab === key && !more ? " on" : "")} onClick={() => go(key)}>

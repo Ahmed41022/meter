@@ -75,6 +75,25 @@ ${P} .tile:nth-child(2)::before{background:linear-gradient(140deg,var(--pk-coral
 ${P} .tile:nth-child(3)::before{background:linear-gradient(140deg,var(--jade-hi),var(--pk-mark-2));}
 ${P} .tile-val{font-family:var(--sans);font-weight:800;}
 
+/* ---- the round + on every screen ---- */
+${P} .pk-fab{position:fixed;z-index:49;right:calc(28px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 20px 12px 14px;cursor:pointer;
+  background:var(--pk-hero);color:var(--pk-white);font:inherit;font-weight:800;font-size:15px;box-shadow:0 14px 30px -10px var(--pk-glow);}
+${P} .pk-fab span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.22);
+  font-size:22px;line-height:1;font-weight:700;}
+${P} .pk-fab:active{transform:scale(.97);}
+${P} .pk-fab.open span{transform:rotate(45deg);}
+${P} .pk-fab-scrim{display:block;position:fixed;inset:0;z-index:48;border:0;background:rgba(14,12,26,.35);}
+${P} .pk-fab-menu{position:fixed;z-index:49;right:calc(28px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:4px;min-width:190px;padding:8px;border-radius:22px;background:var(--card);
+  box-shadow:0 18px 40px -16px rgba(20,10,60,.5);}
+${P} .pk-fab-menu .pk-moreitem{display:flex;align-items:center;gap:12px;border:0;background:none;font:inherit;font-weight:600;
+  color:var(--ink);padding:11px 14px;border-radius:14px;cursor:pointer;text-align:left;}
+${P} .pk-fab-menu .pk-moreitem:hover{background:var(--jade-soft);}
+${P} .pk-fab-plus{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--pk-hero);color:var(--pk-white);font-weight:700;}
+/* Room at the foot of every page so the + never sits on the last row. */
+${P} .pk-inner{padding-bottom:70px;}
+
 /* ---- a project: its meter as the big coloured card ---- */
 ${P} .face{background:var(--pk-hero);color:var(--pk-white);border:0;box-shadow:0 18px 40px -22px var(--pk-glow);}
 ${P} .face *{color:inherit;}
@@ -103,11 +122,10 @@ ${P} .face .money, ${P} .face .clock-main{font-family:var(--sans);font-weight:80
   ${P} .stack .card-name{font-size:15px;overflow-wrap:anywhere;}
   ${P} .stack .card-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   ${P} .stack .card-amt{font-size:19px;}
-  ${P} .pk-work > .sec:last-child .controls, ${P} .pk-life > .sec:last-child .controls{position:fixed;z-index:49;
-    right:calc(18px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));margin:0;}
-  ${P} .pk-work > .sec:last-child .btn.primary, ${P} .pk-life > .sec:last-child .btn.primary{padding:15px 22px;
-    background:var(--pk-hero);border:0;box-shadow:0 14px 30px -10px var(--pk-glow);}
-  ${P} .pk-work > .sec:last-child .btn.primary::before, ${P} .pk-life > .sec:last-child .btn.primary::before{content:"+ ";}
+  /* The + does New project here, so the page's own button would be a second one. */
+  ${P} .pk-work > .sec:last-child .controls, ${P} .pk-life > .sec:last-child .controls{display:none;}
+  ${P} .pk-fab{right:calc(18px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));}
+  ${P} .pk-fab-menu{right:calc(18px + env(safe-area-inset-right));bottom:calc(162px + env(safe-area-inset-bottom));}
 
   ${P} .tiles{grid-template-columns:1fr 1fr;}
   /* Settings: a list, the question on the left and the answer on the right. */

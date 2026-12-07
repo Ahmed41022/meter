@@ -121,3 +121,29 @@ describe("Console", () => {
     expect(d.querySelector(".cs-ri.on").textContent).toBe("Pay");
   }, 25_000);
 });
+
+describe("pocket's + button", () => {
+  it("does the screen's own add, and elsewhere offers a menu that takes you there", async () => {
+    const dom = await boot(seed, { "meter:look": "pocket" });
+    const d = dom.window.document;
+    await settle();
+    const fab = () => d.querySelector(".pk-fab");
+
+    // Now: the + adds a to-do, the same form the list's own button opens.
+    expect(fab().textContent).toMatch(/To-do/);
+    fab().click();
+    await settle();
+    expect(btn(d, /^\+ Add a to-do$/)).toBeFalsy();
+    expect(d.querySelector(".pk-today .todos .inp")).not.toBeNull();
+
+    // Money has no add of its own: the + opens a menu, and Project goes to
+    // Work with the new-project form open.
+    await clickTab(d, "Money");
+    expect(fab().textContent).toMatch(/Add/);
+    fab().click();
+    await settle();
+    [...d.querySelectorAll(".pk-fab-menu [role=menuitem]")].find((b) => /Project/.test(b.textContent)).click();
+    await until(() => d.querySelector(".pk-work input[placeholder]"), { what: "the new-project form" });
+    expect(tabs(d).find((t) => t.getAttribute("aria-selected") === "true").textContent.trim()).toBe("Work");
+  }, 25_000);
+});
