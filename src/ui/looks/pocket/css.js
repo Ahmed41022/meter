@@ -26,6 +26,7 @@ const DARK = `
   --pk-wallet:linear-gradient(150deg,#26214a,#3b2f74);
   --pk-soft:#211E36;
   --pk-on-white:#4A3BE0; --pk-glow:#000000;
+  --pk-mark-1:#4A3BE0; --pk-mark-2:#8F3FE0;
   color-scheme:dark;
 `;
 
@@ -54,6 +55,7 @@ ${P} {
   --pk-wallet:linear-gradient(150deg,#1d1b2e,#38306b);
   --pk-soft:#F7F6FC;
   --pk-white:#FFFFFF; --pk-on-white:#5B4BFF; --pk-coral:#FF7A59; --pk-sun:#E9A400; --pk-glow:#5B4BFF;
+  --pk-mark-1:#5B4BFF; --pk-mark-2:#A35BFF; --pk-mark-knob:#FFC83D;
   padding:0;
 }
 @media (prefers-color-scheme: dark) { ${P}:not([data-theme="light"]) { ${DARK} } }
@@ -65,6 +67,14 @@ ${P} .pk-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:col
   padding:calc(26px + env(titlebar-area-height, 0px)) 16px 20px calc(16px + env(safe-area-inset-left));}
 ${P} .pk-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 8px 22px;}
 ${P} .pk-logo .meter-mark{width:32px;height:32px;flex:none;}
+/* the mark: Pocket's tile, the app icon's dial in white, a sun knob, a coral hub */
+${P} .mk-pocket .mk-s1{stop-color:var(--pk-mark-1);}
+${P} .mk-pocket .mk-s2{stop-color:var(--pk-mark-2);}
+${P} .mk-pocket .mk-track, ${P} .mk-pocket .mk-arc{fill:none;stroke:var(--pk-white);stroke-width:48;stroke-linecap:round;}
+${P} .mk-pocket .mk-track{stroke-opacity:.28;}
+${P} .mk-pocket .mk-needle{fill:var(--pk-white);stroke:var(--pk-white);stroke-width:12;stroke-linejoin:round;}
+${P} .mk-pocket .mk-knob{fill:var(--pk-mark-knob);stroke:var(--pk-white);stroke-width:12;}
+${P} .mk-pocket .mk-hub{fill:var(--pk-coral);}
 ${P} .pk-nav{display:flex;flex-direction:column;gap:4px;}
 ${P} .pk-navbtn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;border:0;
   background:none;color:var(--muted);font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-align:left;}

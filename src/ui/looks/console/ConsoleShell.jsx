@@ -75,7 +75,7 @@ export default function ConsoleShell({ ui }) {
       <div className="titlebar print-hide" aria-hidden="true" />
       <div className="cs">
         <nav className="cs-rail print-hide" role="tablist" aria-label="Views">
-          <MeterMark className="cs-logo" />
+          <MeterMark look="console" className="cs-logo" />
           {TABS.map(([key, label]) => (
             <button key={key} role="tab" aria-selected={tab === key && !project} title={label}
                     className={"cs-ri" + (tab === key ? " on" : "")} onClick={() => go(key)}>

@@ -24,6 +24,7 @@ const DARK = `
   --shadow:none;
   --cs-lime:#C8F53A; --cs-on-lime:#0B0D0F; --cs-cyan:#4FD6E8; --cs-glow:rgba(200,245,58,.35);
   --cs-rail:#121518; --cs-p3:#20252A;
+  --cs-mark-tile:#1A1F23; --cs-mark-edge:#323A41;
   color-scheme:dark;
 `;
 
@@ -50,6 +51,7 @@ ${P} {
   --shadow:none;
   --cs-lime:#C8F53A; --cs-on-lime:#14181A; --cs-cyan:#0B8EA3; --cs-glow:rgba(120,170,0,.25);
   --cs-rail:#FFFFFF; --cs-p3:#ECEEE9;
+  --cs-mark-tile:#14181A; --cs-mark-edge:#14181A; --cs-mark-off:#3A433E; --cs-mark-ink:#E6EBE8;
   padding:0; font-size:14.5px;
 }
 @media (prefers-color-scheme: dark) { ${P}:not([data-theme="light"]) { ${DARK} } }
@@ -60,7 +62,16 @@ ${P} .cs{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-row
   padding-top:env(titlebar-area-height, 0px);}
 ${P} .cs-rail{grid-row:1/4;position:sticky;top:env(titlebar-area-height, 0px);height:calc(100vh - env(titlebar-area-height, 0px));
   display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;background:var(--cs-rail);border-right:1px solid var(--line);}
-${P} .cs-logo{width:34px;height:34px;margin-bottom:12px;}
+${P} .cs-rail svg.cs-logo{width:36px;height:36px;margin-bottom:12px;stroke:none;}
+/* the mark: a terminal tile, the app icon's dial as lime ticks, a blinking cursor */
+${P} .mk-console .mk-tile{fill:var(--cs-mark-tile);stroke:var(--cs-mark-edge);stroke-width:12;}
+${P} .mk-console .mk-tick{stroke:var(--cs-mark-off);stroke-width:30;stroke-linecap:round;}
+${P} .mk-console .mk-tick.on{stroke:var(--cs-lime);}
+${P} .mk-console .mk-needle{stroke:var(--cs-mark-ink);stroke-width:26;stroke-linecap:round;}
+${P} .mk-console .mk-hub, ${P} .mk-console .mk-cursor{fill:var(--cs-lime);}
+${P} .mk-console .mk-cursor{animation:cs-blink 1.1s steps(1) infinite;}
+@keyframes cs-blink{50%{opacity:0;}}
+@media (prefers-reduced-motion: reduce){ ${P} .mk-console .mk-cursor{animation:none;} }
 ${P} .cs-ri{width:52px;height:50px;border-radius:10px;border:0;background:none;display:grid;place-items:center;align-content:center;gap:3px;
   color:var(--faint);position:relative;cursor:pointer;font:inherit;padding:0;}
 ${P} .cs-ri:hover{color:var(--ink-2);}

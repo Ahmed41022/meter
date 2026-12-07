@@ -76,7 +76,16 @@ ${P} .al-mast{max-width:1200px;margin:0 auto;padding:24px calc(40px + env(safe-a
 ${P} .al-mast-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:3px double var(--ink);}
 ${P} .al-brand{font:700 44px/1 var(--sans);letter-spacing:-.01em;}
 ${P} .al-brand{display:flex;align-items:center;gap:12px;}
-${P} .al-brand .meter-mark{width:40px;height:40px;flex:none;}
+${P} .al-brand .meter-mark{width:42px;height:42px;flex:none;}
+/* the mark: the app icon's dial printed as a barometer, ink rings and a red needle */
+${P} .mk-almanac .mk-ring{fill:none;stroke:var(--ink);stroke-width:18;}
+${P} .mk-almanac .mk-ring.thin{stroke-width:7;}
+${P} .mk-almanac .mk-tick{stroke:var(--ink);stroke-width:14;}
+${P} .mk-almanac .mk-tick.major{stroke-width:22;}
+${P} .mk-almanac .mk-arc{fill:none;stroke:var(--ink);stroke-width:30;}
+${P} .mk-almanac .mk-needle{fill:var(--al-red);stroke:var(--al-red);stroke-width:8;stroke-linejoin:round;}
+${P} .mk-almanac .mk-hub{fill:var(--ink);}
+${P} .mk-almanac .mk-pin{fill:var(--paper);}
 ${P} .al-brand i{color:var(--al-red);font-style:normal;}
 ${P} .al-date{font:400 17px var(--sans);text-align:right;}
 ${P} .al-date small{display:block;font:600 10.5px var(--al-label);letter-spacing:.16em;text-transform:uppercase;color:var(--faint);margin-top:2px;}
@@ -150,7 +159,7 @@ ${P} .foot{margin-top:44px;padding-top:14px;border-top:3px double var(--ink);}
 @media (max-width: 640px) {
   ${P} .al-mast{padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));}
   ${P} .al-brand{font-size:32px;}
-  ${P} .al-brand .meter-mark{width:30px;height:30px;}
+  ${P} .al-brand .meter-mark{width:32px;height:32px;}
   ${P} .al-date{font-size:13.5px;}
   ${P} .al-nav{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 12px;overflow:visible;}
   ${P} .al-navbtn{letter-spacing:.12em;font-size:11.5px;justify-self:start;}

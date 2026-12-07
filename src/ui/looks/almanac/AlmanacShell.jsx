@@ -85,7 +85,7 @@ export default function AlmanacShell({ ui }) {
         {ui.meters.length > 0 && <div className="al-ribbon print-hide">{ui.runningBars}</div>}
         <header className="al-mast print-hide">
           <div className="al-mast-top">
-            <span className="al-brand"><MeterMark /><span>Meter<i>.</i></span></span>
+            <span className="al-brand"><MeterMark look="almanac" /><span>Meter<i>.</i></span></span>
             <span className="al-date">
               {longDay(now)}
               <small>No. {dayOfYear(now)}</small>

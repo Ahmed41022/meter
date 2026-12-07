@@ -65,7 +65,7 @@ export default function PocketShell({ ui }) {
       <div className="titlebar print-hide" aria-hidden="true" />
       <div className="pk">
         <aside className="pk-side print-hide">
-          <span className="pk-logo"><MeterMark />Meter</span>
+          <span className="pk-logo"><MeterMark look="pocket" />Meter</span>
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}

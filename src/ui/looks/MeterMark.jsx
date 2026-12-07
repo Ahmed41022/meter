@@ -1,11 +1,104 @@
-/**
- * The app's own icon (assets/icon.svg), the same one on the window, the taskbar
- * and the home screen. Every style shows this one mark, so the app reads as the
- * same app whichever style it is in. Inlined as a data address with its `#`s
- * escaped, so no colour is written into the page's styles.
- */
-const MARK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0.35' y2='1'%3E%3Cstop offset='0' stop-color='%23139A6F'/%3E%3Cstop offset='1' stop-color='%230A5D43'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='114' fill='url(%23g)'/%3E%3Cg transform='translate(256.0 266.0) scale(1.0) translate(-256.0 -256.0)'%3E%3Cpath d='M 128.84 362.70 A 166.0 166.0 0 1 1 383.16 362.70' fill='none' stroke='%23FFFFFF' stroke-opacity='0.3' stroke-width='46.0' stroke-linecap='round'/%3E%3Cpath d='M 128.84 362.70 A 166.0 166.0 0 0 1 341.99 114.01' fill='none' stroke='%23FFFFFF' stroke-opacity='1.0' stroke-width='46.0' stroke-linecap='round'/%3E%3Cpath d='M 274.82 267.40 L 321.27 148.22 L 237.18 244.60 Z' fill='%23FFFFFF' stroke='%23FFFFFF' stroke-width='10' stroke-linejoin='round'/%3E%3Ccircle cx='256.0' cy='256.0' r='24' fill='%230A5238'/%3E%3C/g%3E%3C/svg%3E";
+import { useId } from "react";
 
-export default function MeterMark({ className = "" }) {
-  return <img className={"meter-mark " + className} src={MARK} alt="" aria-hidden="true" />;
+/**
+ * The Meter mark, drawn once per style. Every version keeps the app icon's
+ * gauge (assets/icon.svg): the open dial with its gap at the bottom, the arc
+ * filled two thirds of the way, the needle at the same angle and the hub in the
+ * middle. What changes is how it is drawn, so it sits in its style:
+ *
+ *   pocket   a rounded violet tile, white dial, a sun knob and a coral hub
+ *   console  a dark terminal tile, the dial as lime ticks, a blinking cursor
+ *   almanac  a printed barometer: ink rings, tick marks, a red needle
+ *
+ * No colours are written here; each style's css.js colours the parts (the
+ * `mk-*` classes) from its own tokens, so the dark themes follow.
+ * The window, taskbar and home-screen icon stays assets/icon.svg.
+ */
+
+// The icon's geometry, in its own 512 units: centre, dial radius, and the
+// angles (clockwise from 3 o'clock) where the dial starts, ends, and fills to.
+const CX = 256, CY = 266, R = 166;
+const START = 140, END = 400, FILL = 300;
+
+const pt = (deg, r) => {
+  const a = (deg * Math.PI) / 180;
+  return [+(CX + r * Math.cos(a)).toFixed(2), +(CY + r * Math.sin(a)).toFixed(2)];
+};
+const arc = (from, to, r) => {
+  const [x1, y1] = pt(from, r), [x2, y2] = pt(to, r);
+  return `M ${x1} ${y1} A ${r} ${r} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+};
+/** A needle: a narrow triangle from either side of the hub out to `len`. */
+const needle = (len, half) => {
+  const [tx, ty] = pt(FILL, len), [ax, ay] = pt(FILL + 90, half), [bx, by] = pt(FILL - 90, half);
+  return `M ${ax} ${ay} L ${tx} ${ty} L ${bx} ${by} Z`;
+};
+const tick = (deg, r1, r2) => {
+  const [x1, y1] = pt(deg, r1), [x2, y2] = pt(deg, r2);
+  return `M ${x1} ${y1} L ${x2} ${y2}`;
+};
+/** `n` even gaps along the dial: n + 1 angles, both ends included. */
+const steps = (n) => Array.from({ length: n + 1 }, (_, i) => START + ((END - START) * i) / n);
+
+function Pocket() {
+  const id = "mk" + useId().replace(/[^a-zA-Z0-9]/g, "");
+  const [kx, ky] = pt(FILL, R);
+  return (
+    <>
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" className="mk-s1" />
+          <stop offset="1" className="mk-s2" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" rx="160" fill={`url(#${id})`} />
+      <path d={arc(START, END, R)} className="mk-track" />
+      <path d={arc(START, FILL, R)} className="mk-arc" />
+      <path d={needle(130, 26)} className="mk-needle" />
+      <circle cx={kx} cy={ky} r="34" className="mk-knob" />
+      <circle cx={CX} cy={CY} r="30" className="mk-hub" />
+    </>
+  );
+}
+
+function Console() {
+  const [nx, ny] = pt(FILL, 128);
+  return (
+    <>
+      <rect x="12" y="12" width="488" height="488" rx="84" className="mk-tile" />
+      {steps(13).map((d) => (
+        <path key={d} d={tick(d, 150, 196)} className={"mk-tick" + (d <= FILL ? " on" : "")} />
+      ))}
+      <path d={`M ${CX} ${CY} L ${nx} ${ny}`} className="mk-needle" />
+      <rect x={CX - 26} y={CY - 26} width="52" height="52" className="mk-hub" />
+      <rect x={CX - 44} y="404" width="88" height="30" className="mk-cursor" />
+    </>
+  );
+}
+
+function Almanac() {
+  return (
+    <>
+      <circle cx="256" cy="256" r="238" className="mk-ring" />
+      <circle cx="256" cy="256" r="212" className="mk-ring thin" />
+      {steps(12).map((d, i) => (
+        <path key={d} d={tick(d, i % 3 === 0 ? 150 : 166, 192)} className={"mk-tick" + (i % 3 === 0 ? " major" : "")} />
+      ))}
+      <path d={arc(START, FILL, 128)} className="mk-arc" />
+      <path d={needle(150, 20)} className="mk-needle" />
+      <circle cx={CX} cy={CY} r="28" className="mk-hub" />
+      <circle cx={CX} cy={CY} r="10" className="mk-pin" />
+    </>
+  );
+}
+
+const DRAW = { pocket: Pocket, console: Console, almanac: Almanac };
+
+export default function MeterMark({ look, className = "" }) {
+  const Draw = DRAW[look];
+  return (
+    <svg className={`meter-mark mk-${look} ${className}`} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <Draw />
+    </svg>
+  );
 }
