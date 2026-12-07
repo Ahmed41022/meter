@@ -1,4 +1,6 @@
 import ClassicShell from "./classic/ClassicShell.jsx";
+import PocketShell from "./pocket/PocketShell.jsx";
+import { POCKET_CSS } from "./pocket/css.js";
 
 /**
  * The styles the app can be drawn in, picked per device in Settings.
@@ -16,6 +18,10 @@ export const LOOKS = [
   {
     id: "classic", name: "Classic", blurb: "The look Meter has always had.",
     home: "today", Shell: ClassicShell, css: "",
+  },
+  {
+    id: "pocket", name: "Pocket", blurb: "Bright and rounded, a tab bar on the phone.",
+    home: "today", Shell: PocketShell, css: POCKET_CSS,
   },
 ];
 
