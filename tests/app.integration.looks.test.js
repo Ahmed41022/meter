@@ -4,7 +4,7 @@
  * style that loses a screen or a button says so here.
  */
 import { describe, it, expect } from "vitest";
-import { boot, btn, guardBuiltApp, settle, startMeter, until } from "./app.integration.helpers.js";
+import { boot, btn, guardBuiltApp, setValue, settle, startMeter, until } from "./app.integration.helpers.js";
 
 guardBuiltApp();
 
@@ -20,6 +20,7 @@ const seed = {
 const STYLES = {
   classic: { tabs: ["Today", "Overview", "Payments", "Work", "Life", "Settings"], work: "Work" },
   pocket: { tabs: ["Now", "Work", "Money", "Insights", "Life", "Settings"], work: "Work" },
+  console: { tabs: ["Track", "Tasks", "Projects", "Pay", "Stats", "Life", "Setup"], work: "Projects" },
 };
 
 const tabs = (d) => [...d.querySelectorAll("[role=tab]")].filter((t) => !t.closest(".settings-sec"));
@@ -74,4 +75,48 @@ describe("styles", () => {
       expect(d.querySelector(".runbar")).toBeNull();
     }, 30_000);
   }
+});
+
+describe("Console", () => {
+  const withTasks = {
+    projects: [{
+      ...seed.projects[0],
+      tasks: [
+        { id: "t1", label: "batch 7", createdAt: Date.now() - 86_400_000 },
+        { id: "t2", label: "batch 6", createdAt: Date.now() - 2 * 86_400_000,
+          state: "submitted", stateAt: Date.now() - 3_600_000, submittedAt: Date.now() - 3_600_000 },
+      ],
+    }],
+    sessions: [],
+  };
+
+  it("shows every task on a board by where it is, and a card opens its project", async () => {
+    const dom = await boot(withTasks, { "meter:look": "console" });
+    const d = dom.window.document;
+    await settle();
+    await clickTab(d, "Tasks");
+    const column = (name) => d.querySelector(`.cs-col[aria-label="${name}"]`);
+    expect(column("Open").textContent).toMatch(/batch 7/);
+    expect(column("In review").textContent).toMatch(/batch 6/);
+    expect(column("Accepted").textContent).toMatch(/Nothing here/);
+    column("Open").querySelector(".cs-task").click();
+    await settle();
+    expect(d.querySelector(".cs-crumb").textContent).toMatch(/Orion/);
+  }, 25_000);
+
+  it("opens the command bar with Ctrl K and jumps to a tab", async () => {
+    const dom = await boot(withTasks, { "meter:look": "console" });
+    const { window } = dom, d = window.document;
+    await settle();
+    window.dispatchEvent(new window.KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+    await settle();
+    const q = d.querySelector(".cs-q");
+    expect(q).not.toBeNull();
+    setValue(window, q, "pay");
+    await settle();
+    q.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await settle();
+    expect(d.querySelector(".cs-q")).toBeNull();
+    expect(d.querySelector(".cs-ri.on").textContent).toBe("Pay");
+  }, 25_000);
 });
