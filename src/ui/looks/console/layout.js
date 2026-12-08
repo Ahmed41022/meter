@@ -101,6 +101,21 @@ ${P} .cs-project .rail{margin-top:12px;height:12px;}
 ${P} .cs-project .tick{border-radius:0;}
 ${P} .cs-project .controls{margin-top:12px;}
 
+/* ---- Pay on a wide window: two panes, as a dashboard has, rather than one
+   column and an empty right half. What is coming, to answer, on the left;
+   what has come, the history, on the right. With nothing coming, one column. */
+@media (min-width: 1700px) {
+  /* The timer and the payday notice above span the same width as the panes. */
+  ${P} .cs-body:has(> .cs-payments) > *{max-width:1800px;}
+  ${P} .cs-payments .pay-tab:has(> .print-hide:not(:empty)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:0 36px;align-items:start;}
+  ${P} .cs-payments .pay-tab:has(> .print-hide:not(:empty)) > .sec{margin-top:0;padding-left:36px;
+    border-left:1px solid var(--line);min-height:100%;}
+  /* A pane is half as wide: a long line's detail goes under it, not cut off. */
+  ${P} .cs-payments .pay-tab > .print-hide .trow > div{flex-wrap:wrap;row-gap:1px;}
+  ${P} .cs-payments .pay-tab > .print-hide .trow-sub{white-space:normal;}
+}
+
 @media (max-width: 640px) {
   ${P} .cs-screen .trow{grid-template-columns:minmax(0,1fr) auto auto;}
   ${P} .cs-screen .trow.pick{grid-template-columns:auto minmax(0,1fr) auto auto;}
