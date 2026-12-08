@@ -11,8 +11,8 @@ import { BUILT_AT, stampOf } from "./autoUpdate.js";
 
 /**
  * Meter Sync, wired into the app: the engine, the live socket and the triggers
- * that decide when to run a round. It runs INSTEAD of Google Drive on a device
- * that holds a vault, and does nothing at all on one that does not.
+ * that decide when to run a round. It runs on a device that holds a vault, and
+ * does nothing at all on one that does not.
  *
  * The rules that matter, from the engine's and the socket's own headers:
  *
@@ -31,7 +31,7 @@ import { BUILT_AT, stampOf } from "./autoUpdate.js";
  */
 
 /** A burst of edits is one round, but short enough that a stop on the phone
- *  reaches the laptop in a moment (DESIGN 4c; Drive used 8 s). */
+ *  reaches the laptop in a moment (DESIGN 4c). */
 export const PUSH_DELAY_MS = 1_500;
 /** The slow poll, only while a meter runs and the socket is not up: without it a
  *  stop made elsewhere would sit unseen on a machine still counting. */

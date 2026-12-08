@@ -76,10 +76,10 @@ describe("the Settings tab", () => {
     const d = dom.window.document;
     await settle();
     const sync = () => [...d.querySelectorAll(".sec")]
-      .find((x) => /^Sync/.test(x.querySelector(".eyebrow")?.textContent ?? ""));
+      .find((x) => /^Meter Sync/.test(x.querySelector(".eyebrow")?.textContent ?? ""));
     await toProjects(d, "Settings");
     expect(sync()).toBeTruthy();
-    expect(sync().textContent).toMatch(/client ID/i);
+    expect(sync().textContent).toMatch(/Set up Meter Sync/);
     await toProjects(d, "Work");
     expect(sync()).toBeUndefined();
   }, 25_000);

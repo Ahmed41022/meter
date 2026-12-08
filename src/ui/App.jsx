@@ -18,12 +18,9 @@ import { companyList } from "../domain/payPeriod.js";
 import { liveGoals } from "../domain/workGoals.js";
 import { RELEASES, newsFor } from "../whatsNew.js";
 import { metersClash, runningMeters, tasksGoing, wouldStop } from "../domain/concurrency.js";
-import { mergeState, overlaps, stampChanges } from "../domain/merge.js";
-import { createAuth, originAllowed } from "../sync/google.js";
-import { createDrive, syncOnce } from "../sync/drive.js";
+import { overlaps, stampChanges } from "../domain/merge.js";
 import { SETTING, THEME, deviceId, loadSetting, saveSetting } from "../storage/settings.js";
-import Sync, { SyncPip } from "./Sync.jsx";
-import SyncPanels from "./settingsTab/SyncPanels.jsx";
+import RelayPanel from "./settingsTab/relay/RelayPanel.jsx";
 import RelayPip from "./settingsTab/relay/RelayPip.jsx";
 import { readFragment, stripFragment } from "../sync/relayFragments.js";
 import { useRelaySync } from "./app/useRelaySync.js";
@@ -71,19 +68,8 @@ import RecoveryPrompt from "./app/RecoveryPrompt.jsx";
 import PaydayNotice from "./app/PaydayNotice.jsx";
 import BackupReminder from "./app/BackupReminder.jsx";
 
-/** A burst of edits should be one upload, not one per keystroke. */
-const PUSH_DELAY_MS = 8_000;
-
 /** Replaced at build time; the fallback is what a dev server would show. */
 const VERSION = typeof __METER_VERSION__ === "string" ? __METER_VERSION__ : "dev";
-/**
- * How often to look for news while a meter is going.
- *
- * Without it the only way to learn that the other device stopped the session
- * is to leave the app and come back, so a stop from your phone would sit
- * unseen on a laptop that is still counting the hours.
- */
-const LIVE_PULL_MS = 120_000;
 const TOAST_MS = 7_000;
 
 const clockTime = (t) =>
@@ -160,11 +146,6 @@ export default function App({ store: injectedStore }) {
   /** Held in a ref so `commit` can ask for a push without depending on the sync
    *  machinery, which depends on `commit`. */
   const pushRef = useRef(() => {});
-  const authRef = useRef(null);
-  const pushTimer = useRef(null);
-  /** The revision this device last saw, so the next sync can tell a quiet write
-   *  from one that landed on top of somebody else's. */
-  const revisionRef = useRef(null);
 
   /** Puts a state into React and storage together. Everything that changes the
    *  ledger goes through here or through `commit`, which wraps it. */
@@ -277,61 +258,16 @@ export default function App({ store: injectedStore }) {
   }, [state, ready]);
 
   // ------------------------------------------------------------------ syncing
-  const [clientId, setClientId] = useState(() => loadSetting(SETTING.CLIENT_ID));
-  const [clientDraft, setClientDraft] = useState("");
-  const [sync, setSync] = useState({ state: "idle", at: null });
   const [theme, setTheme] = useState(() => loadSetting(SETTING.THEME, THEME.SYSTEM));
   /** Which style this device draws the app in; see looks/. */
   const [lookId, setLookId] = useState(() => loadSetting(SETTING.LOOK, DEFAULT_LOOK));
   const [merged, setMerged] = useState(null);
 
   /**
-   * One round: read Drive, merge, write back only if the merge changed it.
-   *
-   * A pulled state is adopted with `write` rather than `commit`, deliberately.
-   * `commit` stamps whatever it touched, which would re-date every record that
-   * just arrived and send them all straight back as if they were new edits here.
-   */
-  const runSync = useCallback(async ({ interactive = false } = {}) => {
-    if (!clientId || !originAllowed()) return;
-    setSync((s) => ({ ...s, state: "syncing", error: null }));
-    try {
-      if (!authRef.current) authRef.current = createAuth({ clientId });
-      const auth = authRef.current;
-      if (interactive && !auth.hasToken()) await auth.signIn();
-      const drive = createDrive({ getToken: auth.getToken });
-      const out = await syncOnce({
-        drive, local: stateRef.current, merge: mergeState, revision: revisionRef.current,
-      });
-      revisionRef.current = out.revision;
-      if (out.pulled) {
-        write(out.state);
-        // Two things only a merge can produce, and both need saying rather than
-        // absorbing: time counted twice, and a meter apparently running in two
-        // places. The second reuses the banner built for two browser tabs.
-        const clashes = overlaps(liveSessions(out.state.sessions), Date.now(), out.state.projects);
-        if (clashes.length) setMerged({ overlaps: clashes });
-        if (metersClash(out.state.sessions, out.state.projects)) setConflict(true);
-      }
-      // Named fields, never `...out`: it carries the merged ledger under `state`,
-      // and spreading it would put the whole thing into the field that holds the
-      // word "ok".
-      setSync({
-        state: "ok", at: Date.now(),
-        pushed: out.pushed, pulled: out.pulled, created: out.created, raced: out.raced,
-      });
-    } catch (e) {
-      setSync({
-        state: "error", at: Date.now(),
-        error: e?.needsAuth ? "Sign in again to keep syncing." : (e?.message ?? "Sync failed."),
-      });
-    }
-  }, [clientId, write]);
-
-  /**
-   * Meter Sync (the relay), which runs INSTEAD of Drive on a device that has an
-   * account. What it does with a pulled state is what Drive's round does: say so
-   * when a merge makes time count twice or shows a meter running in two places.
+   * Meter Sync (the relay). A pulled state is adopted with `write` rather than
+   * `commit`, so records that just arrived are not re-dated and sent straight
+   * back; and a merge that makes time count twice, or shows a meter running in
+   * two places, is said rather than absorbed.
    */
   const noteMerge = useCallback((next) => {
     const clashes = overlaps(liveSessions(next.sessions), Date.now(), next.projects);
@@ -349,43 +285,17 @@ export default function App({ store: injectedStore }) {
   // the app is showing rather than the one the system is.
   useShellTheme(theme, ready);
 
-  /** Debounced, so a burst of edits is one upload. Long enough that typing a
-   *  project name is not a dozen round trips. With an account the relay's own
-   *  shorter debounce takes over, and Drive is not touched. */
+  /** An edit is sent to the relay after its own short debounce, on a device
+   *  that has an account; without one there is nowhere to send it. */
   useEffect(() => {
-    pushRef.current = () => {
-      if (relayOn) { schedulePush(); return; }
-      if (!clientId) return;
-      clearTimeout(pushTimer.current);
-      pushTimer.current = setTimeout(() => runSync(), PUSH_DELAY_MS);
-    };
-    return () => clearTimeout(pushTimer.current);
-  }, [clientId, runSync, relayOn, schedulePush]);
-
-  /** On opening, and whenever the app comes back to the foreground — which on a
-   *  phone is the moment it matters, because it is how it learns what the other
-   *  device did while it was closed. */
-  useEffect(() => {
-    if (!ready || !clientId || relayOn) return;
-    runSync();
-    const onShow = () => { if (!document.hidden) runSync(); };
-    document.addEventListener("visibilitychange", onShow);
-    return () => document.removeEventListener("visibilitychange", onShow);
-  }, [ready, clientId, runSync, relayOn]);
+    pushRef.current = () => { if (relayOn) schedulePush(); };
+  }, [relayOn, schedulePush]);
 
   useClock(anyRunning, setNow);
 
   useWakeCatchUp(setNow);
 
   useHeartbeat({ meterHere, recoveryId, write, device, stateRef });
-
-  /** While something is going, look for news on a timer — a stop made on the
-   *  other device has to reach the one that is still counting. */
-  useEffect(() => {
-    if (!anyRunning || !clientId || relayOn) return;
-    const id = setInterval(() => runSync(), LIVE_PULL_MS);
-    return () => clearInterval(id);
-  }, [anyRunning, clientId, runSync, relayOn]);
 
   /** An invite or join link: take its fragment off the address now that it is
    *  held, and take a new one pasted into an already-open page. */
@@ -702,36 +612,9 @@ export default function App({ store: injectedStore }) {
           /* The Sync panel sits with Export and Restore: the three are the
              answers to "where else does this exist". */
           sync={(
-            <SyncPanels
+            <RelayPanel
               key={intentSeq} relay={relay} intent={intent} onIntentUsed={() => setIntent(null)}
               hasData={projects.length > 0 || liveSessions(state.sessions).length > 0}
-              driveConfigured={Boolean(clientId)}
-              drive={(
-            <Sync
-              clientId={clientId} draft={clientDraft} onDraft={setClientDraft}
-              onSaveClientId={() => {
-                const id = clientDraft.trim();
-                if (!id) return;
-                saveSetting(SETTING.CLIENT_ID, id);
-                setClientId(id);
-                setClientDraft("");
-              }}
-              onForget={() => {
-                saveSetting(SETTING.CLIENT_ID, null);
-                setClientId("");
-                authRef.current = null;
-                revisionRef.current = null;
-                setSync({ state: "idle", at: null });
-              }}
-              status={sync} now={now} signedIn={Boolean(authRef.current?.hasToken())}
-              canSignIn={originAllowed()} origin={window.location.origin}
-              onSync={() => runSync({ interactive: true })}
-              onSignOut={async () => {
-                await authRef.current?.signOut();
-                setSync({ state: "idle", at: null });
-              }}
-            />
-              )}
             />
           )}
         />
@@ -756,15 +639,12 @@ export default function App({ store: injectedStore }) {
     },
     foot: (
       <div className="foot print-hide">
-        {/* Where the ledger stands with Drive, on every screen rather than
-            only the one that configures it. Nothing at all before it is set
-            up: there is no state to report, and a permanent "off" is
+        {/* Where the ledger stands with Meter Sync, on every screen rather
+            than only the one that configures it. Nothing at all before it is
+            set up: there is no state to report, and a permanent "off" is
             furniture. */}
-        {relayOn ? (
+        {relayOn && (
           <RelayPip status={relay.status} onSync={relay.syncNow} onOpenSettings={openSettings} />
-        ) : clientId && originAllowed() && (
-          <SyncPip status={sync} now={now} signedIn={Boolean(authRef.current?.hasToken())}
-                   onSync={() => runSync({ interactive: true })} />
         )}
         {/* Which build you are looking at. Three copies of this app can be in
             use at once — browser, phone and desktop — and "it works on mine"

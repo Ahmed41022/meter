@@ -8,7 +8,7 @@
  * data, so they live in this device's storage and not in the ledger.
  *
  * `fetch` and `now` are arguments so every branch is testable without a
- * network or a real clock, as in sync/drive.js.
+ * network or a real clock, as in sync/relay.js.
  */
 import { isRatesTable, normaliseRates } from "../domain/fx.js";
 import { SETTING, loadSetting, saveSetting } from "../storage/settings.js";

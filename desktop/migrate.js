@@ -20,13 +20,11 @@
  * original is still exactly where it was, and a backup still restores.
  */
 
-/** The ledger, and the device's Google client id. Deliberately a list rather
- *  than "everything": storage is a shared namespace and only these two belong
- *  to the app's own state. */
-const CARRY = ["meter:v1", "meter:google-client"];
+/** The ledger. Deliberately a list rather than "everything": storage is a
+ *  shared namespace and only this belongs to the app's own state. */
+const CARRY = ["meter:v1"];
 
-/** The one that decides whether a store counts as occupied. The client id alone
- *  is configuration, not work, and must not make an empty app look lived-in. */
+/** The one that decides whether a store counts as occupied. */
 const LEDGER = "meter:v1";
 
 const filled = (value) => typeof value === "string" && value.length > 0;

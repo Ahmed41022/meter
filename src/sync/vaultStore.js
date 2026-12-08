@@ -1,7 +1,7 @@
 /**
  * What this device keeps about its sync vault, under `meter:sync*`.
  *
- * Like the Google client id this is per device and never part of the ledger:
+ * Like the other device settings this is per device and never part of the ledger:
  * it holds the vault key, which is the one thing that must not ride along in a
  * backup file or in a synced state. The JSON export serialises the ledger
  * object only and nothing here is reachable from it; a test pins that.

@@ -13,7 +13,6 @@ const req = createRequire(import.meta.url);
 const { hasRunningSession, STORE_KEY } = req("../desktop/running.js");
 const { migrationPlan, readScript, writeScript } = req("../desktop/migrate.js");
 const { start, createServer, PORT, MARKER } = req("../desktop/server.js");
-const { isSignIn } = req("../desktop/popup.js");
 const { guardUnsavedSettings } = req("../desktop/unsaved.js");
 
 const session = (over = {}) => ({
@@ -81,11 +80,9 @@ describe("never trapping the user in the app", () => {
 
 describe("carrying the ledger to the served origin", () => {
   const LEDGER = "meter:v1";
-  const CLIENT = "meter:google-client";
 
-  it("copies both keys into an empty store", () => {
-    expect(migrationPlan({}, { [LEDGER]: "{}", [CLIENT]: "cid" }))
-      .toEqual([[LEDGER, "{}"], [CLIENT, "cid"]]);
+  it("copies the ledger into an empty store", () => {
+    expect(migrationPlan({}, { [LEDGER]: "{}" })).toEqual([[LEDGER, "{}"]]);
   });
 
   it("refuses to touch a store that already has a ledger", () => {
@@ -94,16 +91,9 @@ describe("carrying the ledger to the served origin", () => {
     expect(migrationPlan({ [LEDGER]: "new" }, { [LEDGER]: "old" })).toEqual([]);
   });
 
-  it("does not treat a client id as a ledger", () => {
-    // Configuration is not work: a store holding only a client id is still empty.
-    expect(migrationPlan({ [CLIENT]: "cid" }, { [LEDGER]: "old" }))
-      .toEqual([[LEDGER, "old"]]);
-    expect(migrationPlan({}, { [CLIENT]: "cid" })).toEqual([]);
-  });
-
-  it("leaves a client id already chosen here alone", () => {
-    expect(migrationPlan({ [CLIENT]: "mine" }, { [LEDGER]: "old", [CLIENT]: "theirs" }))
-      .toEqual([[LEDGER, "old"]]);
+  it("no longer carries the retired Google Drive client id", () => {
+    expect(migrationPlan({}, { [LEDGER]: "{}", "meter:google-client": "cid" })).toEqual([[LEDGER, "{}"]]);
+    expect(migrationPlan({}, { "meter:google-client": "cid" })).toEqual([]);
   });
 
   it("carries nothing it was not asked to carry", () => {
@@ -127,14 +117,14 @@ describe("carrying the ledger to the served origin", () => {
   };
 
   it("reads only the keys it carries", () => {
-    const store = { [LEDGER]: "{}", [CLIENT]: "cid", other: "x" };
-    expect(run(readScript(), store)).toEqual({ [LEDGER]: "{}", [CLIENT]: "cid" });
+    const store = { [LEDGER]: "{}", "meter:google-client": "cid", other: "x" };
+    expect(run(readScript(), store)).toEqual({ [LEDGER]: "{}" });
   });
 
   it("writes what the plan asked for", () => {
     const store = {};
-    expect(run(writeScript([[LEDGER, "{}"], [CLIENT, "cid"]]), store)).toBe(2);
-    expect(store).toEqual({ [LEDGER]: "{}", [CLIENT]: "cid" });
+    expect(run(writeScript([[LEDGER, "{}"], ["meter:theme", "dark"]]), store)).toBe(2);
+    expect(store).toEqual({ [LEDGER]: "{}", "meter:theme": "dark" });
   });
 
   it("survives a store that throws on every access", () => {
@@ -335,34 +325,6 @@ describe("opening the hosted app", () => {
     const page = decodeURIComponent(offlinePage(true));
     expect(page).toContain(APP_URL);
     expect(page).toContain("#0E1210");
-  });
-});
-
-describe("which pop-ups stay inside the app", () => {
-  it("keeps Google's sign-in window as a child of the app", () => {
-    // It hands the token back by talking to the window that opened it. Sent to
-    // the system browser there is no such window, and the token arrives nowhere.
-    expect(isSignIn("https://accounts.google.com/o/oauth2/auth?client_id=x")).toBe(true);
-  });
-
-  it("sends everything else to the real browser", () => {
-    expect(isSignIn("https://github.com/Ahmed41022/meter")).toBe(false);
-    expect(isSignIn("https://console.cloud.google.com/apis")).toBe(false);
-  });
-
-  it("is not fooled by a host that merely contains the name", () => {
-    expect(isSignIn("https://accounts.google.com.example.com/o/oauth2/auth")).toBe(false);
-    expect(isSignIn("https://evil.com/?x=accounts.google.com")).toBe(false);
-  });
-
-  it("refuses a sign-in offered over anything but https", () => {
-    expect(isSignIn("http://accounts.google.com/o/oauth2/auth")).toBe(false);
-  });
-
-  it("treats anything unparseable as a link, not a sign-in", () => {
-    for (const bad of ["", "not a url", "javascript:alert(1)", null, undefined]) {
-      expect(isSignIn(bad)).toBe(false);
-    }
   });
 });
 

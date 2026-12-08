@@ -92,7 +92,7 @@ Browser storage evaporates — a cleared cache takes your ledger with it. **Expo
 
 ## Sync
 
-A device with no account keeps its ledger in the browser alone. Two ways to share it exist. **Google Drive** (`sync/drive.js`, `google.js`) reads the whole file, merges, and writes it back, with no compare-and-swap. It stays through a two-week grace period and is not used by a device that has a Meter Sync account. **Meter Sync** is described here: record-level, end-to-end encrypted, through a relay the owner runs. The principle is the one the rest of Meter follows: the merge is what makes it safe, and everything else is built so that a failure costs a retry and never a record.
+A device with no account keeps its ledger in the browser alone. **Meter Sync** shares it (Google Drive sync, which read the whole file, merged and wrote it back with no compare-and-swap, was removed in 1.10.0). It is described here: record-level, end-to-end encrypted, through a relay the owner runs. The principle is the one the rest of Meter follows: the merge is what makes it safe, and everything else is built so that a failure costs a retry and never a record.
 
 ### What goes over the wire
 
@@ -186,7 +186,6 @@ tests/todos.test.js        to-dos: adding, ticking, clearing what is done, a pro
 tests/terms.test.js        time limits per task, and how far a change to the rate or the limit reaches
 tests/csv.test.js          the export: hours, money, pay states, cells Excel would run
 tests/merge.test.js        last write wins per record, deletes that survive a merge, unknown lists, the same winner on a tie, scalars
-tests/sync.test.js         Drive: tokens, a round of syncing, sign-ins that cannot succeed
 tests/syncChanges.test.js  what a device still has to send: heartbeats, echoes, a lost map, clock skew, tombstones, reconciling against a snapshot
 tests/syncEngine.test.js   a round against a fake relay: pull, push, conflicts, the snapshot path, compaction, retry waits and statuses
 tests/syncCrypto.test.js   AES-GCM round trips, wrong AAD, epoch or part, tampering, padding, gzip, HKDF, wrapping the key

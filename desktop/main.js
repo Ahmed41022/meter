@@ -7,7 +7,6 @@ const {
   migrationPlan, readScript, writeScript, webMigrationPlan, readPrefixScript,
 } = require("./migrate.js");
 const { APP_URL, isAppPage, titleBarColors, offlinePage } = require("./web.js");
-const { isSignIn } = require("./popup.js");
 const { guardUnsavedSettings } = require("./unsaved.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
@@ -228,8 +227,8 @@ function createWindow(useWeb) {
   });
 
   // The hosted app, so every deploy reaches this window as it reaches a phone.
-  // The bundled copy, served locally so it has an origin Google will accept,
-  // only until the ledger has been carried across (carryToWeb).
+  // The bundled copy, served locally on a fixed origin so its storage stays
+  // put, only until the ledger has been carried across (carryToWeb).
   win.loadURL(useWeb ? APP_URL : `${served.origin}/`);
   win.once("ready-to-show", () => win.show());
 
@@ -262,18 +261,8 @@ function createWindow(useWeb) {
   win.on("resize", saveBounds);
   win.on("move", saveBounds);
 
-  // Links open in the real browser, not inside the app shell — except signing
-  // in, which must stay a child window so it can hand the token back to the
-  // page that asked for it.
+  // Links open in the real browser, never inside the app shell.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isSignIn(url)) {
-      return {
-        action: "allow",
-        overrideBrowserWindowOptions: {
-          width: 520, height: 680, autoHideMenuBar: true, minimizable: false,
-        },
-      };
-    }
     shell.openExternal(url);
     return { action: "deny" };
   });

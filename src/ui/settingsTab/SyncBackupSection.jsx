@@ -3,8 +3,8 @@ import { countWord, daysWord } from "../words.js";
 
 /**
  * Where else this ledger exists: a file you hold (Export backup, Restore), a
- * spreadsheet-readable copy (Export CSV), and Drive (the Sync panel, handed in
- * as `children` so its wiring stays in App next to the sync machinery).
+ * spreadsheet-readable copy (Export CSV), and Meter Sync (the Sync panel, handed
+ * in as `children` so its wiring stays in App next to the sync machinery).
  *
  * The three answer one question together, which is why they share a section.
  * They live here rather than on Work because the Life tab is a view of the

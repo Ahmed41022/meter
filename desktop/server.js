@@ -1,17 +1,15 @@
 /**
  * Serving the app to itself, over the loopback interface.
  *
- * A page loaded from disk has no origin Google will authorise — it reports
- * itself as `file://`, and the sign-in request comes back `invalid_request`
- * however the app is configured. Serving the very same file over
- * `http://127.0.0.1` gives it a real origin, and loopback is the one insecure
- * origin Google makes an explicit exception for. Nothing else changes: the
- * bytes served are the bytes on disk.
+ * A page loaded from disk has no real origin — it reports itself as `file://`.
+ * Serving the very same file over `http://127.0.0.1` gives it one (it was
+ * first needed for Google sign-in, which Meter no longer has), and the ledger
+ * of every install that ran it is stored under that origin. Nothing else
+ * changes: the bytes served are the bytes on disk.
  *
- * The port is FIXED, not chosen at random. The origin includes the port, and
- * the origin is the thing Google authorises, so a port that moved between runs
- * would be a different app every time — and, worse, a different localStorage
- * every time, because browsers key storage by origin too.
+ * The port is FIXED, not chosen at random. The origin includes the port, so a
+ * port that moved between runs would be a different localStorage every time,
+ * because browsers key storage by origin.
  *
  * This is not a web server in the usual sense. It binds the loopback address
  * only, so nothing off this machine can reach it, and it answers from a fixed

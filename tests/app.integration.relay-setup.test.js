@@ -1,11 +1,11 @@
 /**
  * Meter Sync in the app, from nothing to a working account: the notice, creating
  * an account with an invite, the recovery code, the account screen, leaving and
- * deleting, and what happens to Google Drive meanwhile. The built app, the real
+ * deleting. The built app, the real
  * Worker, no network (see app.integration.relay-helpers.js).
  */
 import { describe, it, expect } from "vitest";
-import { guardBuiltApp, settle, setValue, btn, wait } from "./app.integration.helpers.js";
+import { guardBuiltApp, settle, btn } from "./app.integration.helpers.js";
 import {
   bootApp, doc, fill, heading, ledgerText, liveVaults, makeInvite, newRelay, openSettings, panel, press, stored, waitFor,
 } from "./app.integration.relay-helpers.js";
@@ -43,15 +43,12 @@ async function makeAccount(dom, w) {
 }
 
 describe("before there is an account", () => {
-  it("offers Meter Sync beside the unchanged Drive panel, and nothing is asked of the relay", async () => {
+  it("offers Meter Sync, and nothing is asked of the relay", async () => {
     const w = newRelay();
     const dom = await bootApp(w, { seed });
     await settle();
     await openSettings(dom);
     expect(panel(dom).textContent).toMatch(/Set up Meter Sync/);
-    // Drive's own panel, as it has always been.
-    const drive = [...doc(dom).querySelectorAll(".sec")].find((x) => /^Sync/.test(x.querySelector(".eyebrow")?.textContent ?? ""));
-    expect(drive.textContent).toMatch(/client ID/i);
     expect(dom.requests).toEqual([]);
   }, 30_000);
 
@@ -438,7 +435,7 @@ describe("an account on this device", () => {
     expect(panel(dom).textContent).toMatch(/Set up Meter Sync/);
     // The account is still there for other devices.
     expect(await liveVaults(w)).toBe(1);
-    // And the pip is Drive's, or nothing: Meter Sync is no longer running here.
+    // And no pip: Meter Sync is no longer running here.
     expect(doc(dom).querySelector(".foot .pip")).toBeNull();
   }, 60_000);
 
@@ -495,59 +492,3 @@ describe("an account on this device", () => {
   }, 60_000);
 });
 
-describe("Google Drive", () => {
-  const GIS_SCRIPT = 'script[src*="accounts.google.com"]';
-  const DRIVE = { "meter:google-client": "abc.apps.googleusercontent.com" };
-
-  it("runs as it always did when there is no account, and Meter Sync does nothing", async () => {
-    const w = newRelay();
-    const dom = await bootApp(w, { seed, settings: DRIVE });
-    await settle();
-    await wait(300);
-    // Drive's footer pip, after its own attempt on opening (which cannot sign in here).
-    expect(doc(dom).querySelector(".foot .pip").textContent).toMatch(/Syncing|Sync failed|sign in/i);
-    expect(dom.requests).toEqual([]);
-    // Proof that it really ran: it went to load Google's sign-in script.
-    expect(doc(dom).querySelector(GIS_SCRIPT)).not.toBeNull();
-    await openSettings(dom);
-    expect(doc(dom).querySelector(".rl-drive")).toBeNull();
-  }, 30_000);
-
-  it("is not run, and is labelled as being replaced, once there is an account", async () => {
-    const w = newRelay();
-    const first = await bootApp(w, { seed, settings: DRIVE });
-    await settle();
-    await makeAccount(first, w);
-    const keys = ["meter:sync", "meter:sync:meta", "meter:sync:sent", "meter:device"];
-    const kept = { ...DRIVE, ...Object.fromEntries(keys.map((k) => [k, stored(first, k)]).filter(([, v]) => v)) };
-    const ledger = JSON.parse(stored(first, "meter:v1"));
-    first.window.close();
-    // A device that opens already holding an account, with Drive configured.
-    const dom = await bootApp(w, { seed: ledger, settings: kept });
-    await settle();
-    await wait(300);
-    const pip = doc(dom).querySelector(".foot .pip");
-    expect(pip.textContent).not.toMatch(/Sync failed|sign in/i);
-    // Drive never went to load Google's script: it was not started at all.
-    expect(doc(dom).querySelector(GIS_SCRIPT)).toBeNull();
-    await openSettings(dom);
-    await waitFor(dom, (p) => /Up to date/.test(p.textContent), "the relay sync");
-    expect(doc(dom).querySelector(".rl-drive .rl-h2").textContent).toBe("Google Drive (being replaced)");
-    expect(doc(dom).querySelector(".rl-drive").textContent).toMatch(/Sign in with Google/);
-    // An edit is pushed to the relay, and only there.
-    const select = doc(dom).querySelector("#settings-defaults").parentElement.querySelector("select");
-    setValue(dom.window, select, "month");
-    await settle();
-    await waitFor(dom, () => dom.requests.some((r) => r.method === "POST" && /\/log$/.test(r.url)), "a push of the edit");
-    expect(dom.requests.every((r) => /workers\.dev/.test(r.url))).toBe(true);
-    expect(doc(dom).querySelector(GIS_SCRIPT)).toBeNull();
-  }, 90_000);
-
-  it("shows Drive without a heading and without the notice when it was never set up", async () => {
-    const w = newRelay();
-    const dom = await bootApp(w, { seed });
-    await settle();
-    await makeAccount(dom, w);
-    expect(doc(dom).querySelector(".rl-drive")).toBeNull();
-  }, 60_000);
-});

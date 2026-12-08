@@ -2,8 +2,7 @@ import { pipState, statusWords } from "../../../sync/relayWords.js";
 import { useTick } from "./parts.jsx";
 
 /**
- * The footer's one-line sync state for Meter Sync, in the same pip the Drive
- * sync used, so the footer looks the same whichever is running. A state the
+ * The footer's one-line sync state for Meter Sync. A state the
  * button cannot fix (removed, deleted, needs the new key, needs an update) sends
  * the person to Settings instead of pretending that syncing again would help.
  */

@@ -82,7 +82,7 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
           <>
             <p className="sync-intro">
               Meter Sync keeps this ledger on your phone, computer and browser, end-to-end encrypted, so
-              nothing but you can read it. It is replacing Google Drive for syncing.
+              nothing but you can read it.
             </p>
             <div className="controls">
               <button type="button" className="btn primary" onClick={() => go("notice")}>Set up Meter Sync</button>

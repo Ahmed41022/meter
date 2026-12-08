@@ -1,18 +1,14 @@
 /**
  * Settings that belong to this device rather than to the ledger.
  *
- * The Google client id is the only one so far, and it is deliberately NOT in the
- * synced state: it is configuration, not work. Putting it in the ledger would
- * mean the thing you need in order to sync could only arrive by syncing, and
- * would raise a merge question — whose client id wins — that has no useful
- * answer.
+ * They are deliberately NOT in the synced state: they are configuration, not
+ * work, and each is a question with a different answer on each device.
  *
  * Every read and write is guarded. A private window, blocked site data, or a
  * thumbnail render can each make storage throw on access rather than return
  * empty, and a settings read is never worth taking the app down for.
  */
 export const SETTING = {
-  CLIENT_ID: "meter:google-client",
   /** Light, dark, or follow the operating system. Per device on purpose: which
    *  theme suits a phone at night and a desktop at noon are different
    *  questions, and syncing the answer would make one of them wrong. */
@@ -65,6 +61,16 @@ export const saveSetting = (key, value, win = globalThis) => {
   } catch {
     return false;
   }
+};
+
+/**
+ * Device settings of features Meter no longer has, taken off on start so they
+ * do not sit in storage for ever. `meter:google-client` was the Google Drive
+ * sync's client id, until Meter Sync replaced Drive in 1.10.
+ */
+export const RETIRED = ["meter:google-client"];
+export const forgetRetired = (win = globalThis) => {
+  for (const key of RETIRED) saveSetting(key, null, win);
 };
 
 /**

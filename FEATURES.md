@@ -41,7 +41,7 @@ src/
     fxDisplay.js   what a total prints: one converted figure or each currency as earned, and why not
   fx/
     rates.js       fetching today's rates (two hosts, a timeout) and the per-device cache `meter:rates`
-  sync/            Meter Sync, and the Google Drive sync it is replacing. Nothing here imports React.
+  sync/            Meter Sync. Nothing here imports React.
     changes.js     which records a device still has to send, the batches they go in, applying a batch, reconciling against a snapshot
     engine.js      one round: pull, push, now and then compact, against any transport; its statuses and retry waits
     crypto.js      HKDF, AES-GCM with AAD and padding, gzip, ECDH wrapping of the vault key, the secure-context check
@@ -56,7 +56,6 @@ src/
     relayActions.js  creating an account, the recovery code, leaving: the order of the steps that change what the device holds
     relayFragments.js  `#invite=` and `#join=` read from the address bar, then removed from it
     relayWords.js  every status and failure as a sentence a person can act on
-    drive.js, google.js  Google Drive sync (being replaced)
   storage/
     store.js       the only module that knows where data lives
     settings.js    per-device choices that are not part of the ledger (theme, the Overview's last period, the Payments period, the rates cache)
@@ -125,8 +124,7 @@ src/
       DefaultsSection.jsx    choices shared by every synced device: what the Overview opens on
       CurrencySection.jsx    live rates on or off, the favourite currencies, the display currency
       CompaniesSection.jsx   every client and its payday, each editable in place
-      SyncBackupSection.jsx  Export backup, Restore, Export CSV, and the sync panels
-      SyncPanels.jsx         Meter Sync first, with Google Drive below it once a device has an account
+      SyncBackupSection.jsx  Export backup, Restore, Export CSV, and the Meter Sync panel
       relay/                 Meter Sync's screens
         RelayPanel.jsx       which screen shows: not set up, create, recovery code, join, add a device, the account
         NotSetUp.jsx         the privacy notice, Create an account, Join from another device, Use my own relay
@@ -566,7 +564,7 @@ These are in **Settings → Sync & backup**, with **Meter Sync** above them: syn
 
 ## Meter Sync
 
-Meter Sync keeps your phone and your desktop on the same ledger. The ledger is **encrypted on your device before it is sent**, to a relay that is a small program on a free Cloudflare account, and the relay only ever holds what it cannot read. It replaces syncing through Google Drive. It is in **Settings → Sync & backup**, and in the footer a small light says how it is doing. It is invite-only: the built-in relay is run as *Meter Sync*, and an account needs an invite code (one account each, single use, expiring), which is a link or a code that starts with `MTR-`.
+Meter Sync keeps your phone and your desktop on the same ledger. The ledger is **encrypted on your device before it is sent**, to a relay that is a small program on a free Cloudflare account, and the relay only ever holds what it cannot read. It replaced syncing through Google Drive, which Meter no longer has (since 1.10.0). It is in **Settings → Sync & backup**, and in the footer a small light says how it is doing. It is invite-only: the built-in relay is run as *Meter Sync*, and an account needs an invite code (one account each, single use, expiring), which is a link or a code that starts with `MTR-`.
 
 **Setting up.** With nothing set up the panel opens on how your data is handled, then three choices: **Create an account**, **Join from another device**, and, folded away, **Use my own relay**, which takes the address of a relay somebody has deployed (see *Operating your own relay* in the README) and checks that it answers like one. A page that is not secure (plain `http` on a real address) says that it cannot encrypt and offers nothing.
 
@@ -576,7 +574,7 @@ Meter Sync keeps your phone and your desktop on the same ledger. The ledger is *
 
 **The account screen** has the sync state in words (up to date and when, syncing, paused, over its allowance for today and when it resets, a connection that is down and when it will try again), **Sync now**, **Add a device**, this device's name (editable), the list of devices with when each was last seen, **Show recovery code**, **Leave on this device** and **Delete account**. Leaving stops this device syncing and forgets the account, and leaves the ledger and the other devices alone. Deleting asks you to type a word, and erases the account and everything stored for it on the relay, for every device; the ledgers on the devices are untouched. A device that finds its account gone, or itself removed, says so and stops.
 
-**How it behaves.** Whatever you do is saved on the device first and sent afterwards; nothing ever waits on the network. While Meter is on screen it keeps a live connection, so an edit on one device shows on the other within moments: a meter stopped on the phone stops on the laptop. A meter running on another device shows as *Running on <name>, seen 12 s ago* on the account screen; that is a message passed along and forgotten, and is never in your ledger or a backup. With no live connection Meter syncs when it opens, after your edits, and every couple of minutes while a meter runs. Two devices that edit the same record in the same moment keep the later edit, and two meters that ran over the same hour are reported, as with Drive. A merged ledger also keeps lists of records that only a newer version of Meter knows.
+**How it behaves.** Whatever you do is saved on the device first and sent afterwards; nothing ever waits on the network. While Meter is on screen it keeps a live connection, so an edit on one device shows on the other within moments: a meter stopped on the phone stops on the laptop. A meter running on another device shows as *Running on <name>, seen 12 s ago* on the account screen; that is a message passed along and forgotten, and is never in your ledger or a backup. With no live connection Meter syncs when it opens, after your edits, and every couple of minutes while a meter runs. Two devices that edit the same record in the same moment keep the later edit, and two meters that ran over the same hour are reported. A merged ledger also keeps lists of records that only a newer version of Meter knows.
 
 **What the relay can see, in plain words.** That an account exists, roughly how big it is (in size steps), how many devices it has, when each syncs, and from which network address, since Cloudflare sees that for any site. It cannot read a project, a client, an amount, a rate, a note or a device name, and it never has the key. It cannot forge or alter a record without it being noticed, because every message is sealed to its purpose and place. It can refuse to serve you, delete the account, or hold back or delay your newest edits, or hand a device an older copy of the ledger, without the device being able to tell; the devices keep the real ledger, so nothing is lost. The recovery code and your devices are the only ways to your data: if you lose **every** device and the recovery code, nobody can get it back, the relay's owner included.
 
@@ -584,10 +582,9 @@ Meter Sync keeps your phone and your desktop on the same ledger. The ledger is *
 
 **Updating.** Everyone on the account should run the same version of Meter. A device that meets a change written by a newer version stops and says *update Meter to keep syncing*, rather than guess.
 
-**Google Drive** keeps working, unchanged, on a device with no Meter Sync account, through a two-week grace period. Once a device has an account, Drive no longer syncs by itself there, and its panel is below Meter Sync under *Google Drive (being replaced)*. Nothing in your Drive is deleted.
+**Google Drive** sync was removed in 1.10.0. A device still set up for it keeps its ledger exactly as it was, and drops the stored client id; set up Meter Sync (or move a backup file) to share it again. Nothing in your Drive is deleted: the copy Meter kept there is in Drive's hidden app data, which Google Drive's settings can delete (Manage apps, then the app's Options).
 
 **Not built yet:**
 
 - **Removing another device.** The button is shown, off, with the reason beside it: it also has to change the key for everyone who stays. Until then, a lost device is cut off by deleting the account.
 - **Typing the recovery code on a fresh install** to get an account back with no device left. The relay accepts it; the screen for it does not exist yet, so keep a backup file as well.
-- **The move-off-Drive wizard**, and the removal of Drive.

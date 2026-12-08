@@ -92,8 +92,7 @@ rates. `npm run shots` regenerates every one of them.</sub>
   devices through **Meter Sync**: end-to-end encrypted, through a relay on a
   free Cloudflare account, with live updates — including stopping, from
   whichever device is to hand, a meter the other one started. Pair a device with
-  a QR code; a recovery code gets the account back. Google Drive sync still
-  works for now and is being replaced.
+  a QR code; a recovery code gets the account back.
 - **Keeps the history of what was paid.** The Payments tab holds Upcoming
   payments and, below it, every payday by date or by company, back to the
   first day of the ledger: work from before paydays were set up is dated by

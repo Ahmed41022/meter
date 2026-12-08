@@ -406,74 +406,19 @@ describe("the sync panel", () => {
   const panel = (d) => [...d.querySelectorAll(".sec")]
     .find((x) => /^Sync/.test(x.querySelector(".eyebrow")?.textContent ?? ""));
 
-  it("asks for a client ID before offering to sync anything", async () => {
+  it("offers Meter Sync, and nothing of Google Drive is left", async () => {
     const { d } = await open();
-    expect(panel(d)).toBeTruthy();
-    expect(panel(d).textContent).toMatch(/client ID/i);
-    expect(btn(d, /Sync now/i)).toBeUndefined();
+    const settings = [...d.querySelectorAll(".settings-sec")].map((x) => x.textContent).join(" ");
+    expect(settings).toMatch(/Set up Meter Sync/);
+    expect(settings).not.toMatch(/Google|Drive|client ID/i);
+    expect(d.querySelector('script[src*="accounts.google.com"]')).toBeNull();
   }, 25_000);
 
-  it("explains that the permission cannot see the rest of your Drive", async () => {
-    // Worth saying plainly: it is the reason this scope was chosen.
-    const { d } = await open();
-    expect(panel(d).textContent).toMatch(/cannot see the rest of your Drive/i);
-  }, 25_000);
-
-  it("keeps the client ID out of the ledger", async () => {
-    // It is configuration, not work. In the ledger, the thing you need in order
-    // to sync could only arrive by syncing.
-    const { dom, d } = await open();
-    setValue(dom.window, panel(d).querySelector(".inp"), "abc.apps.googleusercontent.com");
-    await settle();
-    btn(d, /^Save$/).click();
-    await settle();
-
-    const saved = JSON.parse(dom.window.localStorage.getItem("meter:v1"));
-    expect(JSON.stringify(saved)).not.toContain("googleusercontent");
-    expect(dom.window.localStorage.getItem("meter:google-client"))
-      .toBe("abc.apps.googleusercontent.com");
-  }, 25_000);
-
-  it("offers to sign in once it is configured, and can forget the ID again", async () => {
+  it("clears the retired Drive client id off the device on start", async () => {
     const dom = await boot(seed, { "meter:google-client": "abc.apps.googleusercontent.com" });
-    const d = dom.window.document;
-    await settle();
-    await toProjects(d, "Settings");
-    expect(btn(d, /Sign in with Google/i)).toBeTruthy();
-    expect(panel(d).textContent).toMatch(/merges rather than replaces/i);
-
-    btn(d, /Change client ID/i).click();
     await settle();
     expect(dom.window.localStorage.getItem("meter:google-client")).toBeNull();
-    expect(panel(d).textContent).toMatch(/client ID/i);
-  }, 25_000);
-
-  it("keeps one action prominent and the rest quiet", async () => {
-    // Three buttons abreast read as three equally likely choices. Signing out
-    // and changing the client ID are each done once; syncing is done daily.
-    const dom = await boot(seed, { "meter:google-client": "abc.apps.googleusercontent.com" });
-    const d = dom.window.document;
-    await settle();
-    await toProjects(d, "Settings");
-    expect(panel(d).querySelectorAll(".btn")).toHaveLength(1);
-    expect(panel(d).querySelector(".btn").textContent).toMatch(/Sign in with Google/i);
-    expect([...panel(d).querySelectorAll(".linkish")].map((b) => b.textContent))
-      .toEqual(["Change client ID"]);
-  }, 25_000);
-
-  it("says it is working the moment you press it", async () => {
-    // jsdom loads no external script, so the real sign-in cannot complete here;
-    // what matters is that pressing the button visibly does something instead of
-    // appearing dead. Failing AFTER a blocked load is covered in sync.test.js,
-    // where the timeout can be made short.
-    const dom = await boot(seed, { "meter:google-client": "abc.apps.googleusercontent.com" });
-    const d = dom.window.document;
-    await settle();
-    await toProjects(d, "Settings");
-    btn(d, /Sign in with Google/i).click();
-    await settle();
-    expect(panel(d).textContent).toMatch(/Syncing/i);
-    expect(btn(d, /Sync now|Sign in with Google/i).disabled).toBe(true);
+    expect(dom.window.document.querySelector(".foot .pip")).toBeNull();
   }, 25_000);
 
   it("stamps what a change touched, so two devices can be merged later", async () => {

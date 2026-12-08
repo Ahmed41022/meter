@@ -153,7 +153,7 @@ export async function openSettings(dom) {
   if (tab.getAttribute("aria-selected") !== "true") { tab.click(); await settle(); }
 }
 
-/** The Meter Sync block (not the Google Drive one, whose eyebrow is "Sync"). */
+/** The Meter Sync block. */
 export const panel = (dom) => [...doc(dom).querySelectorAll(".sec")]
   .find((x) => /^Meter Sync/.test(x.querySelector(".eyebrow")?.textContent ?? ""));
 
