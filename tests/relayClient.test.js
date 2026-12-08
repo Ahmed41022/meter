@@ -297,7 +297,8 @@ describe("two devices against the real core", () => {
     const a = await engineDevice(w, w.A, ledger([rec("s1", 5), rec("s2", 6)]));
     await a.sync();
 
-    const K = decodeRecoveryCode(encodeRecoveryCode(b64uDecode(w.A.K)));
+    const { K, vaultId } = decodeRecoveryCode(encodeRecoveryCode({ K: b64uDecode(w.A.K), vaultId: w.A.vaultId }));
+    expect(vaultId).toBe(w.A.vaultId);
     const fresh = await createLocalVault({ relay: RELAY_URL });
     const base = `${RELAY_URL}/v1/v/${w.A.vaultId}`;
     const { epoch } = await (await w.be.fetch(`${base}/recover`)).json();

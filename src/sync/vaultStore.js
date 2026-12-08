@@ -36,6 +36,10 @@ export const SYNC_KEY = {
    *  the screen (or closing the app) cannot skip it: the code is shown again
    *  until it is acknowledged. Removed with the vault. */
   ACK: "meter:sync:ack",
+  /** Which recovery code the person has saved here, as "v2:<epoch>": the code
+   *  changes with its format and with every new key, and a code saved for an
+   *  older one cannot restore the account. Removed with the vault. */
+  CODE: "meter:sync:code",
 };
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

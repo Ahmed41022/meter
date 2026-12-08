@@ -12,7 +12,7 @@ import { Problem, StepHeading } from "./parts.jsx";
  * typed there is checked (a real web address, and one that answers like a Meter
  * relay) before it is used for anything.
  */
-export default function NotSetUp({ focus, onCreate, onJoin, onOwnRelay, onBack, secure }) {
+export default function NotSetUp({ focus, onCreate, onJoin, onRestore, onOwnRelay, onBack, secure }) {
   const [address, setAddress] = useState("");
   const [problem, setProblem] = useState("");
   const [checking, setChecking] = useState(false);
@@ -49,10 +49,12 @@ export default function NotSetUp({ focus, onCreate, onJoin, onOwnRelay, onBack, 
       <div className="rl-choices">
         <button type="button" className="btn primary" disabled={!secure} onClick={onCreate}>Create an account</button>
         <button type="button" className="btn" disabled={!secure} onClick={onJoin}>Join from another device</button>
+        <button type="button" className="btn" disabled={!secure} onClick={onRestore}>Restore with a recovery code</button>
       </div>
       <p className="sync-note">
         Creating an account needs an invite code. Joining needs the code another device shows
-        when you choose Add a device there.
+        when you choose Add a device there. Restoring needs the recovery code you saved, for when
+        no device has the account any more.
       </p>
       <details className="rl-own">
         <summary>Use my own relay</summary>

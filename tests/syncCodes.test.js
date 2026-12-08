@@ -27,6 +27,7 @@ const throwsCode = (fn, code) => {
 };
 const same = (a, b) => expect([...a]).toEqual([...b]);
 const flip = (c) => (c === "A" ? "B" : "A");
+const groupsOf8 = (text) => text.match(/.{1,8}/g).join("-");
 
 describe("base32 and normalising", () => {
   it("encodes with the Crockford alphabet, which has no I, L, O or U", () => {
@@ -42,26 +43,45 @@ describe("base32 and normalising", () => {
 });
 
 describe("recovery code", () => {
-  it("is 64 characters in eight groups of eight", () => {
-    const code = encodeRecoveryCode(K);
-    expect(RECOVERY_CHARS).toBe(64);
-    expect(code).toMatch(/^([0-9A-Z]{8}-){7}[0-9A-Z]{8}$/);
-    expect(code).toHaveLength(71);
+  const R = (key = K, vaultId = VID, host = null) => encodeRecoveryCode({ K: key, vaultId, host });
+  const opens = (decoded, key = K, vaultId = VID, host = null) => {
+    same(decoded.K, key);
+    expect(decoded.vaultId).toBe(vaultId);
+    expect(decoded.host).toBe(host);
+  };
+
+  it("is 104 characters in thirteen groups of eight", () => {
+    const code = R();
+    expect(RECOVERY_CHARS).toBe(104);
+    expect(code).toMatch(/^([0-9A-Z]{8}-){12}[0-9A-Z]{8}$/);
+    expect(code).toHaveLength(116);
   });
 
-  it("round-trips, and is stable for one key", () => {
-    same(decodeRecoveryCode(encodeRecoveryCode(K)), K);
-    expect(encodeRecoveryCode(K)).toBe(encodeRecoveryCode(K.slice()));
+  it("round-trips the key and the account, and is stable for one of each", () => {
+    opens(decodeRecoveryCode(R()));
+    expect(R()).toBe(R(K.slice()));
     for (let i = 0; i < 30; i += 1) {
       const key = seq(i + 9)(32);
-      same(decodeRecoveryCode(encodeRecoveryCode(key)), key);
+      opens(decodeRecoveryCode(R(key)), key);
     }
   });
 
+  it("names a relay other than the built-in one before the code, and checks it", () => {
+    const host = "my-relay.example.workers.dev";
+    const code = R(K, VID, host);
+    expect(code.startsWith(`${host}/`)).toBe(true);
+    opens(decodeRecoveryCode(code), K, VID, host);
+    // The same groups under another relay's address, or none, fail as a typo would.
+    const groupsOnly = code.slice(host.length + 1);
+    throwsCode(() => decodeRecoveryCode(groupsOnly), "checksum");
+    throwsCode(() => decodeRecoveryCode(`other.example.workers.dev/${groupsOnly}`), "checksum");
+  });
+
   it("accepts lower case, spaces, no separators and other dashes", () => {
-    const code = encodeRecoveryCode(K);
-    for (const form of [code.toLowerCase(), code.replace(/-/g, " "), code.replace(/-/g, ""), ` ${code}\n`, code.replace(/-/g, "--")]) {
-      same(decodeRecoveryCode(form), K);
+    const code = R();
+    for (const form of [code.toLowerCase(), code.replace(/-/g, " "), code.replace(/-/g, ""), ` ${code}
+`, code.replace(/-/g, "--")]) {
+      opens(decodeRecoveryCode(form));
     }
   });
 
@@ -71,36 +91,36 @@ describe("recovery code", () => {
     let code;
     for (let i = 0; i < 200; i += 1) {
       key = seq(i)(32);
-      code = encodeRecoveryCode(key);
+      code = R(key);
       if (code.includes("0") && code.includes("1")) break;
     }
     expect(code).toMatch(/0/);
     expect(code).toMatch(/1/);
-    same(decodeRecoveryCode(code.replace(/0/g, "O")), key);
-    same(decodeRecoveryCode(code.replace(/1/g, "I")), key);
-    same(decodeRecoveryCode(code.replace(/1/g, "l")), key);
+    opens(decodeRecoveryCode(code.replace(/0/g, "O")), key);
+    opens(decodeRecoveryCode(code.replace(/1/g, "I")), key);
+    opens(decodeRecoveryCode(code.replace(/1/g, "l")), key);
   });
 
   it("rejects a changed character in every position, with a clear message", () => {
-    const canonical = encodeRecoveryCode(K).replace(/-/g, "");
+    const canonical = R().replace(/-/g, "");
     for (let i = 0; i < canonical.length; i += 1) {
       const bent = canonical.slice(0, i) + flip(canonical[i]) + canonical.slice(i + 1);
       const err = throwsCode(() => decodeRecoveryCode(bent));
-      expect(["checksum", "format"]).toContain(err.code);
+      expect(["checksum", "format", "version"]).toContain(err.code);
     }
     const msg = throwsCode(() => decodeRecoveryCode(canonical.slice(0, 10) + flip(canonical[10]) + canonical.slice(11)), "checksum").message;
     expect(msg).toMatch(/mistyped/);
   });
 
   it("catches a transposition of two characters", () => {
-    const c = encodeRecoveryCode(K).replace(/-/g, "");
+    const c = R().replace(/-/g, "");
     const i = [...c].findIndex((ch, j) => ch !== c[j + 1]);
     throwsCode(() => decodeRecoveryCode(c.slice(0, i) + c[i + 1] + c[i] + c.slice(i + 2)), "checksum");
   });
 
   it("rejects wrong length, characters outside the alphabet, and non-strings", () => {
-    const code = encodeRecoveryCode(K);
-    expect(throwsCode(() => decodeRecoveryCode(code.slice(0, -1)), "length").message).toMatch(/too short: 63 of 64/);
+    const code = R();
+    expect(throwsCode(() => decodeRecoveryCode(code.slice(0, -1)), "length").message).toMatch(/too short: 103 of 104/);
     throwsCode(() => decodeRecoveryCode(`${code}A`), "length");
     throwsCode(() => decodeRecoveryCode(""), "length");
     throwsCode(() => decodeRecoveryCode(null), "length");
@@ -109,15 +129,23 @@ describe("recovery code", () => {
     throwsCode(() => decodeRecoveryCode(code.replace(/^./, "é")), "char");
   });
 
-  it("refuses to encode anything but 32 bytes", () => {
-    throwsCode(() => encodeRecoveryCode(new Uint8Array(16)), "format");
-    throwsCode(() => encodeRecoveryCode("nope"), "format");
+  it("says plainly that an old eight-group code cannot restore on its own", () => {
+    const old = groupsOf8(base32Encode(new Uint8Array(40).fill(7)));
+    const err = throwsCode(() => decodeRecoveryCode(old), "version");
+    expect(err.message).toMatch(/before Meter 1\.11/);
+    expect(err.message).toMatch(/Show recovery code/);
+  });
+
+  it("refuses to encode anything but a 32-byte key and a real vault id", () => {
+    throwsCode(() => R(new Uint8Array(16)), "format");
+    throwsCode(() => R("nope"), "format");
+    throwsCode(() => R(K, "not-a-vault"), "format");
   });
 
   it("rejects a key joined to another key's checksum", () => {
-    const a = encodeRecoveryCode(K).replace(/-/g, "");
-    const b = encodeRecoveryCode(seq(3)(32)).replace(/-/g, "");
-    throwsCode(() => decodeRecoveryCode(a.slice(0, 52) + b.slice(52)), "checksum");
+    const a = R().replace(/-/g, "");
+    const b = R(seq(3)(32)).replace(/-/g, "");
+    throwsCode(() => decodeRecoveryCode(a.slice(0, 92) + b.slice(92)), "checksum");
   });
 });
 
@@ -183,7 +211,7 @@ describe("join code", () => {
     // there is no room for a 32-byte key beside them, and the link does not
     // carry the recovery code form of one either.
     expect(link.slice(link.lastIndexOf("/") + 1)).toHaveLength(88);
-    expect(link).not.toContain(encodeRecoveryCode(K).replace(/-/g, ""));
+    expect(link).not.toContain(encodeRecoveryCode({ K, vaultId: VID }).replace(/-/g, ""));
     expect(link).not.toContain(base32Encode(K));
     expect(Object.keys(decodeJoin(link)).sort()).toEqual(["host", "joinId", "secret", "vaultId"]);
   });

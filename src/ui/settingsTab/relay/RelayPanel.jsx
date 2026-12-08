@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { cryptoAvailable } from "../../../sync/crypto.js";
-import { acknowledgeRecovery, recoveryPending } from "../../../sync/relayActions.js";
+import {
+  acknowledgeRecovery, markCodeSaved, recoveryCodeOutdated, recoveryPending,
+} from "../../../sync/relayActions.js";
 import { DEFAULT_RELAY } from "../../../sync/relayConfig.js";
 import { statusWords } from "../../../sync/relayWords.js";
 import { loadJoinSession } from "../../../sync/vaultStore.js";
@@ -10,12 +12,13 @@ import CreateAccount from "./CreateAccount.jsx";
 import JoinDevice from "./JoinDevice.jsx";
 import NotSetUp from "./NotSetUp.jsx";
 import RecoveryCode from "./RecoveryCode.jsx";
+import RestoreAccount from "./RestoreAccount.jsx";
 import { Problem, useTick } from "./parts.jsx";
 
 /** Screens that only make sense without an account, and those that only make
  *  sense with one. "join" is in neither: it stays up after a join to say it worked. */
-const BEFORE = ["intro", "notice", "create"];
-const AFTER = ["account", "add", "recovery", "recovery-view"];
+const BEFORE = ["intro", "notice", "create", "restore"];
+const AFTER = ["account", "add", "recovery", "recovery-view", "recovery-new"];
 
 /**
  * Which screen shows, from where the person has navigated and what this device
@@ -65,6 +68,9 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
   // Taken: a later visit to Settings starts fresh instead of replaying the link.
   useEffect(() => { onIntentUsed?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, on first showing
   const go = (next) => { setMoved(true); setView(next); };
+  // Read on every render: acknowledging a code, or a new key arriving, changes it.
+  const outdated = active ? recoveryCodeOutdated() : null;
+  const [renewing, setRenewing] = useState(null);
   const screen = screenFor(view, active);
 
   const words = active ? statusWords(relay.status, now) : null;
@@ -94,6 +100,7 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
           <NotSetUp focus={moved} secure={secure}
                     onCreate={() => { setTarget({ relay: DEFAULT_RELAY, open: false }); go("create"); }}
                     onJoin={() => go("join")}
+                    onRestore={() => go("restore")}
                     onOwnRelay={(url, info) => { setTarget({ relay: url, open: Boolean(info.open) }); go("create"); }}
                     onBack={() => go("intro")} />
         )}
@@ -106,8 +113,18 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
                          onBack={() => go(vault && !active ? "intro" : "notice")} />
         )}
 
+        {screen === "restore" && (
+          <RestoreAccount focus={moved} hasData={hasData}
+                          onDone={() => { relay.reload(); go("account"); }}
+                          onBack={() => go("notice")} />
+        )}
+
         {screen === "recovery" && vault && (
           <RecoveryCode vault={vault} focus={moved} required={recoveryPending()}
+                        onDone={() => { acknowledgeRecovery(); go("account"); }} />
+        )}
+        {screen === "recovery-new" && vault && (
+          <RecoveryCode vault={vault} focus={moved} required renewed={renewing}
                         onDone={() => { acknowledgeRecovery(); go("account"); }} />
         )}
         {screen === "recovery-view" && vault && (
@@ -115,7 +132,9 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
         )}
 
         {screen === "account" && vault && (
-          <Account relay={relay} focus={moved} onAdd={() => go("add")} onShowRecovery={() => go("recovery-view")} />
+          <Account relay={relay} focus={moved} onAdd={() => go("add")} onShowRecovery={() => go("recovery-view")}
+                   outdated={outdated}
+                   onRenew={() => { setRenewing(outdated); go("recovery-new"); }} />
         )}
 
         {screen === "add" && vault && (
@@ -125,7 +144,7 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
         {screen === "join" && (
           <JoinDevice focus={moved} hasData={hasData}
                       initialCode={intent?.kind === "join" ? intent.text : ""}
-                      onJoined={() => relay.reload()}
+                      onJoined={() => { markCodeSaved(); relay.reload(); }}
                       onBack={() => go(active ? "account" : "notice")} />
         )}
       </div>

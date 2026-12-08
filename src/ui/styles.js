@@ -1059,7 +1059,7 @@ textarea.inp{resize:vertical;line-height:1.5;}
 @media (min-width:520px){.rl-groups{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .rl-group{display:block;font-family:var(--mono);font-size:14px;letter-spacing:.06em;color:var(--ink);
   background:var(--raise);border:1px solid var(--line);border-radius:9px;padding:9px 10px;user-select:all;}
-.rl-ix{display:inline-block;width:1.4em;font-size:10.5px;color:var(--muted);letter-spacing:0;}
+.rl-ix{display:inline-block;width:2.2em;font-size:10.5px;color:var(--muted);letter-spacing:0;}
 .rl-status{margin:0 0 4px;}
 .rl-status.tone-bad .sync-read strong{color:var(--flag);}
 .rl-status.tone-warn .sync-read strong{color:var(--amber);}
@@ -1080,6 +1080,10 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .rl-device-meta{flex-basis:100%;font-size:12px;color:var(--muted);}
 .rl-remove{flex:0 0 auto;min-width:0;padding:7px 12px;font-size:12.5px;}
 .rl-confirm{margin-top:22px;border:1px solid var(--flag-line);background:var(--card);border-radius:12px;padding:16px;}
+/* The recovery code saved before no longer restores: said once, plainly, with the way to the new one. */
+.rl-renew{margin:14px 0 4px;padding:12px 14px;border:1px solid var(--amber);border-radius:10px;background:var(--card);}
+.rl-renew .controls{margin-top:10px;}
+.rl-code-in{min-height:96px;}
 .rl-more{flex-wrap:wrap;}
 
 @media (prefers-reduced-motion: reduce){

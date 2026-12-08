@@ -14,8 +14,9 @@
  *
  * What each code holds, and what it must never hold:
  *
- *  - Recovery code: the vault key K and a checksum. It IS the key, shown once to
- *    the owner and never sent anywhere.
+ *  - Recovery code: the vault key K, which account it opens, and a checksum
+ *    (and the relay's address, when it is not the built-in one). It IS the key,
+ *    shown to the owner and never sent anywhere.
  *  - Join code: where the vault is, which join slot, and a one-time secret S. It
  *    never contains K and S never reaches the relay (see DESIGN 5.1). It travels
  *    only in a URL FRAGMENT, which a browser does not send to any server; a
@@ -108,35 +109,66 @@ const checksum = (...parts) => {
 // -------------------------------------------------------------- recovery code
 
 export const KEY_BYTES = 32;
-/** 32 bytes of K and 8 of checksum: 320 bits, exactly 64 characters. */
-export const RECOVERY_CHARS = 64;
+/** A version byte, 32 bytes of K, the 24-byte vault id and 8 of checksum: 520
+ *  bits, exactly 104 characters, thirteen groups of eight. */
+export const RECOVERY_CHARS = 104;
+/** The first recovery codes (before 1.11) held K and a checksum only: 64
+ *  characters, with no way to say which account they open. */
+export const OLD_RECOVERY_CHARS = 64;
+const RECOVERY_VERSION = 2;
+const RECOVERY_BODY = 1 + KEY_BYTES + 24;
 
-/** K as eight groups of eight, e.g. "7GQ2M4XA-...". Shown once, never sent. */
-export function encodeRecoveryCode(K) {
+/** The checksum covers the relay too, so a code moved onto another relay's
+ *  address fails as a typo would. `host` is "" for the built-in relay. */
+const recoveryCheck = (host, body) => checksum("meter-v2-recovery|", host, "|", body);
+
+/**
+ * K and the account it opens, as thirteen groups of eight, e.g. "0AH3…-…".
+ * Shown to the owner and never sent. `host` is the relay's when it is not the
+ * built-in one, and then the code is `host/GROUPS`; for the built-in relay it
+ * is left out (null), because a fresh install already knows that address.
+ */
+export function encodeRecoveryCode({ K, vaultId, host = null }) {
   if (!(K instanceof Uint8Array) || K.length !== KEY_BYTES) {
     throw new CodeError("format", "recovery: the key must be 32 bytes");
   }
-  const body = new Uint8Array(KEY_BYTES + 8);
-  body.set(K);
-  body.set(checksum("meter-v1-recovery|", K), KEY_BYTES);
-  return groups(base32Encode(body), 8);
+  if (!isVaultId(vaultId)) throw new CodeError("format", "recovery: bad vault id");
+  const h = host === null ? "" : checkHost(host);
+  const body = new Uint8Array(RECOVERY_BODY);
+  body[0] = RECOVERY_VERSION;
+  body.set(K, 1);
+  body.set(hexBytes(vaultId.replace(".", "")), 1 + KEY_BYTES);
+  const full = new Uint8Array(RECOVERY_BODY + 8);
+  full.set(body);
+  full.set(recoveryCheck(h, body), RECOVERY_BODY);
+  const code = groups(base32Encode(full), 8);
+  return h ? `${h}/${code}` : code;
 }
 
-/** Returns K, or throws a CodeError that says what to check. */
+/** Returns `{ K, vaultId, host }` (host null for the built-in relay), or throws
+ *  a CodeError that says what to check. */
 export function decodeRecoveryCode(text) {
-  const canonical = normalize(text);
+  const value = String(text ?? "").trim();
+  const slash = value.lastIndexOf("/");
+  const host = slash > 0 ? checkHost(value.slice(0, slash)) : null;
+  const canonical = normalize(slash > 0 ? value.slice(slash + 1) : value);
+  if (canonical.length === OLD_RECOVERY_CHARS) {
+    throw new CodeError("version", "This is a recovery code from before Meter 1.11. It holds the key but not which account it opens, so it cannot restore on its own. Open Meter on a device that still has the account, and save the new code from Settings, Meter Sync, Show recovery code.");
+  }
   if (canonical.length < RECOVERY_CHARS) {
     throw new CodeError("length", `The recovery code is too short: ${canonical.length} of ${RECOVERY_CHARS} characters. Check that none were cut off.`);
   }
   if (canonical.length > RECOVERY_CHARS) {
     throw new CodeError("length", `The recovery code is too long: ${canonical.length} of ${RECOVERY_CHARS} characters.`);
   }
-  const body = base32Decode(canonical, "Recovery code");
-  const K = body.slice(0, KEY_BYTES);
-  if (!bytesEqual(body.slice(KEY_BYTES), checksum("meter-v1-recovery|", K))) {
+  const full = base32Decode(canonical, "Recovery code");
+  const body = full.slice(0, RECOVERY_BODY);
+  if (!bytesEqual(full.slice(RECOVERY_BODY), recoveryCheck(host ?? "", body))) {
     throw new CodeError("checksum", "The recovery code does not match its checksum. A character is probably mistyped; check each group against the original.");
   }
-  return K;
+  if (body[0] !== RECOVERY_VERSION) throw new CodeError("version", "This recovery code is from a newer version of Meter. Update Meter and try again.");
+  const vid = toHex(body.slice(1 + KEY_BYTES));
+  return { K: body.slice(1, 1 + KEY_BYTES), vaultId: `${vid.slice(0, 32)}.${vid.slice(32)}`, host };
 }
 
 // -------------------------------------------------------------------- vault id

@@ -130,9 +130,10 @@ describe("creating an account", () => {
     expect(vault.vaultId).toMatch(/^[0-9a-f]{32}\.[0-9a-f]{16}$/);
     expect(vault.invite).toBeNull();
 
-    // Eight groups of eight, a Copy button, and a way past only through the box.
-    const groups = [...panel(dom).querySelectorAll(".rl-group")].map((g) => g.textContent.replace(/^\d/, ""));
-    expect(groups).toHaveLength(8);
+    // Thirteen groups of eight, a Copy button, and a way past only through the box.
+    const groups = [...panel(dom).querySelectorAll(".rl-group")]
+      .map((g) => g.textContent.replace(g.querySelector(".rl-ix").textContent, ""));
+    expect(groups).toHaveLength(13);
     for (const g of groups) expect(g).toMatch(/^[0-9A-Z]{8}$/);
     expect(btn(panel(dom), /^Copy$/)).toBeTruthy();
     expect(panel(dom).textContent).toMatch(/password manager/);
@@ -409,7 +410,7 @@ describe("an account on this device", () => {
     expect(panel(dom).querySelectorAll(".rl-group")).toHaveLength(0);
     await press(dom, /^Show it$/);
     expect(heading(dom)).toBe("Your recovery code");
-    expect(panel(dom).querySelectorAll(".rl-group")).toHaveLength(8);
+    expect(panel(dom).querySelectorAll(".rl-group")).toHaveLength(13);
     // Not the gated first showing: there is no box to tick, and it can be hidden.
     expect(panel(dom).querySelector("input[type=checkbox]")).toBeNull();
     await press(dom, /^Hide$/);
@@ -492,3 +493,68 @@ describe("an account on this device", () => {
   }, 60_000);
 });
 
+
+describe("the recovery code", () => {
+  it("restores the account on a fresh install, and the ledger arrives", async () => {
+    const w = newRelay();
+    const A = await bootApp(w, { seed });
+    await settle();
+    await makeAccount(A, w);
+    // The code as A shows it, read off the screen rather than worked out here.
+    await press(A, /^Show recovery code$/);
+    await press(A, /^Show it$/);
+    const code = [...panel(A).querySelectorAll(".rl-group")]
+      .map((g) => g.textContent.replace(g.querySelector(".rl-ix").textContent, "")).join("-");
+    expect(code.split("-")).toHaveLength(13);
+
+    // A device that has nothing: no ledger, no account.
+    const B = await bootApp(w, {});
+    await settle();
+    await openSettings(B);
+    await press(B, /^Set up Meter Sync$/);
+    await press(B, /^Restore with a recovery code$/);
+    expect(heading(B)).toBe("Restore with a recovery code");
+    await fill(B, panel(B).querySelector("textarea"), code.toLowerCase());
+    await press(B, /^Restore account$/);
+    await waitFor(B, (p) => /Up to date/.test(p.textContent), "the restored account's first sync");
+    expect(JSON.parse(ledgerText(B)).projects.map((p) => p.name)).toEqual(["Orion"]);
+    expect(JSON.parse(stored(B, "meter:sync")).vaultId).toBe(JSON.parse(stored(A, "meter:sync")).vaultId);
+    // No notice to save the code: it was just typed in.
+    expect(panel(B).querySelector(".rl-renew")).toBeNull();
+  }, 90_000);
+
+  it("refuses an old eight-group code with what to do instead", async () => {
+    const w = newRelay();
+    const dom = await bootApp(w, {});
+    await settle();
+    await openSettings(dom);
+    await press(dom, /^Set up Meter Sync$/);
+    await press(dom, /^Restore with a recovery code$/);
+    await fill(dom, panel(dom).querySelector("textarea"), "00000000-".repeat(7) + "00000000");
+    await press(dom, /^Restore account$/);
+    expect(panel(dom).textContent).toMatch(/before Meter 1\.11/);
+    expect(dom.requests).toEqual([]);
+  }, 60_000);
+
+  it("asks an account made before 1.11 to save the new code, once", async () => {
+    const w = newRelay();
+    const first = await bootApp(w, { seed });
+    await settle();
+    await makeAccount(first, w);
+    const keys = ["meter:sync", "meter:sync:meta", "meter:sync:sent", "meter:device"];
+    // The same device as it was before this version: no record of which code it saved.
+    const kept = Object.fromEntries(keys.map((k) => [k, stored(first, k)]).filter(([, v]) => v));
+    const dom = await bootApp(w, { seed: JSON.parse(ledgerText(first)), settings: kept });
+    await settle();
+    await openSettings(dom);
+    await waitFor(dom, (p) => p.querySelector(".rl-renew"), "the notice");
+    expect(panel(dom).querySelector(".rl-renew").textContent).toMatch(/say which account they open/);
+    await press(dom, /^Show the new code$/);
+    expect(heading(dom)).toBe("Save your new recovery code");
+    panel(dom).querySelector("input[type=checkbox]").click();
+    await settle();
+    await press(dom, /^Continue$/);
+    expect(panel(dom).querySelector(".rl-renew")).toBeNull();
+    expect(stored(dom, "meter:sync:code")).toMatch(/^v2:/);
+  }, 90_000);
+});

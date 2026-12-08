@@ -20,7 +20,7 @@ const STUCK = new Set(["auth", "deleted"]);
  * show the code) each ask first, in place of the buttons, so a stray tap cannot
  * do them.
  */
-export default function Account({ relay, focus, onAdd, onShowRecovery }) {
+export default function Account({ relay, focus, onAdd, onShowRecovery, outdated = null, onRenew }) {
   const { vault, status, socketState, presence, subscribe } = relay;
   const now = useTick(5_000);
   const [devices, setDevices] = useState([]);
@@ -94,6 +94,20 @@ export default function Account({ relay, focus, onAdd, onShowRecovery }) {
       <StepHeading focus={focus}>Your account</StepHeading>
       <StatusLine status={status} socketState={socketState} now={now} />
       <PresenceLines presence={presence} devices={devices} selfId={vault.deviceId} now={now} />
+
+      {outdated && !deleted && (
+        <div className="rl-renew" role="status">
+          <p className="sync-read">
+            <strong>Save your new recovery code.</strong>{" "}
+            {outdated === "key"
+              ? "The account's key changed when a device was removed, so the code you saved before no longer restores it."
+              : "Recovery codes now also say which account they open, so the code you saved before cannot restore the account on its own."}
+          </p>
+          <div className="controls">
+            <button type="button" className="btn" onClick={onRenew}>Show the new code</button>
+          </div>
+        </div>
+      )}
 
       {!stuck && (
         <div className="controls">

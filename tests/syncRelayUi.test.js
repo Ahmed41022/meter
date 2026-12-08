@@ -12,10 +12,12 @@ import {
   cleanDeviceName, defaultDeviceName, explainFailure, pipState, secondsAgo, statusWords, timeOfDay,
 } from "../src/sync/relayWords.js";
 import {
-  StorageError, acknowledgeRecovery, createAccount, leaveVault, recoveryCodeOf, recoveryPending,
+  StorageError, acknowledgeRecovery, createAccount, leaveVault, markCodeSaved, recoveryCodeOf,
+  recoveryCodeOutdated, recoveryPending, restoreAccount,
 } from "../src/sync/relayActions.js";
-import { decodeRecoveryCode } from "../src/sync/codes.js";
+import { decodeRecoveryCode, encodeRecoveryCode } from "../src/sync/codes.js";
 import { b64uDecode } from "../src/sync/crypto.js";
+import { listDevices } from "../src/sync/relay.js";
 import { SYNC_KEY, loadVault } from "../src/sync/vaultStore.js";
 import { admin, world } from "./relayWorld.js";
 import { RELAY_URL } from "./relayShim.js";
@@ -326,11 +328,96 @@ describe("making an account", () => {
     const win = { localStorage: storage() };
     const vault = await createAccount({ fetch: w.fetch, win, relay: RELAY_URL, invite });
     const code = recoveryCodeOf(vault);
-    expect(code.split("-")).toHaveLength(8);
-    expect([...decodeRecoveryCode(code)]).toEqual([...b64uDecode(vault.K)]);
+    expect(code.split("-")).toHaveLength(13);
+    const decoded = decodeRecoveryCode(code);
+    expect([...decoded.K]).toEqual([...b64uDecode(vault.K)]);
+    expect(decoded.vaultId).toBe(vault.vaultId);
+    // The built-in relay is not written into the code; any other relay is.
+    expect(decoded.host).toBe(RELAY_URL.includes("meter-sync.ahmedsaad41022") ? null : new URL(RELAY_URL).host);
     leaveVault(win);
     expect(loadVault(win)).toBeNull();
     expect(recoveryPending(win)).toBe(false);
     expect([...win.localStorage.map.keys()]).toEqual([]);
+  });
+});
+
+describe("restoring an account from its recovery code", () => {
+  const made = async () => {
+    const w = world();
+    const invite = (await admin(w, "/invite", { method: "POST", body: { label: "t" } })).body.code;
+    const first = { localStorage: storage() };
+    const vault = await createAccount({ fetch: w.fetch, win: first, relay: RELAY_URL, invite, name: "Laptop" });
+    return { w, first, vault, code: recoveryCodeOf(vault) };
+  };
+
+  it("brings the account back on a new device, with an identity of its own", async () => {
+    const { w, vault, code } = await made();
+    const win = { localStorage: storage() };
+    const back = await restoreAccount({ fetch: w.fetch, win, code, name: "New phone" });
+    expect(back.vaultId).toBe(vault.vaultId);
+    expect(back.K).toBe(vault.K);
+    expect(back.relay).toBe(vault.relay);
+    expect(back.deviceId).not.toBe(vault.deviceId);
+    expect(back.token).not.toBe(vault.token);
+    expect(loadVault(win)).toEqual(back);
+    // It was typed in, so it is known to be held: no notice about it here.
+    expect(recoveryCodeOutdated(win)).toBeNull();
+    expect(recoveryPending(win)).toBe(false);
+    const names = (await listDevices({ fetch: w.fetch, vault: back })).map((d) => d.name).sort();
+    expect(names).toEqual(["Laptop", "New phone"]);
+  });
+
+  it("says when the key is wrong, without saving anything", async () => {
+    const { w, vault } = await made();
+    const win = { localStorage: storage() };
+    const wrong = encodeRecoveryCode({ K: new Uint8Array(32).fill(9), vaultId: vault.vaultId, host: new URL(RELAY_URL).host });
+    const err = await restoreAccount({ fetch: w.fetch, win, code: wrong }).catch((e) => e);
+    expect(err).toBeInstanceOf(CodeError);
+    expect(err.message).toMatch(/key has changed/);
+    expect(loadVault(win)).toBeNull();
+  });
+
+  it("says when the relay has no such account", async () => {
+    const { w } = await made();
+    const nobody = encodeRecoveryCode({ K: new Uint8Array(32).fill(1), vaultId: `${"ab".repeat(16)}.${"cd".repeat(8)}`, host: new URL(RELAY_URL).host });
+    const err = await restoreAccount({ fetch: w.fetch, win: { localStorage: storage() }, code: nobody }).catch((e) => e);
+    expect(err).toBeInstanceOf(CodeError);
+    expect(err.message).toMatch(/no account for this code/);
+  });
+
+  it("reads the code before going near the relay, and refuses a device that has an account", async () => {
+    const { w, first, code } = await made();
+    const fetch = vi.fn(w.fetch);
+    await expect(restoreAccount({ fetch, win: { localStorage: storage() }, code: "too short" })).rejects.toBeInstanceOf(CodeError);
+    await expect(restoreAccount({ fetch, win: first, code })).rejects.toThrow(/already has an account/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("knowing which recovery code was saved", () => {
+  it("asks for the new code once on an account whose code predates it, and not again", async () => {
+    const w = world();
+    const invite = (await admin(w, "/invite", { method: "POST", body: { label: "t" } })).body.code;
+    const win = { localStorage: storage() };
+    await createAccount({ fetch: w.fetch, win, relay: RELAY_URL, invite });
+    // The first showing has its own screen; nothing more is said meanwhile.
+    expect(recoveryCodeOutdated(win)).toBeNull();
+    acknowledgeRecovery(win);
+    expect(recoveryCodeOutdated(win)).toBeNull();
+    // An account from before 1.11: acknowledged, but no record of which code.
+    win.localStorage.removeItem(SYNC_KEY.CODE);
+    expect(recoveryCodeOutdated(win)).toBe("format");
+    acknowledgeRecovery(win);
+    expect(recoveryCodeOutdated(win)).toBeNull();
+    // The account's key moved on: the code saved is for the old one.
+    const vault = loadVault(win);
+    win.localStorage.setItem(SYNC_KEY.VAULT, JSON.stringify({ ...vault, epoch: vault.epoch + 1 }));
+    expect(recoveryCodeOutdated(win)).toBe("key");
+    markCodeSaved(win);
+    expect(recoveryCodeOutdated(win)).toBeNull();
+  });
+
+  it("has nothing to say on a device without an account", () => {
+    expect(recoveryCodeOutdated({ localStorage: storage() })).toBeNull();
   });
 });
