@@ -7,6 +7,38 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.10.0] — 2026-12-08
+
+Minor rather than major: nothing in the ledger changed. Removing Drive only
+takes away a way of copying the ledger; every device keeps its own as it was.
+
+### Removed
+
+- **Google Drive sync.** Meter Sync is the only sync. The Drive panel, its
+  footer light, Google sign-in and the desktop's sign-in window are gone, and a
+  device still holding a Drive client id has it cleared on start. Nothing in
+  anyone's Drive is deleted; the copy Meter kept there is in Drive's hidden app
+  data.
+
+### Added
+
+- A **Tasks** tab in every style (Classic, Pocket and Almanac beside Console's
+  board): every task by where it stands, open, in review, accepted or rejected.
+- Marking **lines of a payment paid** takes what actually came for them. A
+  different figure is booked as an adjustment received on that payday, and
+  Undo takes it back with the marks.
+- **Console on a wide window** (1700 px and up) uses the width: Pay shows
+  upcoming payments beside the history, Track gets a Recent column, Projects
+  and Life a two-column table, Stats and Setup two columns of sections, and a
+  project its tasks beside its meter.
+
+### Fixed
+
+- Answering a payment **Not yet with nothing received** saved it as partly
+  paid with $0.00, which locked its lines. It is now a move, and answers saved
+  that way are read as moves, so their lines can be picked again.
+- Console's Tasks board kept long task names inside their cards.
+
 ## [1.9.0] — 2026-12-07
 
 Minor rather than major: nothing in the ledger changed. The style is a setting
@@ -951,7 +983,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/Ahmed41022/meter/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Ahmed41022/meter/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Ahmed41022/meter/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/Ahmed41022/meter/compare/v1.6.0...v1.7.0

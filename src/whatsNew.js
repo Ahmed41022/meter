@@ -9,6 +9,17 @@
  */
 export const RELEASES = [
   {
+    version: "1.10.0",
+    at: "2026-12-08",
+    news: [
+      ["Meter Sync only", "Google Drive sync is gone. Meter Sync, in Settings under Sync & backup, keeps your devices on one ledger, end-to-end encrypted. Nothing on this device changes."],
+      ["A Tasks tab in every style", "Every task by where it stands: open, in review, accepted, rejected. A task opens its project."],
+      ["What came for some lines", "Marking lines of a payment paid, type what actually came. A different amount goes into your earnings as an adjustment on that payday."],
+      ["Not yet, nothing received", "Answering a payment Not yet with nothing received moves it to the new day, and its lines can still be marked one by one."],
+      ["Console on a wide window", "Every Console screen uses the width: Pay side by side with its history, Track with a Recent column, two columns on Projects, Stats and Setup."],
+    ],
+  },
+  {
     version: "1.9.0",
     at: "2026-12-07",
     news: [
