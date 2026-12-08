@@ -7,6 +7,29 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.11.0] — 2026-12-08
+
+Minor rather than major: nothing in the ledger changed. What is new is kept
+per device, beside the Meter Sync account.
+
+### Added
+
+- **Restore with a recovery code**, in Meter Sync: the account and its ledger
+  come back on a new device, or after every device was lost, merged with
+  anything already there.
+- **Removing a device** from a Meter Sync account. The account gets a new key:
+  the removed device stops syncing at once and can read nothing written after,
+  the others take the new key by themselves and send their ledgers once more,
+  and a new recovery code is shown.
+
+### Changed
+
+- The **recovery code** also holds which account it opens: thirteen groups of
+  eight (with the relay's address in front for a relay other than the built-in
+  one). A code from before holds only the key and cannot restore by itself; an
+  account made before this version asks once, on each device, for the new code
+  to be saved.
+
 ## [1.10.0] — 2026-12-08
 
 Minor rather than major: nothing in the ledger changed. Removing Drive only
@@ -983,7 +1006,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.11.0...HEAD
+[1.11.0]: https://github.com/Ahmed41022/meter/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Ahmed41022/meter/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Ahmed41022/meter/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/Ahmed41022/meter/compare/v1.7.0...v1.8.0

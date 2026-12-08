@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.11.0",
+    at: "2026-12-08",
+    news: [
+      ["A new recovery code", "Recovery codes now also say which account they open. Save the new one from Settings, Meter Sync: the code you saved before cannot restore the account on its own."],
+      ["Restore from the code", "On a new device, or after losing every device, choose Restore with a recovery code in Meter Sync to get the account and your ledger back."],
+      ["Remove a device", "Remove a lost or old device from the account. It stops syncing at once, your other devices take the account's new key by themselves, and you get a new recovery code."],
+    ],
+  },
+  {
     version: "1.10.0",
     at: "2026-12-08",
     news: [
