@@ -19,7 +19,8 @@
  */
 import { TransportError } from "./engine.js";
 import {
-  CryptoError, b64uDecode, b64uEncode, deriveKeys, gunzip, gzip, open, openJson, seal, sealJson, snapCtx, tokenHash,
+  CryptoError, b64uDecode, b64uEncode, deriveKeys, gunzip, gzip, newVaultKey, open, openJson, seal, sealJson, snapCtx,
+  tokenHash, unwrapKey, wrapKey,
 } from "./crypto.js";
 import { publicJwkOf } from "./vault.js";
 
@@ -151,6 +152,24 @@ const concat = (chunks) => {
   return out;
 };
 
+/**
+ * A whole ledger as snapshot parts under one key: gzipped, cut into parts, each
+ * sealed with AAD kind `snap` and `upto|part|parts`. Refused before a byte is
+ * sent when it would need more parts than the relay takes.
+ */
+async function sealSnapshot(encKey, epoch, upto, state) {
+  const packed = await gzip(new TextEncoder().encode(JSON.stringify(state)));
+  const n = Math.max(1, Math.ceil(packed.length / PART_BYTES));
+  if (n > MAX_PARTS) {
+    throw new TransportError("quota", { what: "snapshot_size", message: "The ledger is too large to sync." });
+  }
+  const parts = [];
+  for (let i = 0; i < n; i += 1) {
+    parts.push(await seal(encKey, { epoch, kind: "snap", ctx: snapCtx(upto, i, n) }, packed.subarray(i * PART_BYTES, (i + 1) * PART_BYTES)));
+  }
+  return parts;
+}
+
 // -------------------------------------------------------------- the engine
 
 /**
@@ -203,16 +222,7 @@ export async function createTransport({ fetch, vault }) {
     },
 
     async putSnapshot({ expectUpto, upto, state }) {
-      const packed = await gzip(new TextEncoder().encode(JSON.stringify(state)));
-      const n = Math.max(1, Math.ceil(packed.length / PART_BYTES));
-      if (n > MAX_PARTS) {
-        // Refused here, before a byte is sent: the relay would only say no.
-        throw new TransportError("quota", { what: "snapshot_size", message: "The ledger is too large to sync." });
-      }
-      const parts = [];
-      for (let i = 0; i < n; i += 1) {
-        parts.push(await seal(encKey, { epoch, kind: "snap", ctx: snapCtx(upto, i, n) }, packed.subarray(i * PART_BYTES, (i + 1) * PART_BYTES)));
-      }
+      const parts = await sealSnapshot(encKey, epoch, upto, state);
       await send("PUT", "/snapshot", { body: { expectUpto, upto, epoch, parts }, timeoutMs: SNAPSHOT_TIMEOUT_MS });
       return {};
     },
@@ -353,3 +363,84 @@ export async function deleteVault({ fetch, vault }) {
 
 /** The WebSocket address for this vault: wss for https, ws for the local http relay. */
 export const socketUrl = (vault) => `${vault.relay.replace(/^http/, "ws")}${vaultPath(vault, "/ws")}`;
+
+// ------------------------------------------------------------ a new key
+
+/**
+ * Gives the account a new key, and with it removes `removeDevice` (a device id)
+ * if one is named (DESIGN 3.6). Everything that has to be true afterwards is
+ * sent in one request, which the relay applies in one transaction:
+ *
+ *  - K' is new random bytes and the epoch moves on by one, so a removed device,
+ *    which keeps the old K, can open nothing written from now on;
+ *  - every OTHER remaining device gets K' wrapped to its own public key, bound
+ *    to its device id, which it fetches and opens itself (`takeNewKey`);
+ *  - `state`, this device's ledger, becomes the new snapshot under K', since the
+ *    log under the old key is dropped;
+ *  - the recovery proof is K''s, so the old recovery code stops working.
+ *
+ * The snapshot is sealed for the head this device last heard of. If the relay
+ * had moved on in the meantime the snapshot is sealed again for the head the
+ * relay answers with, under the new key; an entry that arrived in that moment
+ * is pushed again by its device, which re-sends everything on taking the key.
+ *
+ * `beforeSend(next)` is called with the new vault just before the request and
+ * must return true once it has kept it somewhere; false stops here, unchanged.
+ * Returns the vault with K' and the new epoch, for the caller to save.
+ */
+export async function rotateVault({ fetch, vault, state, removeDevice = null, beforeSend = () => true }, env = {}) {
+  const ctx = { fetch, relay: vault.relay };
+  const send = (method, path, opts = {}) => call(ctx, method, vaultPath(vault, path), { token: vault.token, ...opts });
+  const devices = await listDevices({ fetch, vault });
+  if (removeDevice !== null && !devices.some((d) => d.id === removeDevice)) {
+    throw new TransportError("protocol", { status: 404, message: "That device is no longer on the account." });
+  }
+  const epoch = vault.epoch + 1;
+  const K = newVaultKey(env);
+  const next = { ...vault, K: b64uEncode(K), epoch };
+  const keyboxes = {};
+  for (const d of devices) {
+    if (d.id === vault.deviceId || d.id === removeDevice) continue;
+    keyboxes[d.id] = await wrapKey({ K, epoch }, d.pubkey, { ctx: d.id }, env);
+  }
+  // Asked from past the end, so it answers with the head and no entries.
+  const { head } = (await send("GET", `/log?since=2147483647&epoch=${vault.epoch}&limit=1`)).body;
+  const { encKey } = await deriveKeys(K, epoch);
+  const parts = await sealSnapshot(encKey, epoch, head, state);
+  const body = {
+    expectEpoch: vault.epoch,
+    recoverHash: await tokenHash(await recoverProofOf(next)),
+    keyboxes,
+    snapshot: { parts },
+    ...(removeDevice !== null ? { removeDevice } : {}),
+  };
+  // The caller keeps the new key before the relay can make it the only one.
+  if (!beforeSend(next)) throw new TransportError("storage", { message: "This device could not keep the new key, so nothing was changed." });
+  const answer = (await send("POST", "/rotate", { body, timeoutMs: SNAPSHOT_TIMEOUT_MS })).body;
+  if (answer.upto !== head) {
+    const again = await sealSnapshot(encKey, epoch, answer.upto, state);
+    await send("PUT", "/snapshot", { body: { expectUpto: answer.upto, upto: answer.upto, epoch, parts: again }, timeoutMs: SNAPSHOT_TIMEOUT_MS });
+  }
+  return next;
+}
+
+/**
+ * The new key another device left for this one after a rotation: fetched,
+ * opened with this device's private key, and checked to be for this device and
+ * for the epoch the relay names. Returns the vault with it, for the caller to
+ * save; throws a TransportError("rekey") when there is nothing here to open.
+ */
+export async function takeNewKey({ fetch, vault }) {
+  const ctx = { fetch, relay: vault.relay };
+  const { res, body } = await call(ctx, "GET", vaultPath(vault, "/keybox"), { token: vault.token, allow: [404] });
+  if (res.status === 404 || !Number.isInteger(body?.epoch) || body.epoch <= vault.epoch) {
+    throw new TransportError("rekey", { message: "The relay has no new key for this device." });
+  }
+  let opened;
+  try {
+    opened = await unwrapKey(body.blob, vault.privateJwk, { epoch: body.epoch, ctx: vault.deviceId });
+  } catch {
+    throw new TransportError("rekey", { message: "The new key left for this device could not be opened." });
+  }
+  return { ...vault, K: b64uEncode(opened.K), epoch: opened.epoch };
+}

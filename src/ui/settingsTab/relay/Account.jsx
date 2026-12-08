@@ -20,7 +20,7 @@ const STUCK = new Set(["auth", "deleted"]);
  * show the code) each ask first, in place of the buttons, so a stray tap cannot
  * do them.
  */
-export default function Account({ relay, focus, onAdd, onShowRecovery, outdated = null, onRenew }) {
+export default function Account({ relay, focus, onAdd, onShowRecovery, outdated = null, onRenew, onRemoved }) {
   const { vault, status, socketState, presence, subscribe } = relay;
   const now = useTick(5_000);
   const [devices, setDevices] = useState([]);
@@ -29,7 +29,8 @@ export default function Account({ relay, focus, onAdd, onShowRecovery, outdated 
   const [draft, setDraft] = useState(null);
   const [nameProblem, setNameProblem] = useState("");
   const [saving, setSaving] = useState(false);
-  const [ask, setAsk] = useState(null); // "recovery" | "leave" | "delete"
+  const [ask, setAsk] = useState(null); // "recovery" | "leave" | "delete" | "remove"
+  const [doomed, setDoomed] = useState(null); // the device being removed
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -75,7 +76,19 @@ export default function Account({ relay, focus, onAdd, onShowRecovery, outdated 
     }
   };
 
-  const close = () => { setAsk(null); setTyped(""); setProblem(""); };
+  const close = () => { setAsk(null); setTyped(""); setProblem(""); setDoomed(null); };
+
+  const doRemove = async () => {
+    setBusy(true);
+    setProblem("");
+    try {
+      await relay.removeDevice(doomed.id);
+      onRemoved?.();
+    } catch (err) {
+      setProblem(explainFailure(err).message);
+      setBusy(false);
+    }
+  };
 
   const doDelete = async () => {
     setBusy(true);
@@ -134,7 +147,9 @@ export default function Account({ relay, focus, onAdd, onShowRecovery, outdated 
             <Problem>{nameProblem}</Problem>
           </form>
           <span className="eyebrow rl-sub">Devices</span>
-          <DeviceList devices={devices} selfId={vault.deviceId} now={now} problem={listProblem} loading={loading} />
+          <DeviceList devices={devices} selfId={vault.deviceId} now={now} problem={listProblem} loading={loading}
+                      removing={busy || stuck || status.state === "rekey"}
+                      onRemove={(d) => { setDoomed(d); setTyped(""); setProblem(""); setAsk("remove"); }} />
         </>
       )}
 
@@ -145,6 +160,27 @@ export default function Account({ relay, focus, onAdd, onShowRecovery, outdated 
           <div className="controls">
             <button type="button" className="btn primary" onClick={onShowRecovery}>Show it</button>
             <button type="button" className="btn ghost" onClick={close}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {ask === "remove" && doomed && (
+        <div className="rl-confirm" role="alertdialog" aria-labelledby="rl-ask-title">
+          <StepHeading focus id="rl-ask-title">Remove {doomed.name ?? "this unnamed device"}?</StepHeading>
+          <p className="sync-intro">
+            It stops syncing at once and can read nothing written from now on. The ledger already on
+            it stays there. Your other devices are given a new key on their own; this one sends them
+            your ledger as it is now.
+          </p>
+          <p className="sync-intro">
+            The account gets a new recovery code, shown next. The code you saved before stops working.
+          </p>
+          <Problem>{problem}</Problem>
+          <div className="controls">
+            <button type="button" className="btn danger" disabled={busy} onClick={doRemove}>
+              {busy ? "Removing…" : "Remove device"}
+            </button>
+            <button type="button" className="btn ghost" disabled={busy} onClick={close}>Cancel</button>
           </div>
         </div>
       )}

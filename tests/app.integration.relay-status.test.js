@@ -102,15 +102,15 @@ describe("when a limit or the key is the problem", () => {
     expect(JSON.parse(stored(dom, "meter:v1")).prefs.find((p) => p.id === "overviewPeriod").value).toBe("week");
   }, 60_000);
 
-  it("says the key moved on, and plainly that handing it over is a later update", async () => {
+  it("says the key moved on and, with none left for this device, what to do", async () => {
     const w = newRelay();
     const dom = await bootApp(w, { seed });
     await settle();
     await makeAccount(dom, w);
     intercept(dom, (url) => (/\/log\?/.test(url) ? json(409, { code: "epoch", epoch: 2 }) : undefined));
     await syncNow(dom);
-    await waitFor(dom, (p) => /needs the new key/.test(p.textContent), "the rekey status");
-    expect(panel(dom).textContent).toMatch(/comes in a later update/);
+    await waitFor(dom, (p) => /no new key was left for this device/.test(p.textContent), "the rekey status");
+    expect(panel(dom).textContent).toMatch(/join from another device/);
     expect(pip(dom).textContent).toBe("Needs the new key");
     // Adding a device cannot work without the key either, so it is off.
     expect([...panel(dom).querySelectorAll("button")].find((b) => /^Add a device$/.test(b.textContent)).disabled).toBe(true);

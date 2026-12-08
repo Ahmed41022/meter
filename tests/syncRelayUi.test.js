@@ -151,8 +151,10 @@ describe("status in words", () => {
     expect(s("auth")).toMatchObject({ tone: "bad", label: "Device removed" });
     expect(s("auth").detail).toMatch(/This device was removed from the account/);
     expect(s("deleted").detail).toMatch(/The account was deleted/);
-    expect(s("rekey").detail).toMatch(/needs the new key/);
-    expect(s("rekey").detail).toMatch(/later update/);
+    // Fetching the new key on its own, and when there was none to take.
+    expect(s("rekey")).toMatchObject({ tone: "busy", label: "Taking the new key…" });
+    expect(s("rekey", { failed: true })).toMatchObject({ tone: "bad", label: "Needs the new key" });
+    expect(s("rekey", { failed: true }).detail).toMatch(/join from another device/);
     expect(s("needs-update").detail).toMatch(/newer format/);
     expect(s("paused").detail).toMatch(/nothing is lost/);
     expect(s("network").label).toBe("Offline, will retry");

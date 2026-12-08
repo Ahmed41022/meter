@@ -4,7 +4,7 @@ import { TransportError, createEngine } from "../../sync/engine.js";
 import { createTransport, listDevices, socketUrl } from "../../sync/relay.js";
 import { createSocket } from "../../sync/socket.js";
 import { cryptoAvailable } from "../../sync/crypto.js";
-import { leaveVault } from "../../sync/relayActions.js";
+import { leaveVault, removeDevice as removeDeviceHere, takeNewKeyHere } from "../../sync/relayActions.js";
 import { relayFetch } from "../../sync/relayConfig.js";
 import { loadVault, progressStore } from "../../sync/vaultStore.js";
 import { BUILT_AT, stampOf } from "./autoUpdate.js";
@@ -114,6 +114,21 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
       if (!dead) setStatus(next);
     };
 
+    /** The account has a new key (another device removed one): fetch the one
+     *  left for this device and start again on it. Once per vault: if there is
+     *  none to take, the status stays "rekey" and says what to do. */
+    let triedKey = false;
+    const takeKey = async () => {
+      if (triedKey || dead) return;
+      triedKey = true;
+      try {
+        await takeNewKeyHere({ fetch: relayFetch, win: globalThis });
+        if (!dead) setVault(loadVault());
+      } catch {
+        publish({ state: "rekey", at: Date.now(), failed: true });
+      }
+    };
+
     const boot = async () => {
       let transport;
       try {
@@ -193,6 +208,7 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
           if (RETRIES.has(out.status)) retryLater(out.retryAt);
         }
         if (CLOSED_FOR_GOOD.has(out.status)) socket?.stop();
+        if (out.status === "rekey") takeKey();
         return out;
       };
 
@@ -246,7 +262,7 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
         if (s !== "stopped") return;
         if (detail.reason === "removed" || detail.reason === "auth") publish({ state: "auth", at: Date.now() });
         else if (detail.reason === "deleted") publish({ state: "deleted", at: Date.now() });
-        else if (detail.reason === "rekey") publish({ state: "rekey", at: Date.now() });
+        else if (detail.reason === "rekey") { publish({ state: "rekey", at: Date.now() }); takeKey(); }
       };
 
       // A device that cannot open a socket (no WebSocket, a relay that says 426)
@@ -267,6 +283,8 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
 
       live.current = {
         sync: (options) => run(() => round(options)).catch(() => ({ status: "error" })),
+        // Something that must not overlap a round (a new key): queued with them.
+        exclusive: (task) => run(task),
         sendPresence: (payload) => (socket ? socket.sendPresence(payload).catch(() => false) : Promise.resolve(false)),
         kill: () => { dead = true; clearTimeout(retryTimer.current); socket?.stop(); },
       };
@@ -355,6 +373,20 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
     setVault(null);
   }, []);
 
+  /**
+   * Removes another device, giving the account a new key: up to date first, so
+   * the snapshot the others start again from has everything, then the change
+   * itself in the same queue as the rounds, then the engine restarted on the
+   * new key. Throws what the relay said, for the screen to put in words.
+   */
+  const removeDevice = useCallback(async (deviceId) => {
+    await live.current?.sync({ force: true });
+    const work = () => removeDeviceHere({ fetch: relayFetch, win: globalThis, state: stateRef.current, deviceId });
+    const next = live.current ? await live.current.exclusive(work) : await work();
+    setVault(next);
+    return next;
+  }, [stateRef]);
+
   /** For screens that need the socket's messages (pair_request, devices). */
   const subscribe = useCallback((fn) => {
     listeners.current.add(fn);
@@ -363,6 +395,6 @@ export function useRelaySync({ ready, stateRef, write, anyRunning, heldSessions 
 
   return {
     vault, active, status, socketState, presence: presenceRef.current, newerBuild, runningOn,
-    syncNow, schedulePush, reload, leave, subscribe,
+    syncNow, schedulePush, reload, leave, subscribe, removeDevice,
   };
 }

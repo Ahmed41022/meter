@@ -40,6 +40,11 @@ export const SYNC_KEY = {
    *  changes with its format and with every new key, and a code saved for an
    *  older one cannot restore the account. Removed with the vault. */
   CODE: "meter:sync:code",
+  /** The new key while this device is giving the account one: written before
+   *  the relay is asked, so an answer that arrives while storage then fails
+   *  cannot leave this device without the key it just made (it gets no keybox
+   *  of its own). Removed once the vault holds it, and with the vault. */
+  NEXT: "meter:sync:next",
 };
 
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

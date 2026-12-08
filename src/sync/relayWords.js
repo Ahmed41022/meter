@@ -67,6 +67,8 @@ export function explainFailure(e) {
       return { message: "The relay is busy or paused. Try again in a little while.", retry: true };
     case "gone":
       return { message: "The relay no longer has that. Start again.", retry: false };
+    case "epoch":
+      return { message: "The account's key was changed on another device a moment ago. Wait until this device has taken the new key, then try again.", retry: true };
     default:
       return { message: e.message && e.message !== e.code ? e.message : "The relay answered in a way Meter does not understand.", retry: false };
   }
@@ -124,7 +126,9 @@ export function statusWords(status, now = Date.now()) {
     case "deleted":
       return { tone: "bad", label: "Account deleted", detail: "The account was deleted, so nothing syncs any more. Your ledger on this device is untouched. You can leave the account here, and make or join another." };
     case "rekey":
-      return { tone: "bad", label: "Needs the new key", detail: "This device needs the new key. The account's key was changed, and handing it to this device is not built yet; it comes in a later update. Until then this device cannot sync. Your ledger here is untouched." };
+      return s.failed
+        ? { tone: "bad", label: "Needs the new key", detail: "The account's key was changed, and no new key was left for this device, so it cannot sync. Your ledger here is untouched. To sync again, leave on this device and join from another device." }
+        : { tone: "busy", label: "Taking the new key…", detail: "The account's key was changed on another device. Meter is fetching the new key for this device. Your ledger here is untouched." };
     case "needs-update":
       return { tone: "bad", label: "Update Meter", detail: "Another device wrote data in a newer format than this version reads. Update Meter to keep syncing. Nothing was changed or lost." };
     case "unsupported":

@@ -4,11 +4,14 @@
  * order of the steps (which is the whole point of them) is tested without a page.
  */
 import { b64uDecode, b64uEncode } from "./crypto.js";
+import { TransportError } from "./engine.js";
 import {
   CodeError, decodeRecoveryCode, encodeRecoveryCode, parseInviteCode, relayUrlFor,
 } from "./codes.js";
 import { createLocalVault, withVaultId } from "./vault.js";
-import { getRecoverEpoch, recoverDevice, registerVault } from "./relay.js";
+import {
+  getRecoverEpoch, recoverDevice, registerVault, rotateVault, takeNewKey,
+} from "./relay.js";
 import { DEFAULT_RELAY, isDefaultRelay } from "./relayConfig.js";
 import {
   SYNC_KEY, clearVault, loadVault, saveVault,
@@ -145,6 +148,70 @@ export async function restoreAccount({ fetch, win = globalThis, code, name = nul
   if (!saveVault(saved, win)) throw new StorageError();
   saveSetting(SYNC_KEY.CODE, codeMark(saved), win);
   return saved;
+}
+
+/** Sync progress from the start: the next round reads the snapshot and sends
+ *  every record again. After a new key this is what makes sure nothing written
+ *  in the moment of the change is lost; the relay merges the repeats. */
+const restartProgress = (win) => {
+  saveSetting(SYNC_KEY.META, null, win);
+  saveSetting(SYNC_KEY.SENT, null, win);
+};
+
+/**
+ * Removes another device from the account, which means a new key for everyone
+ * who stays (relay.js `rotateVault`). `state` is this device's ledger, which
+ * becomes the account's snapshot. The new key is put aside on this device
+ * before the relay is asked, and only then made the vault's; the new recovery
+ * code is then the next thing this device shows. Returns the saved vault.
+ */
+export async function removeDevice({ fetch, win = globalThis, state, deviceId }) {
+  const vault = loadVault(win);
+  if (!vault?.vaultId) throw new Error("This device has no account.");
+  if (deviceId === vault.deviceId) throw new Error("To take this device off the account, choose Leave on this device.");
+  let next;
+  try {
+    next = await rotateVault({
+      fetch, vault, state, removeDevice: deviceId,
+      beforeSend: (made) => saveSetting(SYNC_KEY.NEXT, JSON.stringify(made), win),
+    });
+  } catch (err) {
+    // Refused, or never sent: the old key is still the account's. (An answer
+    // lost on the way back leaves the put-aside key, which takeNewKeyHere uses.)
+    if (!(err instanceof TransportError) || err.code !== "network") saveSetting(SYNC_KEY.NEXT, null, win);
+    throw err;
+  }
+  return adoptKey(next, win, { pending: true });
+}
+
+/** Makes `next` this device's vault, after a new key: saved, the put-aside copy
+ *  dropped, progress started again, and the new recovery code due. */
+const adoptKey = (next, win, { pending }) => {
+  if (!saveVault(next, win)) throw new StorageError();
+  saveSetting(SYNC_KEY.NEXT, null, win);
+  restartProgress(win);
+  if (pending) saveSetting(SYNC_KEY.ACK, "pending", win);
+  return next;
+};
+
+/**
+ * Takes the new key another device gave the account, on a device that found
+ * its key out of date ("rekey"). The key left for this device is used; failing
+ * that, a key this device put aside while giving the account one itself, if it
+ * is the newer. Returns the saved vault, or throws when there is nothing to take.
+ */
+export async function takeNewKeyHere({ fetch, win = globalThis }) {
+  const vault = loadVault(win);
+  if (!vault?.vaultId) throw new Error("This device has no account.");
+  try {
+    return adoptKey(await takeNewKey({ fetch, vault }), win, { pending: false });
+  } catch (err) {
+    const aside = (() => { try { return JSON.parse(loadSetting(SYNC_KEY.NEXT, "", win)); } catch { return null; } })();
+    if (aside && aside.vaultId === vault.vaultId && Number.isInteger(aside.epoch) && aside.epoch > vault.epoch) {
+      return adoptKey(aside, win, { pending: true });
+    }
+    throw err;
+  }
 }
 
 /** Forgets the vault on this device: identity, progress and any pairing in

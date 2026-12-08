@@ -258,7 +258,7 @@ Windows desktop app. See [CHANGELOG.md](CHANGELOG.md).
 - **No archiving.** A task leaves the start prompt once it is handed in, but the task list keeps every task, finished or not. Delete is the only way to take one off it, and that unfiles its sessions.
 - **No cross-project task view.** Tasks belong to one project, so a task number spanning two projects reports as two separate tasks.
 - **No billing increments.** Time is billed to the second. If you invoice in 15-minute blocks, the ledger and your invoice will disagree.
-- **No way yet to remove another device from a Meter Sync account**, and no screen to restore an account from the recovery code on a fresh install. Until then a lost device is cut off by deleting the account, and the JSON backup is the fallback if every device is lost. Devices that sync should run the same version.
+- **Devices that sync should run the same version** of Meter. A device that meets data from a newer version stops syncing and asks to be updated, rather than guess.
 - **No cross-tab locking.** Two tabs are detected and warned about, but not prevented.
 - **Idle time isn't in goals.** Deliberate — a money goal fed by unbilled time is meaningless. If it belongs in goals later, the right shape is a utilisation target, not a second money target.
 - **Fonts load from Google Fonts.** First run with no internet falls back to system faces. Layout is unaffected.

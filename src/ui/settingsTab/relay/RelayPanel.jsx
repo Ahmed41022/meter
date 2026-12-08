@@ -134,7 +134,8 @@ export default function RelayPanel({ relay, intent, onIntentUsed, hasData }) {
         {screen === "account" && vault && (
           <Account relay={relay} focus={moved} onAdd={() => go("add")} onShowRecovery={() => go("recovery-view")}
                    outdated={outdated}
-                   onRenew={() => { setRenewing(outdated); go("recovery-new"); }} />
+                   onRenew={() => { setRenewing(outdated); go("recovery-new"); }}
+                   onRemoved={() => { setRenewing("key"); go("recovery-new"); }} />
         )}
 
         {screen === "add" && vault && (

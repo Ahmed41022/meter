@@ -133,7 +133,7 @@ describe("adding a device", () => {
     expect(doc(B).querySelector("#settings-defaults").parentElement.querySelector("select").value).toBe("month");
   }, 120_000);
 
-  it("lists both devices with their names once paired, and Remove is off for the other", async () => {
+  it("lists both devices with their names once paired, and Remove beside the other only", async () => {
     const w = newRelay();
     const A = await bootApp(w, { seed: ledgerA });
     const B = await bootApp(w, { seed: ledgerB });
@@ -151,8 +151,9 @@ describe("adding a device", () => {
     const rows = [...panel(A).querySelectorAll(".rl-device")];
     expect(rows.filter((r) => /this device/.test(r.textContent))).toHaveLength(1);
     const other = rows.find((r) => /Pixel/.test(r.textContent));
-    expect(other.querySelector("button").disabled).toBe(true);
-    expect(panel(A).textContent).toMatch(/Removing a device comes in the next update/);
+    expect(other.querySelector("button").disabled).toBe(false);
+    expect(other.querySelector("button").getAttribute("aria-label")).toMatch(/^Remove /);
+    expect(rows.find((r) => /this device/.test(r.textContent)).querySelector("button")).toBeNull();
     expect(JSON.stringify(A.requests)).not.toContain("Pixel");
   }, 120_000);
 
