@@ -101,12 +101,47 @@ ${P} .cs-project .rail{margin-top:12px;height:12px;}
 ${P} .cs-project .tick{border-radius:0;}
 ${P} .cs-project .controls{margin-top:12px;}
 
-/* ---- Pay on a wide window: two panes, as a dashboard has, rather than one
-   column and an empty right half. What is coming, to answer, on the left;
-   what has come, the history, on the right. With nothing coming, one column. */
+/* ---- A wide window: every screen uses the width, as a dashboard does,
+   rather than one column and an empty right half. Each is split where its
+   content divides: what to do beside what was done. ---- */
 @media (min-width: 1700px) {
-  /* The timer and the payday notice above span the same width as the panes. */
-  ${P} .cs-body:has(> .cs-payments) > *{max-width:1800px;}
+  /* The timer and any notice above span the same width as the screen. */
+  ${P} .cs-body > *{max-width:1800px;}
+
+  /* Track: to-dos and goals side by side as before, Start again and Today
+     under them, and the Recent log down a third column of its own. The last
+     row takes up whatever the log is taller by, so nothing on the left is
+     pushed apart. */
+  ${P} .cs-today{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:auto auto auto auto 1fr;
+    column-gap:28px;}
+  ${P} .cs-today > *{grid-column:1/3;}
+  ${P} .cs-today > .sec:nth-child(-n+2){grid-column:auto;}
+  ${P} .cs-today > .sec:has(> .day){grid-column:3;grid-row:1/-1;padding-left:28px;border-left:1px solid var(--line);}
+
+  /* Projects and Life: the table runs down two columns, numbered down the first. */
+  ${P} .cs-work .stack:has(> .card), ${P} .cs-life .stack:has(> .card){columns:2;column-gap:36px;column-rule:1px solid var(--line);}
+  ${P} .cs-screen .stack .card{break-inside:avoid;}
+
+  /* Stats: the headline and the readouts across the top, the sections in
+     two columns under them. */
+  ${P} .cs-overview{columns:2;column-gap:36px;column-rule:1px solid var(--line);}
+  ${P} .cs-overview > :not(.sec), ${P} .cs-overview > .sec:has(.trg, .goal-foot){column-span:all;}
+  ${P} .cs-overview > .sec:has(.trg, .goal-foot){margin-bottom:16px;}
+  ${P} .cs-overview > .sec{break-inside:avoid;}
+  ${P} .cs-overview > .sec:first-of-type, ${P} .cs-overview > .tiles + .sec{margin-top:20px;}
+
+  /* Setup: two columns of sections. */
+  ${P} .cs-settings{columns:2;column-gap:36px;column-rule:1px solid var(--line);}
+  ${P} .cs-settings .settings-sec{break-inside:avoid;margin:0 0 20px;}
+
+  /* A project: the meter, money without the clock and objectives on the
+     left; its tasks, ledger and settings on the right. */
+  ${P} .cs-project{columns:2;column-gap:36px;column-rule:1px solid var(--line);}
+  ${P} .cs-project > *{break-inside:avoid;}
+  ${P} .cs-project > .sec:has(> .sortbar){break-before:column;margin-top:0;}
+
+  /* Pay: upcoming payments on the left, to answer; the history on the right.
+     With nothing coming, one column. */
   ${P} .cs-payments .pay-tab:has(> .print-hide:not(:empty)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
     gap:0 36px;align-items:start;}
   ${P} .cs-payments .pay-tab:has(> .print-hide:not(:empty)) > .sec{margin-top:0;padding-left:36px;
