@@ -42,9 +42,40 @@ describe("settling a batch of tasks", () => {
   const stored = (dom) => JSON.parse(dom.window.localStorage.getItem("meter:v1"));
   const taskRows = (d) => [...d.querySelectorAll(".trow")];
 
-  it("says a task has not been claimed, which is not the same as worth nothing", async () => {
+  it("says a finished task has not been claimed, which is not the same as worth nothing", async () => {
+    // Open, nothing is owed for them yet, and the hours are theirs to earn.
     const { d } = await open();
-    expect(taskRows(d).every((r) => /not claimed/.test(r.textContent))).toBe(true);
+    expect(taskRows(d).some((r) => /not claimed/.test(r.textContent))).toBe(false);
+    // Paid per item only (no hourly rate), handed in, and no line written for
+    // them: done, and nothing credited. That is what "not claimed" is for.
+    const done = (t) => ({ ...t, state: "accepted", stateAt: now - HOUR, submittedAt: now - HOUR });
+    const dom = await boot({
+      ...seed,
+      projects: [{ ...seed.projects[0], currentRate: 0, tasks: seed.projects[0].tasks.map(done) }],
+      sessions: seed.sessions.map((x) => ({ ...x, rate: 0 })),
+    });
+    await settle();
+    const d2 = dom.window.document;
+    await toProjects(d2, "Work");
+    d2.querySelector(".card").click();
+    await settle();
+    expect(taskRows(d2).filter((r) => /not claimed/.test(r.textContent))).toHaveLength(2);
+  }, 30_000);
+
+  it("does not call a finished task unclaimed when its own hours are its pay", async () => {
+    // Hourly, paid once accepted: the accepted hours ARE the task's money.
+    const accepted = (t) => ({ ...t, state: "accepted", stateAt: now - HOUR, submittedAt: now - HOUR });
+    const dom = await boot({
+      ...seed,
+      projects: [{ ...seed.projects[0], perTask: undefined, paysOnAcceptance: true, tasks: seed.projects[0].tasks.map(accepted) }],
+    });
+    await settle();
+    const d = dom.window.document;
+    await toProjects(d, "Work");
+    d.querySelector(".card").click();
+    await settle();
+    expect(taskRows(d).length).toBeGreaterThan(0);
+    expect(taskRows(d).some((r) => /not claimed/.test(r.textContent))).toBe(false);
   }, 30_000);
 
   it("submits every selected task at its own price, pending", async () => {

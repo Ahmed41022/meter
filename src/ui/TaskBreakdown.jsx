@@ -4,23 +4,25 @@ import { taskPay } from "../domain/earnings.js";
 import { UNASSIGNED } from "../domain/tasks.js";
 import { TASK } from "../domain/taskState.js";
 import { useMoney } from "./useMoney.js";
-import { STAGE, STAGE_WORD } from "../domain/taskStage.js";
+import { STAGE, STAGE_WORD, isDone } from "../domain/taskStage.js";
 
 /**
  * What one task is owed, in the words that matter once there are forty of them.
  *
- * "Not claimed" is the load-bearing one. On work paid on acceptance the
- * absence of a line is not a zero — it is a task that is done and not yet
- * credited, and it looks exactly like a task worth nothing unless something
- * says otherwise.
+ * "Not claimed" is the load-bearing one. On work paid per task the absence of
+ * a line is not a zero — it is a task that is done and not yet credited, and
+ * it looks exactly like a task worth nothing unless something says otherwise.
+ * So it is said of a FINISHED task with no money at all: not of one still
+ * open (nothing is owed for it yet), and not of one whose own hours are its
+ * pay (an hourly project paying once accepted), which is credited already.
  *
  * A shared reward is named, never divided. Fifty tasks covered by one payment
  * are each paid for; none of them is worth a fiftieth of it.
  */
-function PayLine({ pay, currency }) {
+function PayLine({ pay, currency, finished, hourly }) {
   const fx = useMoney();
   if (!pay.claimed && !pay.cancelled) {
-    return <div className="trow-sub unclaimed">not claimed</div>;
+    return finished && !hourly ? <div className="trow-sub unclaimed">not claimed</div> : null;
   }
   const parts = [];
   if (pay.settled) parts.push(`${fx.fmt(pay.settled, currency)} paid`);
@@ -136,7 +138,8 @@ export default function TaskBreakdown({
               </div>
             )}
             {earnings && r.taskId && (
-              <PayLine pay={taskPay(earnings, r.taskId)} currency={currency} />
+              <PayLine pay={taskPay(earnings, r.taskId)} currency={currency} hourly={r.billedCents > 0}
+                       finished={stageOf ? isDone(stageOf(r)) : Boolean(r.state && r.state !== TASK.CANCELLED)} />
             )}
             {r.idleMs > 0 && (
               <div className="trow-sub idle">
