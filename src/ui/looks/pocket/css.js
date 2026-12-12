@@ -162,6 +162,25 @@ ${P} .pk-work .stack > *, ${P} .pk-life .stack > *{margin:0;}
   ${P} .pk-today > .sec:nth-child(-n+2){grid-column:auto;}
 }
 
+/* A window between a phone and a desk (a laptop at 150%, a half-screen window):
+   the side bar keeps only its icons, so the screen gets the room, and the
+   names show on hover. */
+@media (min-width: 641px) and (max-width: 1080px) {
+  ${P} .pk{grid-template-columns:84px minmax(0,1fr);}
+  ${P} .pk-side{padding-left:calc(12px + env(safe-area-inset-left));padding-right:12px;align-items:center;}
+  ${P} .pk-logo{font-size:0;gap:0;margin:0 0 22px;}
+  ${P} .pk-nav{align-items:center;}
+  ${P} .pk-navbtn{font-size:0;gap:0;width:52px;height:48px;padding:0;justify-content:center;}
+  ${P} .pk-main{padding-left:10px;}
+}
+/* Narrower still: the big cards and the to-do list and goals one under the
+   other, rather than each squeezed to a column too thin for its figures. */
+@media (min-width: 641px) and (max-width: 880px) {
+  ${P} .pk-now-top{grid-template-columns:1fr;}
+  ${P} .pk-today{grid-template-columns:1fr;}
+  ${P} .pk-today > .sec:nth-child(-n+2){grid-column:1/-1;}
+}
+
 @media (max-width: 640px) {
   ${P} .pk{grid-template-columns:1fr;}
   ${P} .pk-side{display:none;}

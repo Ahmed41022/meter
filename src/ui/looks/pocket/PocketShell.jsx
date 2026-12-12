@@ -143,7 +143,7 @@ export default function PocketShell({ ui }) {
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}
-                      className={"pk-navbtn" + (tab === key ? " on" : "")} onClick={() => go(key)}>
+                      className={"pk-navbtn" + (tab === key ? " on" : "")} title={label} onClick={() => go(key)}>
                 <Icon k={key} />{label}
               </button>
             ))}
