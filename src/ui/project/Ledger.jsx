@@ -5,7 +5,7 @@ import { PAY, earnedFrom, isCancelled, isPending, priceFor } from "../../domain/
 import {
   isIdle, overLimitMs, wasCorrected, wasManual,
 } from "../../domain/sessions.js";
-import { TASK, taskState } from "../../domain/taskState.js";
+import { TASK, isUnpaidSession, isUnpaidTask, taskState } from "../../domain/taskState.js";
 import { UNASSIGNED, findTask, rateFor, taskLabel } from "../../domain/tasks.js";
 import TaskPrompt from "../TaskPrompt.jsx";
 import SessionEditor from "../SessionEditor.jsx";
@@ -56,7 +56,7 @@ export default function Ledger({
   piece, settles, stopped, w, earnings, findOverlaps, focusSession, focusRow, ledgerOpen,
   setLedgerOpen, filterTask, setFilterTask, selected, setSelected, setEditingTask, setSettling,
   onSetPayStateMany, onAssign, onCorrect, onRevertCorrection, onDeleteSession, onAddManual,
-  defaultSort = "newest",
+  onSetSessionsUnpaid, defaultSort = "newest",
 }) {
   const [addingTime, setAddingTime] = useState(false);
   const shownTotal = useDisplay(totalFigures, currenciesByValue);
@@ -232,6 +232,16 @@ export default function Ledger({
                   batches, which is how it actually gets approved. */}
               <button className="btn ghost" onClick={() => mark(PAY.PAID)}>Mark paid</button>
               <button className="btn ghost" onClick={() => mark(PAY.PENDING)}>Mark pending</button>
+              {/* Time worked for nothing: it counts as work, and earns none. */}
+              {!offClock && onSetSessionsUnpaid && (() => {
+                const allUnpaid = selected.every((id) => isUnpaidSession(ordered.find((x) => x.id === id)));
+                return (
+                  <button className="btn ghost"
+                          onClick={() => { onSetSessionsUnpaid(selected, !allUnpaid); setSelected([]); }}>
+                    {allUnpaid ? "Paid time" : "Unpaid time"}
+                  </button>
+                );
+              })()}
               <button className="btn ghost" onClick={() => setSelected([])}>Clear</button>
             </>
           )}
@@ -306,6 +316,8 @@ export default function Ledger({
                 {isPending(s) && <span className="tag">Pending</span>}
                 {isCancelled(s) && <span className="tag">Cancelled</span>}
                 {isIdle(s) && <span className="tag">Idle</span>}
+                {!offClock && (isUnpaidSession(s) || isUnpaidTask(findTask(project, s.taskId)))
+                  && <span className="tag">Unpaid</span>}
                 {wasCorrected(s) && <span className="edited">Edited</span>}
                 {wasManual(s) && <span className="edited">Added</span>}
                 {!isOpen(s) && (
@@ -338,6 +350,8 @@ export default function Ledger({
                       ? `${formatMoney(Math.round(priceFor(project, findTask(project, s.taskId)) * 100), currency)} per item`
                       : "no price set"}
                   </>
+                ) : isUnpaidSession(s) || isUnpaidTask(findTask(project, s.taskId)) ? (
+                  " · unpaid"
                 ) : (
                   <>
                     {" at "}

@@ -1,5 +1,5 @@
-import { TASK, isAccepted, isRejected, setAnsweredAt, setSubmittedAt } from "../../domain/taskState.js";
-import { addAcceptanceBonus, answerTasks, reopenTasks, submitTasks } from "../../domain/settle.js";
+import { TASK, isAccepted, isRejected, isUnpaidTask, setAnsweredAt, setSubmittedAt } from "../../domain/taskState.js";
+import { addAcceptanceBonus, answerTasks, reopenTasks, setTaskUnpaid, submitTasks } from "../../domain/settle.js";
 import { formatMoney } from "../../domain/money.js";
 import { payDay } from "../PaymentAnswer.jsx";
 import { isOpen } from "../../domain/time.js";
@@ -19,8 +19,8 @@ import { uid } from "./shared.js";
  */
 export function taskActions({ commit, flash, stateRef, project }) {
   return {
-    onSaveTask: (taskId, { label, rate, price, note, submittedAt, answeredAt }) =>
-      commit((s) => setAnsweredAt(
+    onSaveTask: (taskId, { label, rate, price, note, submittedAt, answeredAt, unpaid }) =>
+      commit((s) => setTaskUnpaid(setAnsweredAt(
         setSubmittedAt(
           setTaskNote(
             setTaskPrice(
@@ -29,7 +29,7 @@ export function taskActions({ commit, flash, stateRef, project }) {
               project.id, taskId, price),
             project.id, taskId, note),
           project.id, taskId, submittedAt),
-        project.id, taskId, answeredAt)),
+        project.id, taskId, answeredAt), project, taskId, Boolean(unpaid), Date.now(), uid)),
     onDeleteTask: (taskId) => {
       const snapshot = stateRef.current;
       // Objectives pointing at the task are unfiled with it, so the
@@ -64,9 +64,11 @@ export function taskActions({ commit, flash, stateRef, project }) {
       // What submitting did depends on how the project pays, and the
       // two outcomes are not close enough to share a sentence. Neither
       // calls the hours settled: a rejection can still take them back.
+      const unpaid = taskIds.every((id) => isUnpaidTask(findTask(project, id)));
       flash(`${taskIds.length} task${one ? "" : "s"} submitted. `
             + (stopped ? `The meter on ${one ? "it" : "them"} is stopped. ` : "")
-            + (paysOnAcceptance(project)
+            + (unpaid ? `${one ? "It is" : "They are"} unpaid, so nothing is earned and nothing waits on a review.`
+              : paysOnAcceptance(project)
               ? `The clock is closed; nothing is earned until ${one ? "it is" : "they are"} accepted.`
               : "The clock is closed and the hours count as earned, unless "
                 + `${one ? "it is" : "they are"} rejected.`),

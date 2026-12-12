@@ -51,7 +51,7 @@ import {
   BONUS_ON, bonusCents, bonusName, bonusesAt, bonusesOf, completionPrice, runsOn,
 } from "./bonuses.js";
 import {
-  TASK, isAccepted, isOpenTask, isRejected, setTaskStateMany, taskState,
+  TASK, isAccepted, isOpenTask, isRejected, isUnpaidSession, isUnpaidTask, setTaskStateMany, taskState,
 } from "./taskState.js";
 import {
   EARNING, PAY, REWARD, acceptanceCents, addEarning, bonusPerHour, earningsForTask,
@@ -75,12 +75,22 @@ const sessionsUnder = (state, projectId, taskId) =>
 const liveProject = (state, project) =>
   (state.projects ?? []).find((p) => p.id === project?.id) ?? project;
 
-/** Billed time recorded under a task. Idle is left out: idle minutes are not
- *  minutes anybody tops up, and they have never reached an earnings figure. */
+/** The sessions under a task whose hours are paid: unpaid ones are left out of
+ *  everything a task's hours price, an hourly reward, a campaign by the hour
+ *  and the time over a limit alike. */
+const paidUnder = (state, projectId, taskId) =>
+  sessionsUnder(state, projectId, taskId).filter((s) => !isUnpaidSession(s));
+
+/** Paid billed time recorded under a task. Idle is left out: idle minutes are
+ *  not minutes anybody tops up, and they have never reached an earnings
+ *  figure. Unpaid time is left out for the same reason. */
 export const billedMsForTask = (state, projectId, taskId, now) =>
-  sessionsUnder(state, projectId, taskId)
+  paidUnder(state, projectId, taskId)
     .filter(isBilled)
     .reduce((total, s) => total + elapsedMs(s, now), 0);
+
+/** Whether a task of `owner` is unpaid work, which nothing here pays. */
+const unpaidHere = (owner, taskId) => isUnpaidTask(findTask(owner, taskId));
 
 /**
  * Reward lines that belong to exactly ONE task.
@@ -113,7 +123,7 @@ const priceLines = (earnings, taskId) =>
  *  limit's share. */
 const paidMsOf = (state, owner, taskId, now) => {
   const billedMs = billedMsForTask(state, owner.id, taskId, now);
-  const over = overLimitFor(owner, sessionsUnder(state, owner.id, taskId), now);
+  const over = overLimitFor(owner, paidUnder(state, owner.id, taskId), now);
   return over ? billedMs - over.ms + over.ms * over.factor : billedMs;
 };
 
@@ -136,6 +146,7 @@ const campaignLine = (owner, taskId, bonus, cents) => ({
  * for each campaign running at `at` that it has none from.
  */
 const completeTask = (state, owner, taskId, at, now, nextId, rule) => {
+  if (unpaidHere(owner, taskId)) return state;
   let next = state;
   const price = completionPrice(owner);
   const [keep, ...extra] = priceLines(next.earnings, taskId);
@@ -194,6 +205,7 @@ const completeTask = (state, owner, taskId, at, now, nextId, rule) => {
  * was put back by the answer itself, so a task is paid each campaign once.
  */
 const rewardAcceptance = (state, owner, taskId, at, now, nextId, rule) => {
+  if (unpaidHere(owner, taskId)) return state;
   let next = state;
   const had = new Set(soleRewardsFor(next.earnings, taskId).map((e) => e.bonusId).filter(Boolean));
   const running = bonusesAt(owner, rule, BONUS_ON.ACCEPTANCE, at).filter((b) => !had.has(b.id));
@@ -330,13 +342,15 @@ export const submitTasks = (state, project, taskIds, now, nextId, at = now) => {
       if (isOpen(s)) next = stopSession(next, s.id, now);
     }
     const billedMs = billedMsForTask(next, owner.id, taskId, now);
-    const over = overLimitFor(owner, sessionsUnder(next, owner.id, taskId), now);
+    const over = overLimitFor(owner, paidUnder(next, owner.id, taskId), now);
     // Every session under the task, whatever state it is in. The task's state
     // decides what its money is worth, so moving them all leaves no row behind
     // disagreeing with the rest of the batch.
     for (const s of sessionsUnder(next, owner.id, taskId)) settling.push(s.id);
     // What it earns for being handed in, whatever the answer turns out to be.
     if (nextId) next = completeTask(next, owner, taskId, at, now, nextId, payPeriodFor(next, owner));
+    // Unpaid work is handed in like any other, and earns nothing for it.
+    if (unpaidHere(owner, taskId)) continue;
 
     const own = soleRewardsFor(next.earnings, taskId).filter(isReward);
     if (own.length > 0) {
@@ -419,7 +433,7 @@ export const addAcceptanceBonus = (state, project, taskIds, { cents, payday = nu
   const owner = liveProject(state, project);
   let next = state;
   for (const taskId of taskIds ?? []) {
-    if (!isAccepted(findTask(owner, taskId))) continue;
+    if (!isAccepted(findTask(owner, taskId)) || unpaidHere(owner, taskId)) continue;
     next = addEarning(next, owner, {
       cents, kind: EARNING.BONUS, taskIds: [taskId], status: PAY.PAID, payday, onAcceptance: true,
       note: note.trim() || `Acceptance bonus · ${taskLabel(owner, taskId)}`,
@@ -486,9 +500,9 @@ export const repriceRewards = (state, projectId, now, nextId) => {
   if (!project) return state;
   let next = state;
   for (const task of project.tasks ?? []) {
-    if (isOpenTask(task)) continue;
+    if (isOpenTask(task) || isUnpaidTask(task)) continue;
     const billedMs = billedMsForTask(next, projectId, task.id, now);
-    const over = overLimitFor(project, sessionsUnder(next, projectId, task.id), now);
+    const over = overLimitFor(project, paidUnder(next, projectId, task.id), now);
     const own = soleRewardsFor(next.earnings, task.id).filter(isReward);
     if (own.length > 0) {
       const keep = own.find(writtenHere);
@@ -518,12 +532,12 @@ export const repriceHourlyRewards = (state, projectId, now) => {
   if (!project || rewardModel(project) !== REWARD.PER_HOUR) return state;
   let next = state;
   for (const task of project.tasks ?? []) {
-    if (isOpenTask(task)) continue;
+    if (isOpenTask(task) || isUnpaidTask(task)) continue;
     const own = soleRewardsFor(next.earnings, task.id).filter(isReward);
     const keep = own.find(writtenHere);
     if (!keep) continue;
     const billedMs = billedMsForTask(next, projectId, task.id, now);
-    const over = overLimitFor(project, sessionsUnder(next, projectId, task.id), now);
+    const over = overLimitFor(project, paidUnder(next, projectId, task.id), now);
     next = repriceReward(next, project, task.id, billedMs, own, now, keep.at, over);
   }
   return next;
@@ -542,7 +556,7 @@ export const applyCompletionToPast = (state, projectId, now, nextId) => {
   const price = completionPrice(project);
   let next = state;
   for (const task of project.tasks ?? []) {
-    if (isOpenTask(task)) continue;
+    if (isOpenTask(task) || isUnpaidTask(task)) continue;
     const [keep, ...extra] = priceLines(next.earnings, task.id);
     const gone = new Set(extra.map((e) => e.id));
     const ours = keep && String(keep.note ?? "").startsWith(COMPLETED);
@@ -578,7 +592,7 @@ export const bonusMissedBy = (state, project, bonusId) => {
   if (!bonus) return [];
   const rule = payPeriodFor(state, owner);
   return (owner.tasks ?? []).filter((task) => {
-    if (task.deletedAt) return false;
+    if (task.deletedAt || isUnpaidTask(task)) return false;
     const when = bonus.on === BONUS_ON.COMPLETION
       ? (isOpenTask(task) ? null : task.submittedAt ?? task.stateAt)
       : (isAccepted(task) ? task.stateAt : null);
@@ -599,6 +613,110 @@ export const applyBonusToPast = (state, project, bonusId, now, nextId) => {
     const when = bonus.on === BONUS_ON.COMPLETION ? task.submittedAt ?? task.stateAt : task.stateAt;
     const cents = bonusCents(bonus, paidMsOf(next, owner, taskId, now));
     if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), when, nextId());
+  }
+  return next;
+};
+
+/* ── unpaid work ──────────────────────────────────────────────────────────── */
+
+/** A line this file wrote for a task: its completion price, a campaign's
+ *  money, or its acceptance reward. Those are arithmetic, and unpaid work has
+ *  none; a line somebody typed is a fact they were told, and stays. */
+const writtenForTask = (earning) => writtenHere(earning) || Boolean(earning.bonusId)
+  || (isCompletion(earning) && String(earning.note ?? "").startsWith(COMPLETED));
+
+/** A task or session with the flag set, or without it at all: paid is the
+ *  default, so it is never stored as `unpaid: false`. */
+const markedUnpaid = (record, unpaid) => {
+  const copy = { ...record };
+  if (unpaid) copy.unpaid = true;
+  else delete copy.unpaid;
+  return copy;
+};
+
+/**
+ * Marks a task unpaid, or paid again.
+ *
+ * Unpaid, it earns nothing: the lines this app wrote for it go (a line typed
+ * by hand stays), its hours price at nothing, and handing it in writes none.
+ * Paid again after it was handed in, it is paid what handing it in and its
+ * answer would have paid, dated when they happened, as if it had never been
+ * marked.
+ */
+export const setTaskUnpaid = (state, project, taskId, unpaid, now, nextId) => {
+  const owner = liveProject(state, project);
+  const task = findTask(owner, taskId);
+  if (!task || isUnpaidTask(task) === Boolean(unpaid)) return state;
+  let next = {
+    ...state,
+    projects: state.projects.map((p) => (p.id !== owner.id ? p : {
+      ...p,
+      tasks: (p.tasks ?? []).map((t) => {
+        return t.id === taskId ? markedUnpaid(t, unpaid) : t;
+      }),
+    })),
+  };
+  if (unpaid) {
+    const gone = new Set(soleRewardsFor(next.earnings ?? [], taskId).filter(writtenForTask).map((e) => e.id));
+    if (gone.size === 0) return next;
+    return { ...next, earnings: next.earnings.map((e) => (gone.has(e.id) ? { ...e, deletedAt: now } : e)) };
+  }
+  if (isOpenTask(task) || !nextId) return next;
+  const live = liveProject(next, owner);
+  const rule = payPeriodFor(next, live);
+  const handed = task.submittedAt ?? task.stateAt ?? now;
+  next = completeTask(next, live, taskId, handed, now, nextId, rule);
+  if (soleRewardsFor(next.earnings ?? [], taskId).filter(isReward).length === 0) {
+    const over = overLimitFor(live, paidUnder(next, live.id, taskId), now);
+    const line = rewardLine(live, taskId, billedMsForTask(next, live.id, taskId, now), over);
+    if (line) {
+      next = addEarning(next, live, { ...line, taskIds: [taskId], status: STANDS[taskState(task)] }, handed, nextId());
+    }
+  }
+  if (isAccepted(task)) next = rewardAcceptance(next, live, taskId, task.stateAt ?? now, now, nextId, rule);
+  return next;
+};
+
+/**
+ * Marks sessions unpaid, or paid again.
+ *
+ * Their hours earn nothing, and a task already handed in has what its hours
+ * price brought up to date: its hourly reward and its campaigns by the hour,
+ * each keeping its date. A campaign line that comes to nothing goes.
+ */
+export const setSessionsUnpaid = (state, sessionIds, unpaid, now) => {
+  const ids = new Set(sessionIds ?? []);
+  const touched = new Map();
+  let next = {
+    ...state,
+    sessions: (state.sessions ?? []).map((s) => {
+      if (!ids.has(s.id) || isUnpaidSession(s) === Boolean(unpaid)) return s;
+      if (s.taskId) touched.set(`${s.projectId}|${s.taskId}`, [s.projectId, s.taskId]);
+      return markedUnpaid(s, unpaid);
+    }),
+  };
+  for (const [projectId, taskId] of touched.values()) {
+    const owner = (next.projects ?? []).find((p) => p.id === projectId);
+    const task = findTask(owner, taskId);
+    if (!owner || !task || isOpenTask(task) || isUnpaidTask(task)) continue;
+    const own = soleRewardsFor(next.earnings ?? [], taskId).filter(isReward);
+    const keep = own.find(writtenHere);
+    if (keep && rewardModel(owner) === REWARD.PER_HOUR) {
+      const over = overLimitFor(owner, paidUnder(next, projectId, taskId), now);
+      next = repriceReward(next, owner, taskId, billedMsForTask(next, projectId, taskId, now), own, now, keep.at, over);
+    }
+    const paidMs = paidMsOf(next, owner, taskId, now);
+    const campaigns = new Map(bonusesOf(owner).map((b) => [b.id, b]));
+    const mine = new Set(soleRewardsFor(next.earnings ?? [], taskId).map((e) => e.id));
+    next = {
+      ...next,
+      earnings: next.earnings.map((e) => {
+        const bonus = mine.has(e.id) && e.bonusId ? campaigns.get(e.bonusId) : null;
+        if (!bonus || bonus.per !== "hour") return e;
+        const cents = bonusCents(bonus, paidMs);
+        return cents > 0 ? { ...e, cents } : { ...e, deletedAt: now };
+      }),
+    };
   }
   return next;
 };

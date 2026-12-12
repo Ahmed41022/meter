@@ -625,6 +625,12 @@ export const CSS = `
 .tag.state-cancelled{background:var(--flag-soft);color:var(--flag);}
 /* Paid in full: the accepted colour, drawn as an outline so it reads as a second fact beside the state. */
 .tag.state-paid{background:none;color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade);margin-left:4px;}
+/* Unpaid work: muted and outlined, a fact about the money rather than a stage. */
+.tag.state-unpaid{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);margin-left:4px;}
+/* The task editor's unpaid switch: a box and its reason, top-aligned. */
+.unpaid-check{display:flex;align-items:flex-start;gap:9px;margin-bottom:14px;font-size:13px;cursor:pointer;}
+.unpaid-check input{width:16px;height:16px;margin-top:2px;flex:none;accent-color:var(--jade);cursor:pointer;}
+.unpaid-check .hint{display:inline;margin:0;}
 
 .money{display:flex;align-items:baseline;gap:2px;color:var(--ink);line-height:.92;}
 .money-head{font-family:var(--mono);font-weight:500;font-size:clamp(38px,11vw,62px);

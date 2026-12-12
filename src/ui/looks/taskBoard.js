@@ -4,6 +4,7 @@ import { formatShortDuration } from "../../domain/money.js";
 import { liveSessions } from "../../domain/sessions.js";
 import { isOffClock } from "../../domain/projects.js";
 import { liveEarnings } from "../../domain/earnings.js";
+import { isUnpaidTask } from "../../domain/taskState.js";
 import { STAGE, isDone, taskKeyOf, taskStage } from "../../domain/taskStage.js";
 
 /**
@@ -26,13 +27,15 @@ export const NO_TASKS = "No tasks yet. Tasks are added on a project, when you st
 const dayShort = (t) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 /** "running", or the day it last changed state; on a finished task, how it
- *  finished ("Handed in 4 Dec", "Accepted 6 Dec") and "paid" once it was. */
+ *  finished ("Handed in 4 Dec", "Accepted 6 Dec") and "paid" once it was.
+ *  Unpaid work says so instead, wherever it stands. */
 export const taskWhen = (r) => {
-  if (r.running) return "running";
+  if (r.running) return isUnpaidTask(r.task) ? "running · unpaid" : "running";
   const day = r.task.stateAt ? dayShort(r.task.stateAt) : "";
-  if (!isDone(r.stage)) return day;
+  const unpaid = isUnpaidTask(r.task) ? "unpaid" : null;
+  if (!isDone(r.stage)) return [day, unpaid].filter(Boolean).join(" · ");
   const how = r.stage === STAGE.HANDED ? "Handed in" : "Accepted";
-  return [day ? `${how} ${day}` : how, r.paid ? "paid" : null].filter(Boolean).join(" · ");
+  return [day ? `${how} ${day}` : how, unpaid ?? (r.paid ? "paid" : null)].filter(Boolean).join(" · ");
 };
 export const taskHours = (r) => (r.ms ? formatShortDuration(r.ms) : "—");
 export const taskKey = (r) => `${r.project.id}:${r.task.id}`;

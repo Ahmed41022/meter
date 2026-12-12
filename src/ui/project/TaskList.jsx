@@ -28,7 +28,7 @@ export default function TaskList({
 }) {
   /** Where each task stands as read (domain/taskStage.js): in review only while
    *  some of its money waits on a decision, handed in where none does. */
-  const stageOf = (r) => taskStage(project, { id: r.taskId, state: r.state }, earnings);
+  const stageOf = (r) => taskStage(project, { id: r.taskId, state: r.state, unpaid: r.unpaid }, earnings);
   // Only a finished task is said to be paid: an open one paid as it goes is
   // still being worked, and "paid" beside it would read as settled.
   const paidOf = (r) => Boolean(r.taskId && isDone(stageOf(r)) && paidTasks?.has(taskKeyOf(project.id, r.taskId)));

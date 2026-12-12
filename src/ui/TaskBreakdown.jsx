@@ -93,7 +93,8 @@ export default function TaskBreakdown({
               ) : (
                 <span className={"tag state-" + r.state}>{STATE_WORD[r.state]}</span>
               ))}
-              {paidOf?.(r) && <span className="tag state-paid">paid</span>}
+              {r.unpaid && !offClock && <span className="tag state-unpaid">unpaid</span>}
+              {!r.unpaid && paidOf?.(r) && <span className="tag state-paid">paid</span>}
               {/* The date that goes with the tag beside it: when the answer
                   came back, or when the work went in while there is no answer
                   yet. Printing the handed-in date next to "accepted" read as
@@ -109,7 +110,7 @@ export default function TaskBreakdown({
               {offClock
                 ? `${r.sessions} entr${r.sessions === 1 ? "y" : "ies"}`
                 : `${r.sessions} session${r.sessions === 1 ? "" : "s"}`}
-              {!offClock && r.rate != null
+              {!offClock && !r.unpaid && r.rate != null
               && ` · priced at ${formatMoney(Math.round(r.rate * 100), currency)}/hr`}
               {onEdit && r.taskId && (
                 <>
@@ -137,14 +138,14 @@ export default function TaskBreakdown({
                 {" + "}{formatShortDuration(r.overMs)} over the limit at {Math.round(r.overFactor * 100)}%
               </div>
             )}
-            {earnings && r.taskId && (
+            {earnings && r.taskId && !r.unpaid && (
               <PayLine pay={taskPay(earnings, r.taskId)} currency={currency} hourly={r.billedCents > 0}
                        finished={stageOf ? isDone(stageOf(r)) : Boolean(r.state && r.state !== TASK.CANCELLED)} />
             )}
             {r.idleMs > 0 && (
               <div className="trow-sub idle">
                 {formatShortDuration(r.idleMs)} idle
-                {!offClock && ` · ${fx.fmt(r.idleCents, currency)} unearned`}
+                {!offClock && !r.unpaid && ` · ${fx.fmt(r.idleCents, currency)} unearned`}
               </div>
             )}
           </div>

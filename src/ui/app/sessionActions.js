@@ -3,6 +3,7 @@ import {
   pauseSession, restoreSession, resumeSession, revertCorrection, startSession, stopSession,
 } from "../../domain/sessions.js";
 import { acceptsTime, isDone } from "../../domain/projects.js";
+import { setSessionsUnpaid } from "../../domain/settle.js";
 import { addTask, taskLabel } from "../../domain/tasks.js";
 import { closedTaskNote } from "../TaskPrompt.jsx";
 import { payFields, resolveTaskPick, uid } from "./shared.js";
@@ -42,6 +43,15 @@ export function sessionActions({ commit, flash, stateRef, device, project, curre
       const snapshot = stateRef.current;
       commit((s) => correctSession(s, sessionId, window_, Date.now()));
       flash("Session corrected.", "Undo", () => commit(() => snapshot));
+    },
+    /* Time worked for nothing, on a task that is otherwise paid. Undoable,
+       since it can reprice a handed-in task's hourly reward. */
+    onSetSessionsUnpaid: (sessionIds, unpaid) => {
+      const snapshot = stateRef.current;
+      commit((s) => setSessionsUnpaid(s, sessionIds, unpaid, Date.now()));
+      const n = sessionIds.length;
+      flash(`${n} session${n === 1 ? "" : "s"} ${unpaid ? "marked unpaid: the time counts, the money does not" : "paid again"}.`,
+            "Undo", () => commit(() => snapshot));
     },
     onRevertCorrection: (sessionId) =>
       commit((s) => revertCorrection(s, sessionId)),

@@ -1,6 +1,6 @@
 import { isBilled, isIdle, overLimitMs, sessionCents } from "./sessions.js";
 import { findTask, rateFor } from "./tasks.js";
-import { taskState } from "./taskState.js";
+import { isUnpaidSession, taskState } from "./taskState.js";
 
 /**
  * A project's terms: its rate, and how long a task may take before the time
@@ -113,7 +113,8 @@ export const pricer = (projects, sessions) => {
       lines.set(key, limit && {
         ...limit,
         at: crossingAt(
-          (sessions ?? []).filter((x) => x.projectId === s.projectId && x.taskId === s.taskId),
+          // Unpaid time is not what a limit on paid time runs out on.
+          (sessions ?? []).filter((x) => x.projectId === s.projectId && x.taskId === s.taskId && !isUnpaidSession(x)),
           limit.ms),
       });
     }

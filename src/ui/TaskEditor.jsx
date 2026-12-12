@@ -3,7 +3,7 @@ import { useState } from "react";
 import { hoursText, readHours } from "../domain/minimum.js";
 import { formatMoney } from "../domain/money.js";
 import { RATE_PROBLEM, taskPriceProblem, taskRateInput, taskRateProblem } from "../domain/tasks.js";
-import { TASK, taskState } from "../domain/taskState.js";
+import { TASK, isUnpaidTask, taskState } from "../domain/taskState.js";
 
 /** What the second date is called, which is what actually happened to the
  *  work. "Cancelled" is how the money is stored; the task was rejected. */
@@ -68,6 +68,7 @@ export default function TaskEditor({
   const [rate, setRate] = useState(taskRateInput(task));
   const [price, setPrice] = useState(task.price == null ? "" : String(task.price));
   const [note, setNote] = useState(task.note ?? "");
+  const [unpaid, setUnpaid] = useState(isUnpaidTask(task));
   // A limit of the task's own, in hours, where the project has one to replace.
   const [ownLimit, setOwnLimit] = useState(task.limitMs > 0 ? String(+(task.limitMs / 3_600_000).toFixed(4)) : "");
   // Its own minimum, in hours: empty follows the project's, 0 is none at all.
@@ -112,6 +113,7 @@ export default function TaskEditor({
     rate: rate.trim() === "" ? null : rate,
     price: price.trim() === "" ? null : price,
     note,
+    unpaid,
     submittedAt: went ? fromInput(went) : null,
     answeredAt: back ? fromInput(back) : null,
     ...(minimum !== null ? { minMs } : {}),
@@ -153,7 +155,7 @@ export default function TaskEditor({
           </span>
         )}
       </label>
-      {piece && (
+      {piece && !unpaid && (
         <label className="field">
           <span className="eyebrow">Per accepted item ({currency})</span>
           <input className="inp" inputMode="decimal" value={price}
@@ -167,6 +169,7 @@ export default function TaskEditor({
           )}
         </label>
       )}
+      {!unpaid && (
       <label className="field">
         <span className="eyebrow">Rate for this task ({currency})</span>
         <input className="inp" value={rate}
@@ -178,6 +181,22 @@ export default function TaskEditor({
             {payProblemWords(rateIssue, rate)}
           </span>
         )}
+      </label>
+      )}
+      {/* Work done for nothing: onboarding, a trial. Not a zero rate, which
+          would still let a hand-in price, a reward or a campaign pay it. */}
+      <label className="check unpaid-check">
+        <input type="checkbox" checked={unpaid} onChange={(e) => setUnpaid(e.target.checked)} />
+        <span>
+          <strong>Unpaid work</strong>
+          <span className="hint">
+            {" "}Its time counts as work and earns nothing: no hours, no price, no reward or
+            campaign, and handing it in waits on no review.
+            {isUnpaidTask(task) !== unpaid && taskState(task) && (unpaid
+              ? " What the app already wrote for it goes; lines you typed stay."
+              : " It gets what handing it in and its answer pay, dated when they happened.")}
+          </span>
+        </span>
       </label>
       {/* Only where the project has a limit: on its own a task's limit has
           no share of the rate to pay the time over it. */}
@@ -277,6 +296,7 @@ export default function TaskEditor({
           )}
         </div>
       )}
+      {!unpaid && (
       <div className="hint" style={{ marginBottom: 0 }}>
         Setting a rate reprices every session filed under this task, including ones already
         finished. Useful when the rate you&apos;re actually paid is settled after the work.
@@ -285,6 +305,7 @@ export default function TaskEditor({
         Leave a box empty to use the project&apos;s figure; type <strong>0</strong> to say this
         task pays nothing, which is a different answer.
       </div>
+      )}
       <div className="controls">
         <button className="btn primary" disabled={blocked} onClick={save}>Save</button>
         <button className="btn ghost" onClick={onCancel}>Cancel</button>

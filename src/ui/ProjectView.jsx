@@ -23,7 +23,7 @@ export default function ProjectView({
   project, sessions, idleSessions, current, now, endsAt = 0,
   onStart, onPause, onResume, onStop, onSettle, onDeleteSession, onPatch, onDeleteProject,
   onSetTerms, onSetOwnLimit, onSetOwnMinimum,
-  onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection,
+  onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
   projects = [], onSetStatus,
   earnings = [], onAddEarning, onRemoveEarning, onSetPayState, onSetPayStateMany,
   onSetEarningTasks, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
@@ -248,6 +248,7 @@ export default function ProjectView({
         filterTask={filterTask} setFilterTask={setFilterTask} selected={selected}
         setSelected={setSelected} setEditingTask={setEditingTask} setSettling={setSettling}
         onSetPayStateMany={onSetPayStateMany} onAssign={onAssign} onCorrect={onCorrect}
+        onSetSessionsUnpaid={onSetSessionsUnpaid}
         onRevertCorrection={onRevertCorrection} onDeleteSession={onDeleteSession}
         onAddManual={onAddManual}
       />

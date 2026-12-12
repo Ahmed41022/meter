@@ -10,6 +10,7 @@
  *  - where nothing does (the project pays for work as it is handed in), it is
  *    HANDED IN: done, its money earned and on its way to a payday. Calling it
  *    "in review" there made finished, paid work look as if it were waiting.
+ *    Unpaid work (taskState.js) is always handed in: no money waits on it.
  *
  * Accepted and rejected read as they are stored. Handed in and accepted are
  * both DONE, which is how the Tasks tab groups them. A rejection stays possible
@@ -27,7 +28,7 @@ import {
 } from "./earnings.js";
 import { paymentHistory, STATUS } from "./payHistory.js";
 import { upcomingPay } from "./payout.js";
-import { TASK, taskState } from "./taskState.js";
+import { TASK, isUnpaidTask, taskState } from "./taskState.js";
 
 export const STAGE = {
   OPEN: "open", REVIEW: "review", HANDED: "handed", ACCEPTED: "accepted", REJECTED: "rejected",
@@ -45,10 +46,10 @@ export const STAGE_WORD = {
 /** Whether a handed-in task of `project` still waits on a decision for any of
  *  its money. `earnings` are the ledger's live earnings. */
 export const awaitsDecision = (project, task, earnings = []) =>
-  paysOnAcceptance(project)
+  !isUnpaidTask(task) && (paysOnAcceptance(project)
   || rewardModel(project) !== null
   || bonusesOf(project).some((b) => b.on === BONUS_ON.ACCEPTANCE)
-  || earningsForTask(earnings, task?.id).some(isPending);
+  || earningsForTask(earnings, task?.id).some(isPending));
 
 /** The stage of one task of `project`. */
 export const taskStage = (project, task, earnings = []) => {

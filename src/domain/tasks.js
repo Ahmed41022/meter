@@ -1,7 +1,7 @@
 import { elapsedMs } from "./time.js";
 import { isBilled, isIdle, overLimitMs, sessionCents } from "./sessions.js";
 import { isCancelled } from "./earnings.js";
-import { TASK, taskState } from "./taskState.js";
+import { TASK, isUnpaidSession, isUnpaidTask, taskState } from "./taskState.js";
 
 /**
  * A task is a record on the project, referenced by id — not a string stored on
@@ -185,6 +185,8 @@ export const taskRateInput = (task) => {
  */
 export const rateFor = (project, session) => {
   const task = findTask(project, session.taskId);
+  // Unpaid time earns nothing, whatever the task or the snapshot says.
+  if (isUnpaidSession(session) || isUnpaidTask(task)) return 0;
   if (task?.rate != null) return task.rate;
   // A proportion applies to the SNAPSHOT, never to the project's current rate.
   // Anything else would let today's rate change reach back into work already
@@ -335,6 +337,7 @@ export const taskTotals = (project, sessions, now, rateOf = (s) => rateFor(proje
         price: taskId ? findTask(project, taskId)?.price ?? null : null,
         note: taskId ? findTask(project, taskId)?.note ?? null : null,
         state: taskId ? taskState(findTask(project, taskId)) : null,
+        unpaid: taskId ? isUnpaidTask(findTask(project, taskId)) : false,
         submittedAt: taskId ? findTask(project, taskId)?.submittedAt ?? null : null,
         // The day the answer came back, where one has. Null while a task is
         // only submitted: `stateAt` there is the submission over again, and

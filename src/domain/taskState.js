@@ -41,6 +41,17 @@ export const TASK = {
 
 export const taskState = (task) => task?.state ?? null;
 
+/**
+ * Work done for nothing: onboarding, a trial, a fix the platform does not pay
+ * for. A task marked unpaid earns nothing at all, its hours, its hand-in price,
+ * its rewards and any campaign, and handing it in waits on nobody. A single
+ * session can be unpaid on a paid task too: its hours earn nothing, and they
+ * are left out of whatever a task's hours price. The time counts as work
+ * either way; it is only the money that is not there.
+ */
+export const isUnpaidTask = (task) => task?.unpaid === true;
+export const isUnpaidSession = (session) => session?.unpaid === true;
+
 export const isOpenTask = (task) => taskState(task) === null;
 export const isSubmitted = (task) => taskState(task) === TASK.SUBMITTED;
 export const isAccepted = (task) => taskState(task) === TASK.ACCEPTED;
