@@ -7,6 +7,33 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.12.0] — 2026-12-12
+
+Minor rather than major: nothing in the ledger changed. A task's stage is read
+from what is already stored.
+
+### Changed
+
+- A task handed in reads **in review** only while some of its money still waits
+  on a decision (the project pays once accepted, has an acceptance price or
+  campaign, or the task has money pending). On a project that pays for work as
+  it is handed in, it reads **handed in**, and is done.
+- The **Tasks** tab is Open, In review, **Done** (accepted and handed in) and
+  Rejected, in every style. A finished task says how and when it finished.
+
+### Added
+
+- A finished task shows **paid** once none of its money is owed any more: its
+  payday answered paid, or its lines marked paid. On the Tasks tab and on its
+  project.
+
+### Fixed
+
+- **Pocket** between a phone and a full screen (641 to 1080 px, such as a
+  laptop at 150%): the side bar keeps only its icons, and below 880 px the big
+  cards and the to-dos with goals stack instead of squeezing.
+- A test that could fail by chance when a timestamp held the digits it looked for.
+
 ## [1.11.0] — 2026-12-08
 
 Minor rather than major: nothing in the ledger changed. What is new is kept
@@ -1006,7 +1033,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.12.0...HEAD
+[1.12.0]: https://github.com/Ahmed41022/meter/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Ahmed41022/meter/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Ahmed41022/meter/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/Ahmed41022/meter/compare/v1.8.0...v1.9.0

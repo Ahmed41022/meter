@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.12.0",
+    at: "2026-12-12",
+    news: [
+      ["Handed in, or in review", "A task handed in on a project that pays for it then reads Handed in, and is done. In review is only work whose money still waits on somebody's decision."],
+      ["Done, and paid", "The Tasks tab is Open, In review, Done and Rejected. A finished task says when it was handed in or accepted, and Paid once its payday is."],
+      ["Pocket on a smaller window", "Between a phone and a full screen, Pocket's side bar keeps only its icons, and the big cards stack instead of squeezing."],
+    ],
+  },
+  {
     version: "1.11.0",
     at: "2026-12-08",
     news: [
