@@ -7,6 +7,24 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.13.0] — 2026-12-13
+
+### Added
+
+- **Unpaid work.** A task can be marked unpaid in its editor: it earns nothing
+  (hours, hand-in price, acceptance reward, campaigns), and handed in it is
+  done, never in review. Marking a handed-in task takes away the lines the app
+  wrote for it and keeps typed ones; unmarking puts back what its hand-in and
+  answer would have paid.
+- **Unpaid time** on a paid task: selected sessions earn nothing and are left
+  out of an hourly reward, a campaign by the hour and a time limit. The time
+  counts as work everywhere either way.
+
+### Fixed
+
+- "Not claimed" only on a finished task with no money at all: not on an open
+  task, and not where the task's own hours are its pay.
+
 ## [1.12.0] — 2026-12-12
 
 Minor rather than major: nothing in the ledger changed. A task's stage is read
@@ -1033,7 +1051,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/Ahmed41022/meter/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Ahmed41022/meter/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Ahmed41022/meter/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/Ahmed41022/meter/compare/v1.9.0...v1.10.0
