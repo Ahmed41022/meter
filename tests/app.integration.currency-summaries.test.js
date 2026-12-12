@@ -321,9 +321,13 @@ describe("Upcoming payments in the display currency", () => {
     const payouts = stored(dom).payouts;
     expect(payouts).toHaveLength(1);
     expect(payouts[0]).toMatchObject({ outcome: "paid", client: "Northwind", currency: "USD" });
-    const saved = JSON.stringify(payouts[0]);
-    expect(saved).toMatch(/4000/);
-    expect(saved).not.toMatch(/215320|2153/);
+    // The money fields, not the whole record: a timestamp can contain any
+    // run of digits, "2153" included, and made this fail by chance.
+    expect(payouts[0].expectedCents).toBe(4000);
+    expect(payouts[0].receivedCents ?? 4000).toBe(4000);
+    const money = Object.entries(payouts[0]).filter(([k]) => /Cents$/.test(k)).map(([, v]) => v);
+    expect(money).not.toContain(215320);
+    expect(money).not.toContain(2153);
   }, 30_000);
 });
 

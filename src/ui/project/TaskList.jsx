@@ -10,6 +10,7 @@ import {
 import TaskBreakdown from "../TaskBreakdown.jsx";
 import TaskEditor from "../TaskEditor.jsx";
 import TaskSettle from "../TaskSettle.jsx";
+import { isDone, taskKeyOf, taskStage } from "../../domain/taskStage.js";
 
 /**
  * The By task section: the sort controls, picking tasks to settle, the task
@@ -23,8 +24,14 @@ export default function TaskList({
   rawTaskRows, order, setOrder, orderDesc, setOrderDesc, pickedTasks, setPickedTasks,
   editingTask, setEditingTask, filterTask, setFilterTask, setLedgerOpen, setSelected,
   onSaveTask, onDeleteTask, onSetOwnLimit, onSetOwnMinimum, onSubmitTasks, onAnswerTasks, onReopenTasks,
-  onRewardTasks, onSetPayStateMany, payPeriod,
+  onRewardTasks, onSetPayStateMany, payPeriod, paidTasks = null,
 }) {
+  /** Where each task stands as read (domain/taskStage.js): in review only while
+   *  some of its money waits on a decision, handed in where none does. */
+  const stageOf = (r) => taskStage(project, { id: r.taskId, state: r.state }, earnings);
+  // Only a finished task is said to be paid: an open one paid as it goes is
+  // still being worked, and "paid" beside it would read as settled.
+  const paidOf = (r) => Boolean(r.taskId && isDone(stageOf(r)) && paidTasks?.has(taskKeyOf(project.id, r.taskId)));
   /**
    * Whether money here is CLAIMED per task, which decides whether a task with
    * no money against it is owed something or simply worth nothing.
@@ -170,7 +177,7 @@ export default function TaskList({
           />
         </div>
       )}
-      <TaskBreakdown offClock={offClock} piece={piece} rows={taskRows}
+      <TaskBreakdown offClock={offClock} piece={piece} rows={taskRows} stageOf={stageOf} paidOf={paidOf}
                      currency={project.currency} active={filterTask}
                      earnings={accepts ? earnings : null}
                      selected={canSettle ? pickedTasks : null}

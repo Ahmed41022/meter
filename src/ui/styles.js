@@ -623,6 +623,8 @@ export const CSS = `
    and they get the colours the rest of the app already uses for yes and no. */
 .tag.state-accepted{background:var(--jade-soft);color:var(--jade);}
 .tag.state-cancelled{background:var(--flag-soft);color:var(--flag);}
+/* Paid in full: the accepted colour, drawn as an outline so it reads as a second fact beside the state. */
+.tag.state-paid{background:none;color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade);margin-left:4px;}
 
 .money{display:flex;align-items:baseline;gap:2px;color:var(--ink);line-height:.92;}
 .money-head{font-family:var(--mono);font-weight:500;font-size:clamp(38px,11vw,62px);

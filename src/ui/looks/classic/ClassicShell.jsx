@@ -27,7 +27,7 @@ export default function ClassicShell({ ui }) {
           : tab === "overview" ? screen.overview()
           : tab === "payments" ? screen.payments()
           : tab === "settings" ? screen.settings()
-          : tab === "tasks" ? <Tasks projects={ui.projects} sessions={ui.state.sessions} now={ui.now} onOpen={ui.openProject} />
+          : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={ui.now} onOpen={ui.openProject} />
           : screen.projects(tab === "life" ? "life" : "work")}
       </div>
       {ui.foot}

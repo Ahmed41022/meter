@@ -5,9 +5,9 @@ import { NO_TASKS, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoa
  * Pocket's Tasks tab: a row of pills to pick where the tasks stand, each with
  * its count, and the tasks as tiles. A tile opens its project.
  */
-export default function Tasks({ projects, sessions, now, onOpen }) {
+export default function Tasks({ projects, state, paid, sessions, now, onOpen }) {
   const [pick, setPick] = useState("open");
-  const { empty, columns } = useTaskBoard({ projects, sessions, now });
+  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now });
   if (empty) return <div className="panel empty">{NO_TASKS}</div>;
   const col = columns.find((c) => c.key === pick);
 

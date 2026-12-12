@@ -27,7 +27,7 @@ export default function ProjectView({
   projects = [], onSetStatus,
   earnings = [], onAddEarning, onRemoveEarning, onSetPayState, onSetPayStateMany,
   onSetEarningTasks, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
-  payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings, bonusMissed, onGiveBonus,
+  payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings, bonusMissed, onGiveBonus, paidTasks = null,
   defaultEarningsSort = "newest", defaultSessionsSort = "newest",
   objectives = [], today, onAddObjective, onToggleObjective, onFocusObjective,
   onRemoveObjective, onEditObjective,
@@ -229,6 +229,7 @@ export default function ProjectView({
           onSetOwnMinimum={onSetOwnMinimum} onSubmitTasks={onSubmitTasks}
           onAnswerTasks={onAnswerTasks} onReopenTasks={onReopenTasks}
           onRewardTasks={onRewardTasks} onSetPayStateMany={onSetPayStateMany} payPeriod={payPeriod}
+          paidTasks={paidTasks}
         />
       )}
 

@@ -92,8 +92,8 @@ ${P} .pk-task.run{box-shadow:0 0 0 2px var(--jade), var(--shadow);}
 ${P} .pk-task-name{font-weight:800;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
 ${P} .pk-task-proj{font-size:13px;color:var(--muted);max-width:100%;overflow-wrap:anywhere;}
-${P} .pk-task-foot{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;margin-top:auto;padding-top:8px;}
-${P} .pk-task-foot b{font-size:19px;font-weight:800;letter-spacing:-.02em;}
+${P} .pk-task-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 8px;width:100%;margin-top:auto;padding-top:8px;}
+${P} .pk-task-foot b{font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
 ${P} .pk-task-when{font-size:12px;font-weight:700;color:var(--muted);background:var(--raise);border-radius:999px;padding:3px 9px;}
 ${P} .pk-tasklist + .controls{margin-top:16px;}
 

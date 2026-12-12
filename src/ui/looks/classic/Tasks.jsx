@@ -5,9 +5,9 @@ import { NO_TASKS, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoa
  * Classic's Tasks tab, in the app's own parts: a switch for where the tasks
  * stand, and a list of them. A row opens its project.
  */
-export default function Tasks({ projects, sessions, now, onOpen }) {
+export default function Tasks({ projects, state, paid, sessions, now, onOpen }) {
   const [pick, setPick] = useState("open");
-  const { empty, columns } = useTaskBoard({ projects, sessions, now });
+  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now });
   if (empty) return <div className="sec"><div className="panel empty">{NO_TASKS}</div></div>;
   const col = columns.find((c) => c.key === pick);
 

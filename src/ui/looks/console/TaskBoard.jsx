@@ -8,9 +8,9 @@ const DOT = { open: "lime", review: "amber", accepted: "cyan", rejected: "rose" 
  * each state. On a phone, one column at a time. Read-only: a card opens its
  * project, where the task is started, handed in or answered.
  */
-export default function TaskBoard({ projects, sessions, now, onOpen }) {
+export default function TaskBoard({ projects, state, paid, sessions, now, onOpen }) {
   const [phoneCol, setPhoneCol] = useState("open");
-  const { empty, columns } = useTaskBoard({ projects, sessions, now });
+  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now });
   if (empty) return <div className="panel empty">{NO_TASKS}</div>;
 
   return (

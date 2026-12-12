@@ -98,8 +98,10 @@ describe("Console", () => {
     await clickTab(d, "Tasks");
     const column = (name) => d.querySelector(`.cs-col[aria-label="${name}"]`);
     expect(column("Open").textContent).toMatch(/batch 7/);
-    expect(column("In review").textContent).toMatch(/batch 6/);
-    expect(column("Accepted").textContent).toMatch(/Nothing here/);
+    // This project pays for work as it is handed in, so nothing waits on a review.
+    expect(column("Done").textContent).toMatch(/batch 6/);
+    expect(column("Done").textContent).toMatch(/Handed in/);
+    expect(column("In review").textContent).toMatch(/Nothing here/);
     column("Open").querySelector(".cs-task").click();
     await settle();
     expect(d.querySelector(".cs-crumb").textContent).toMatch(/Orion/);
@@ -175,9 +177,10 @@ describe("the Tasks tab", () => {
       await settle();
       expect(text()).toMatch(/batch 13/);
       // Classic and Pocket show one state at a time; Almanac all four columns.
+      // Handed in on a project that pays for it then, it is done, not in review.
       if (id !== "almanac") {
         expect(text()).not.toMatch(/batch handed in/);
-        [...d.querySelectorAll("[role=tab]")].find((t) => /^In review/.test(t.textContent.trim())).click();
+        [...d.querySelectorAll("[role=tab]")].find((t) => /^Done/.test(t.textContent.trim())).click();
         await settle();
       }
       expect(text()).toMatch(/batch handed in/);
@@ -188,4 +191,36 @@ describe("the Tasks tab", () => {
       expect(d.querySelector(".plate-name")?.textContent).toMatch(/Orion/);
     }, 25_000);
   }
+});
+
+describe("handed-in work, as each kind of project reads it", () => {
+  const day = 86_400_000;
+  const task = (id, state, extra = {}) => ({
+    id, label: id, createdAt: Date.now() - 9 * day,
+    ...(state ? { state, stateAt: Date.now() - day, submittedAt: Date.now() - day } : {}), ...extra,
+  });
+  const seedOf = (project) => {
+    const start = Date.now() - 2 * day;
+    return {
+      projects: [{ ...seed.projects[0], ...project }],
+      sessions: [{
+        id: "s1", projectId: seed.projects[0].id, taskId: "t1", kind: "billed", rate: 20, currency: "USD",
+        createdAt: start, closedAt: start + 3_600_000, deletedAt: null,
+        segments: [{ startedAt: start, endedAt: start + 3_600_000 }],
+      }],
+    };
+  };
+
+  it("calls it in review where the project pays once accepted, and handed in where it pays on hand-in", async () => {
+    for (const [paysOnAcceptance, column, tag] of [[true, "In review", "in review"], [false, "Done", "handed in"]]) {
+      const dom = await boot(seedOf({ paysOnAcceptance, tasks: [task("t1", "submitted")] }), { "meter:look": "console" });
+      const d = dom.window.document;
+      await settle();
+      await clickTab(d, "Tasks");
+      expect(d.querySelector(`.cs-col[aria-label="${column}"]`).textContent).toMatch(/t1/);
+      d.querySelector(".cs-task").click();
+      await settle();
+      expect([...d.querySelectorAll(".trow .tag")].map((t) => t.textContent)).toContain(tag);
+    }
+  }, 40_000);
 });

@@ -523,11 +523,11 @@ describe("paid more per hour once accepted", () => {
     expect(stored(dom).sessions.every((x) => x.status === undefined)).toBe(true);
   }, 30_000);
 
-  it("shows on the row where the work stands", async () => {
+  it("shows on the row where the work stands: in review, on a project that pays once accepted", async () => {
     const { d } = await open();
     await submitAll(d);
     const tags = [...d.querySelectorAll(".trow .tag")].map((t) => t.textContent);
-    expect(tags.filter((t) => t === "submitted")).toHaveLength(2);
+    expect(tags.filter((t) => t === "in review")).toHaveLength(2);
   }, 30_000);
 
   it("pays the reward once the answer comes back yes", async () => {

@@ -2,11 +2,11 @@ import { NO_TASKS, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoa
 
 /**
  * Almanac's Tasks tab: four ruled columns, as a paper sets its listings: what
- * is open, in review, accepted and rejected, each task with its hours along a
+ * is open, in review, done and rejected, each task with its hours along a
  * dotted leader. On a phone the columns run one under another.
  */
-export default function Tasks({ projects, sessions, now, onOpen }) {
-  const { empty, columns } = useTaskBoard({ projects, sessions, now, show: 8 });
+export default function Tasks({ projects, state, paid, sessions, now, onOpen }) {
+  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now, show: 8 });
   if (empty) return <p className="al-dek">{NO_TASKS}</p>;
 
   return (

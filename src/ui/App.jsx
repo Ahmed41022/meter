@@ -19,6 +19,7 @@ import { liveGoals } from "../domain/workGoals.js";
 import { RELEASES, newsFor } from "../whatsNew.js";
 import { metersClash, runningMeters, tasksGoing, wouldStop } from "../domain/concurrency.js";
 import { overlaps, stampChanges } from "../domain/merge.js";
+import { paidTaskKeys } from "../domain/taskStage.js";
 import { SETTING, THEME, deviceId, loadSetting, saveSetting } from "../storage/settings.js";
 import RelayPanel from "./settingsTab/relay/RelayPanel.jsx";
 import RelayPip from "./settingsTab/relay/RelayPip.jsx";
@@ -227,6 +228,14 @@ export default function App({ store: injectedStore }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above: the minute, not the second
     [state.projects, state.sessions, state.earnings, state.companies, state.payouts, minute],
   );
+  /** Which tasks are paid in full (domain/taskStage.js), for the screens that
+   *  say so: the Tasks tab and a project. Worked out only while one of them is
+   *  showing, and once a minute, like the forecast it reads. */
+  const paidTasks = useMemo(
+    () => (tab === "tasks" || openProjectId ? paidTaskKeys(state, now) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the minute, not the second
+    [tab, Boolean(openProjectId), state.projects, state.sessions, state.earnings, state.companies, state.payouts, minute],
+  );
   // The one-time question about every past payday, and the day the notice
   // about the oldest was last put off. Both per device; see settings.js.
   const [payoutsAsked, setPayoutsAsked] = useState(() => loadSetting(SETTING.PAYOUTS_ASKED) === "1");
@@ -369,7 +378,7 @@ export default function App({ store: injectedStore }) {
    * arranges these (see looks/); it never re-implements what they do.
    */
   const ui = {
-    state, projects, project, tab, setTab, now, pay, goals, goalCtx, price, meters, theme,
+    state, projects, project, tab, setTab, now, pay, paidTasks, goals, goalCtx, price, meters, theme,
     device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
     openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
@@ -485,7 +494,7 @@ export default function App({ store: injectedStore }) {
              next project, Settings would show the first project's name and
              rate, and Save would write them onto the second. */
           key={project.id}
-          project={project} current={current} now={now} endsAt={endsAt}
+          project={project} current={current} now={now} endsAt={endsAt} paidTasks={paidTasks}
           meter={meter} openMeters={openMeters} onShowMeter={setShownMeter}
           takenTasks={tasksGoing(state.sessions, project.id)}
           takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}

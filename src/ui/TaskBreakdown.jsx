@@ -4,6 +4,7 @@ import { taskPay } from "../domain/earnings.js";
 import { UNASSIGNED } from "../domain/tasks.js";
 import { TASK } from "../domain/taskState.js";
 import { useMoney } from "./useMoney.js";
+import { STAGE, STAGE_WORD } from "../domain/taskStage.js";
 
 /**
  * What one task is owed, in the words that matter once there are forty of them.
@@ -51,7 +52,7 @@ const STATE_WORD = {
  *  zeroes would only invite the reader to treat them as a figure. */
 export default function TaskBreakdown({
   rows, currency, active, onPick, onEdit, offClock, piece = false,
-  earnings = null, selected = null, onToggleSelect,
+  earnings = null, selected = null, onToggleSelect, stageOf = null, paidOf = null,
 }) {
   // On work paid per accepted item the hours earn nothing by the hour, so the
   // earned column is a row of zeroes sitting next to the money that was
@@ -82,9 +83,15 @@ export default function TaskBreakdown({
           <div>
             <div className="trow-label">
               {r.label}
-              {r.state && (
+              {r.state && (stageOf ? (
+                // Handed in reads as done (the accepted colour), in review as waiting.
+                <span className={"tag state-" + (stageOf(r) === STAGE.HANDED ? TASK.ACCEPTED : r.state)}>
+                  {STAGE_WORD[stageOf(r)]}
+                </span>
+              ) : (
                 <span className={"tag state-" + r.state}>{STATE_WORD[r.state]}</span>
-              )}
+              ))}
+              {paidOf?.(r) && <span className="tag state-paid">paid</span>}
               {/* The date that goes with the tag beside it: when the answer
                   came back, or when the work went in while there is no answer
                   yet. Printing the handed-in date next to "accepted" read as

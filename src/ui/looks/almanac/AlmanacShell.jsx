@@ -18,7 +18,7 @@ const TABS = [
 
 const HEAD = {
   work: ["Work", "Every project, what it has earned and where it stands."],
-  tasks: ["Tasks", "Every task, by where it stands: open, in review, accepted, rejected."],
+  tasks: ["Tasks", "Every task, by where it stands: open, in review, done, rejected."],
   payments: ["The money pages", "What is coming, what came, and what is still owed."],
   life: ["Life", "The time that is yours: tracked, never billed."],
   overview: ["Insights", "How the weeks and months are going."],
@@ -75,7 +75,7 @@ export default function AlmanacShell({ ui }) {
         {tab === "overview" ? screen.overview()
           : tab === "payments" ? screen.payments()
           : tab === "settings" ? screen.settings()
-          : tab === "tasks" ? <Tasks projects={ui.projects} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} />
+          : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} />
           : screen.projects(tab)}
       </div>
     </>
