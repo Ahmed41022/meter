@@ -10,7 +10,7 @@
 export const RELEASES = [
   {
     version: "1.13.0",
-    at: "2026-12-13",
+    at: "2026-12-12",
     news: [
       ["Unpaid work", "Tick Unpaid work in a task's editor for onboarding, a trial or a fix nobody pays for. It earns nothing, not its hours, a hand-in price, a reward or a campaign, and handed in it is done, never in review. The time still counts as work."],
       ["Unpaid time on a paid task", "Select sessions and press Unpaid time to mark just those sittings. Their hours earn nothing and are left out of an hourly reward or a campaign by the hour."],

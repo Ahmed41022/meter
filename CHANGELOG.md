@@ -7,7 +7,7 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
-## [1.13.0] — 2026-12-13
+## [1.13.0] — 2026-12-12
 
 ### Added
 

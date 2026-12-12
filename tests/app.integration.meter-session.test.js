@@ -186,7 +186,8 @@ describe("a full session, end to end", () => {
     await settle();
     expect(d.querySelectorAll(".row")).toHaveLength(1);
 
-    d.querySelector(".x").click();
+    // The session's own remove button: a "what's new" box can have an × too.
+    d.querySelector(".row .x").click();
     await settle();
     expect(d.querySelectorAll(".row")).toHaveLength(0);
     expect(d.querySelector(".toast")).not.toBeNull();
