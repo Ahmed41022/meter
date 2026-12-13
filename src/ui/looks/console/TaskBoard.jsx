@@ -1,16 +1,18 @@
 import { useState } from "react";
-import { NO_TASKS, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoard.js";
+import { NO_TASKS, openCard, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoard.js";
+import { CardMoves, MovesBar, PickBox, usePicks } from "../TaskMoves.jsx";
 
 const DOT = { open: "lime", review: "amber", accepted: "cyan", rejected: "rose" };
 
 /**
  * Console's Tasks tab: every work project's tasks as a board, a column for
- * each state. On a phone, one column at a time. Read-only: a card opens its
- * project, where the task is started, handed in or answered.
+ * each state. On a phone, one column at a time. A card opens its project; its
+ * box ticks it for the bar, and its button makes its next move.
  */
-export default function TaskBoard({ projects, state, paid, sessions, now, onOpen }) {
+export default function TaskBoard({ projects, state, paid, sessions, now, onOpen, onMove }) {
   const [phoneCol, setPhoneCol] = useState("open");
-  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now });
+  const { empty, columns, rows } = useTaskBoard({ projects, state, paid, sessions, now });
+  const picks = usePicks(rows);
   if (empty) return <div className="panel empty">{NO_TASKS}</div>;
 
   return (
@@ -23,6 +25,7 @@ export default function TaskBoard({ projects, state, paid, sessions, now, onOpen
           </button>
         ))}
       </div>
+      {onMove && <MovesBar picks={picks} sessions={sessions} now={now} onMove={onMove} />}
       <div className="cs-board">
         {columns.map((c) => (
           <section key={c.key} className={"cs-col" + (phoneCol === c.key ? " on" : "")} aria-label={c.title}>
@@ -33,16 +36,18 @@ export default function TaskBoard({ projects, state, paid, sessions, now, onOpen
             </header>
             <div className="cs-cards">
               {c.items.map((r) => (
-                <button key={taskKey(r)} className={"cs-task" + (r.running ? " run" : "")}
-                        onClick={() => onOpen(r.project.id)}>
+                <div key={taskKey(r)} className={"cs-task" + (r.running ? " run" : "")}
+                     {...openCard(() => onOpen(r.project.id))}>
                   <span className="cs-task-top">
+                    {onMove && <PickBox row={r} picks={picks} />}
                     <span className="cs-task-id">{r.task.label}</span>
                     <span className="cs-task-h num">{taskHours(r)}</span>
                   </span>
                   <span className="cs-task-sub">
                     {r.project.name}{taskWhen(r) ? ` · ${taskWhen(r)}` : ""}
                   </span>
-                </button>
+                  {onMove && <CardMoves row={r} sessions={sessions} now={now} onMove={onMove} />}
+                </div>
               ))}
               {c.hidden > 0 && <button className="cs-more" onClick={c.showAll}>Show {c.hidden} more</button>}
               {!c.list.length && <span className="cs-ghost">Nothing here</span>}

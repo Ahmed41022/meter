@@ -41,6 +41,20 @@ export const taskHours = (r) => (r.ms ? formatShortDuration(r.ms) : "—");
 export const taskKey = (r) => `${r.project.id}:${r.task.id}`;
 
 /**
+ * What makes a card open its project. A card holds buttons of its own (its
+ * moves) and a tick box, so it cannot be a button itself; it acts as one, by
+ * click and by Enter or Space while it has the focus.
+ */
+export const openCard = (open) => ({
+  role: "button", tabIndex: 0, onClick: open,
+  onKeyDown: (e) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    open();
+  },
+});
+
+/**
  * A finished column can hold years of tasks, so each shows its newest `show`
  * until asked for the rest. Running tasks come first, then the newest.
  */
@@ -70,5 +84,5 @@ export function useTaskBoard({ projects, sessions, now, state = null, paid = nul
       showAll: () => setAll((a) => ({ ...a, [c.key]: true })),
     };
   });
-  return { empty: rows.length === 0, columns };
+  return { empty: rows.length === 0, columns, rows };
 }

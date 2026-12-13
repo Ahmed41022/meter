@@ -88,6 +88,9 @@ ${P} .al-task-name{font:600 16px/1.25 var(--sans);overflow-wrap:anywhere;min-wid
 ${P} .al-task-h{order:2;flex:none;font:500 14px var(--sans);}
 ${P} .al-task-by{display:block;font:italic 13.5px var(--sans);color:var(--muted);margin-top:2px;}
 ${P} .al-task.run .al-task-name::before{content:"● ";color:var(--al-red);}
+${P} .al-task{cursor:pointer;}
+${P} .al-task-line .tm-check{align-self:center;}
+${P} .al-task .tm-moves{margin-top:6px;}
 ${P} .al-task-none{font:italic 14px var(--sans);color:var(--faint);margin:10px 0;}
 
 /* ---- Money and Insights: figures in ruled columns ---- */

@@ -55,6 +55,7 @@ import { useShellTheme } from "./app/useShellTheme.js";
 import { answerWhileHolding } from "./app/otherTabs.js";
 import { sessionActions } from "./app/sessionActions.js";
 import { taskActions } from "./app/taskActions.js";
+import { boardActions } from "./app/boardActions.js";
 import { moneyActions, paymentActions } from "./app/moneyActions.js";
 import { projectActions, projectListActions } from "./app/projectActions.js";
 import { objectiveActions } from "./app/objectiveActions.js";
@@ -382,6 +383,8 @@ export default function App({ store: injectedStore }) {
     device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
     openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
+    // The Tasks tab's moves: hand in, answer, reopen, across projects.
+    moveTasks: boardActions({ commit, flash, stateRef }).onMoveTasks,
     runningBars: (
       <>
         {meters.map(({ session, project: owner, background, canBeMain }) => (

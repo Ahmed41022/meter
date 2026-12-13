@@ -145,6 +145,8 @@ ${P} .cs-task.run{border-color:var(--cs-lime);box-shadow:0 8px 30px -12px var(--
 ${P} .cs-task-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;min-width:0;}
 ${P} .cs-task-id{flex:1;min-width:0;font:600 13px/1.35 var(--mono);overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+${P} .cs-task-top .tm-check{margin-top:2px;}
+${P} .cs-task .tm-moves{margin-top:4px;}
 ${P} .cs-task-h{flex:none;font:12px/1.5 var(--mono);color:var(--muted);white-space:nowrap;}
 /* The project and how the task finished ("Handed in Nov 16 · paid"): two lines
    at most, so "paid" is not the part cut off. */

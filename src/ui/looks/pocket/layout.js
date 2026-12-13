@@ -94,6 +94,14 @@ ${P} .pk-task-name{font-weight:800;font-size:15.5px;line-height:1.3;overflow-wra
 ${P} .pk-task-proj{font-size:13px;color:var(--muted);max-width:100%;overflow-wrap:anywhere;}
 ${P} .pk-task-foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 8px;width:100%;margin-top:auto;padding-top:8px;}
 ${P} .pk-task-foot b{font-size:19px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;}
+/* The tile's tick box sits in its corner; its moves along the bottom. */
+${P} .pk-task{position:relative;}
+${P} .pk-task > .tm-check{position:absolute;top:14px;right:14px;width:18px;height:18px;}
+${P} .pk-task:has(> .tm-check) .pk-task-name{padding-right:26px;}
+${P} .pk-task .tm-moves{width:100%;margin-top:8px;}
+/* A tile asking for the time takes the whole row: half a phone is too narrow
+   for the time box and its two buttons. */
+${P} .pk-task:has(.tm-asking){grid-column:1/-1;}
 ${P} .pk-task-when{font-size:12px;font-weight:700;color:var(--muted);background:var(--raise);border-radius:999px;padding:3px 9px;}
 ${P} .pk-tasklist + .controls{margin-top:16px;}
 

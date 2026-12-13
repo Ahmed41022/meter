@@ -53,11 +53,11 @@ const pad = (n) => String(n).padStart(2, "0");
  *  in New York is 02:00 Monday here — so a day alone cannot say which side of
  *  it an answer fell, and a cutoff hour that no recorded time can reach is a
  *  setting that does nothing. */
-const toInput = (t) => {
+export const toInput = (t) => {
   const d = new Date(t);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const fromInput = (text, fallback) => {
+export const fromInput = (text, fallback) => {
   const at = new Date(text).getTime();
   return Number.isFinite(at) ? at : fallback;
 };

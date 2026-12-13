@@ -233,6 +233,26 @@ export const CSS = `
 .selbar-when .inp{width:auto;padding:6px 9px;font-size:12px;}
 .selbar-count{font-weight:600;font-size:13.5px;color:var(--jade);flex:1;min-width:110px;}
 .selbar .btn{flex:0 0 auto;min-width:0;padding:9px 14px;font-size:13px;}
+/* The Tasks tab's moves (looks/TaskMoves.jsx): a tick box on each card, its
+   next move as a small button, the time asked inline before it is made. */
+.tm-check{width:16px;height:16px;margin:0;flex:none;accent-color:var(--jade);cursor:pointer;}
+.tm-moves{display:flex;flex-wrap:wrap;align-items:center;gap:6px;cursor:default;}
+.tm-moves .btn.tm-btn{flex:0 0 auto;width:auto;min-width:0;padding:5px 11px;font-size:12.5px;border-radius:7px;}
+/* Asking the time: the box on a line of its own, as wide as the card allows,
+   and the two buttons sharing the line under it. */
+.tm-moves.tm-asking{width:100%;}
+.tm-moves.tm-asking .tm-when{flex:1 1 100%;min-width:0;}
+.tm-moves.tm-asking .tm-when .inp{flex:1;min-width:0;width:100%;font-size:12px;padding:5px 8px;}
+.tm-moves.tm-asking .btn.tm-btn{flex:1 1 0;}
+.tm-bar{margin-bottom:12px;}
+.tm-bar .selbar{margin-bottom:6px;}
+.tm-hint{margin:0 0 4px;}
+.tm-head{display:flex;align-items:flex-start;gap:10px;min-width:0;}
+.tm-head .tm-check{margin-top:3px;}
+.trow.tm-row{align-items:center;}
+.trow.tm-row > .tm-asking{grid-column:1/-1;}
+.trow.tm-row > .tm-asking .tm-when{flex:1 1 auto;}
+.trow.tm-row > .tm-asking .btn.tm-btn{flex:0 0 auto;}
 .chip{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;
   background:var(--jade-soft);color:var(--jade);border-radius:999px;padding:5px 12px;
   border:0;cursor:pointer;font-family:inherit;}

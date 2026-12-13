@@ -184,8 +184,8 @@ describe("the Tasks tab", () => {
         await settle();
       }
       expect(text()).toMatch(/batch handed in/);
-      const task = [...d.querySelectorAll("button, .trow")].find((b) => /batch handed in/.test(b.textContent)
-        && !b.querySelector("button, .trow"));
+      // A card is not a button (it holds its own moves), but acts as one.
+      const task = [...d.querySelectorAll("[role=button]")].find((b) => /batch handed in/.test(b.textContent));
       task.click();
       await settle();
       expect(d.querySelector(".plate-name")?.textContent).toMatch(/Orion/);
@@ -223,4 +223,61 @@ describe("handed-in work, as each kind of project reads it", () => {
       expect([...d.querySelectorAll(".trow .tag")].map((t) => t.textContent)).toContain(tag);
     }
   }, 40_000);
+});
+
+describe("moving tasks along from the Tasks tab", () => {
+  const day = 86_400_000;
+  const start = Date.now() - 2 * day;
+  const seed2 = {
+    projects: [
+      { ...seed.projects[0], paysOnAcceptance: true,
+        tasks: [{ id: "t1", label: "alpha", createdAt: start }, { id: "t2", label: "bravo", createdAt: start }] },
+      { ...seed.projects[0], id: "b", name: "Lyra", paysOnAcceptance: true,
+        tasks: [{ id: "t3", label: "charlie", createdAt: start }] },
+    ],
+    sessions: ["t1", "t2", "t3"].map((taskId, i) => ({
+      id: `s${i}`, projectId: taskId === "t3" ? "b" : "a", taskId, kind: "billed", rate: 20, currency: "USD",
+      createdAt: start + i * 3_600_000, closedAt: start + (i + 1) * 3_600_000, deletedAt: null,
+      segments: [{ startedAt: start + i * 3_600_000, endedAt: start + (i + 1) * 3_600_000 }],
+    })),
+  };
+  const stored = (dom) => JSON.parse(dom.window.localStorage.getItem("meter:v1"));
+  const taskOf = (dom, id) => stored(dom).projects.flatMap((p) => p.tasks).find((t) => t.id === id);
+
+  it("hands one in from its card at the time asked, dated by its last sitting by default", async () => {
+    const dom = await boot(seed2, { "meter:look": "console" });
+    const d = dom.window.document;
+    await settle();
+    await clickTab(d, "Tasks");
+    const card = () => [...d.querySelectorAll(".cs-task")].find((c) => /alpha/.test(c.textContent));
+    [...card().querySelectorAll(".tm-moves button")].find((b) => b.textContent === "Hand in").click();
+    await settle();
+    // Asked, not done yet.
+    expect(card().querySelector(".tm-asking input[type=datetime-local]")).not.toBeNull();
+    expect(taskOf(dom, "t1").state).toBeUndefined();
+    [...card().querySelectorAll(".tm-asking button")].find((b) => b.textContent === "Hand in").click();
+    await settle();
+    expect(taskOf(dom, "t1")).toMatchObject({ state: "submitted", submittedAt: start + 3_600_000 });
+    expect(d.querySelector('.cs-col[aria-label="In review"]').textContent).toMatch(/alpha/);
+  }, 25_000);
+
+  it("ticks tasks across projects and answers them together, undoably", async () => {
+    const dom = await boot(seed2, { "meter:look": "console" });
+    const d = dom.window.document;
+    await settle();
+    await clickTab(d, "Tasks");
+    for (const c of d.querySelectorAll(".cs-task .tm-check")) c.click();
+    await settle();
+    btn(d, /^Hand in 3$/).click();
+    await settle();
+    expect(["t1", "t2", "t3"].map((id) => taskOf(dom, id).state)).toEqual(["submitted", "submitted", "submitted"]);
+    for (const c of d.querySelectorAll(".cs-task .tm-check")) c.click();
+    await settle();
+    btn(d, /^Accept 3$/).click();
+    await settle();
+    expect(["t1", "t2", "t3"].map((id) => taskOf(dom, id).state)).toEqual(["accepted", "accepted", "accepted"]);
+    btn(d, /^Undo$/).click();
+    await settle();
+    expect(taskOf(dom, "t3").state).toBe("submitted");
+  }, 25_000);
 });

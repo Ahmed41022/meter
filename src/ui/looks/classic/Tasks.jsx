@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { NO_TASKS, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoard.js";
+import { NO_TASKS, openCard, taskHours, taskKey, taskWhen, useTaskBoard } from "../taskBoard.js";
+import { CardMoves, MovesBar, PickBox, usePicks } from "../TaskMoves.jsx";
 
 /**
  * Classic's Tasks tab, in the app's own parts: a switch for where the tasks
- * stand, and a list of them. A row opens its project.
+ * stand, and a list of them. A row opens its project; its box ticks it for the
+ * bar, and its button makes its next move.
  */
-export default function Tasks({ projects, state, paid, sessions, now, onOpen }) {
+export default function Tasks({ projects, state, paid, sessions, now, onOpen, onMove }) {
   const [pick, setPick] = useState("open");
-  const { empty, columns } = useTaskBoard({ projects, state, paid, sessions, now });
+  const { empty, columns, rows } = useTaskBoard({ projects, state, paid, sessions, now });
+  const picks = usePicks(rows);
   if (empty) return <div className="sec"><div className="panel empty">{NO_TASKS}</div></div>;
   const col = columns.find((c) => c.key === pick);
 
@@ -21,15 +24,19 @@ export default function Tasks({ projects, state, paid, sessions, now, onOpen }) 
           </button>
         ))}
       </div>
+      {onMove && <MovesBar picks={picks} sessions={sessions} now={now} onMove={onMove} />}
       <div className="panel">
         {col.items.map((r) => (
-          <div key={taskKey(r)} className="trow clickable" onClick={() => onOpen(r.project.id)}>
-            <div>
-              <div className="trow-label">{r.task.label}</div>
-              <div className="trow-sub">{r.project.name}{taskWhen(r) ? ` · ${taskWhen(r)}` : ""}</div>
+          <div key={taskKey(r)} className="trow clickable tm-row" {...openCard(() => onOpen(r.project.id))}>
+            <div className="tm-head">
+              {onMove && <PickBox row={r} picks={picks} />}
+              <div>
+                <div className="trow-label">{r.task.label}</div>
+                <div className="trow-sub">{r.project.name}{taskWhen(r) ? ` · ${taskWhen(r)}` : ""}</div>
+              </div>
             </div>
             <span className="trow-time num">{taskHours(r)}</span>
-            <span />
+            {onMove ? <CardMoves row={r} sessions={sessions} now={now} onMove={onMove} /> : <span />}
           </div>
         ))}
         {!col.list.length && <div className="empty">Nothing here.</div>}

@@ -129,7 +129,7 @@ export default function PocketShell({ ui }) {
     : tab === "overview" ? screen.overview()
     : tab === "payments" ? screen.payments()
     : tab === "settings" ? screen.settings()
-    : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} />
+    : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} onMove={ui.moveTasks} />
     : screen.projects(tab);
 
   const nowTab = tab === "today" && !project;

@@ -396,6 +396,8 @@ Absent means settled. Every session recorded before any of this existed counts e
 
 A task has a life, in the words the platforms use: open, **submitted**, then **accepted** or **rejected**. Tick any number of tasks in the task list and move them through it together, because approval never arrives one task at a time.
 
+The **Tasks** tab does the same across every project, in each style. A card shows its next move (**Hand in** while open, **Accept** and **Reject** while in review, **Reopen** once done or rejected); a move that records a time first asks for it, showing the default the task list uses, which can be changed before confirming. Tick cards, from any project and any column, and a bar offers every move that fits them, with one time box; left as it is, handing in records each task's own last sitting and an answer the minute it is given. One toast with one Undo covers the lot. Clicking a card still opens its project.
+
 - **Submit** stops the clock on a task for good: no more hours can be recorded against it, by the meter or by hand, because the platform priced what it received. A meter still running on it stops at the click. Where the project pays as worked the hours count as earned from then; where it pays once accepted they stay pending, with the acceptance reward, until the answer.
 - **Accepted** pays the hours and the task's reward. **Rejected** cancels both, while the hours stay on the record and in every time figure.
 - **Reopen** gives a task back its clock. On an answered task it also puts the money back to pending until the task is accepted again; on one only handed in, the money stays where it is.
