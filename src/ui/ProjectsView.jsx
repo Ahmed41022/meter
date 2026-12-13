@@ -1,10 +1,8 @@
 import { useMemo, useState } from "react";
 import { clockMs, elapsedMs, isRunning, lastActivityAt } from "../domain/time.js";
 import { formatMoney, formatShortDuration } from "../domain/money.js";
-import {
-  companyOf, isDone as projectDone, isPaused, searchProjects,
-} from "../domain/projects.js";
-import { isCancelled, isPending, isPieceOnly, perTask } from "../domain/earnings.js";
+import { acceptsTime, isDone as projectDone, searchProjects } from "../domain/projects.js";
+import { isCancelled, isPending } from "../domain/earnings.js";
 import { isDone } from "../domain/objectives.js";
 import { sessionCents } from "../domain/sessions.js";
 import { pricer } from "../domain/terms.js";
@@ -16,9 +14,9 @@ import { wordsFor } from "./words.js";
 import SortBar from "./SortBar.jsx";
 import { useCurrency, useDisplay } from "./CurrencyContext.jsx";
 import CurrencySwitch from "./CurrencySwitch.jsx";
-import { displayMoney } from "../domain/fxDisplay.js";
 import { moneyText, rateNote } from "./fxMoney.js";
 import NewProject from "./NewProject.jsx";
+import ProjectCard, { GO } from "./ProjectCard.jsx";
 
 export { CURRENCIES } from "./NewProject.jsx";
 
@@ -35,6 +33,7 @@ export { CURRENCIES } from "./NewProject.jsx";
 export default function ProjectsView({
   scope = "work", projects, sessions, earnings = [], objectives = [], now,
   defaultSort = "added", onOpen, onAdd, allProjects = null, companies = [],
+  pay = null, blocksStart = null, onStart = null, onStop = null,
 }) {
   const life = scope === "life";
   const w = wordsFor(life);
@@ -150,81 +149,32 @@ export default function ProjectsView({
 
   const openCount = (projectId) =>
     objectives.filter((o) => o.projectId === projectId && !isDone(o)).length;
+  const wholeOf = { ms: (s) => elapsedMs(s, now), cents: whole };
 
-  /** One card. Defined once and handed to both groups, so a finished project
-   *  reads exactly like a live one — it is filed away, not diminished. */
+  /**
+   * What a card's button does. Stop where its meter is going. Start where
+   * it takes time and nothing would be stopped by starting it; where
+   * something would, the button says Switch, so a click that ends another
+   * meter is one that said it would. Nothing on a paused or finished project.
+   */
+  const goFor = (p, mine) => {
+    if (!onStart) return null;
+    if (mine.some(isRunning)) return GO.STOP;
+    if (!acceptsTime(p)) return null;
+    return blocksStart?.(p.id) ? GO.SWITCH : GO.START;
+  };
+  const onGo = (p, go) => {
+    if (go === GO.STOP) onStop(p.id);
+    else onStart(p.id);
+  };
+
+  /** One card, handed to both groups (ProjectCard.jsx). */
   const card = (p) => {
     const mine = sessions.filter((s) => s.projectId === p.id);
-    const ms = mine.reduce((a, s) => a + elapsedMs(s, now), 0);
-    const settled = (s) => !isPending(s) && !isCancelled(s);
-    // Money is kept per currency: a project can hold sessions at one rate and a
-    // bonus in another currency, and adding them printed one number in the
-    // project's currency that was neither.
-    const figures = (pred) => {
-      if (life) return {};
-      const acc = {};
-      mine.filter(pred).forEach((s) => { acc[s.currency] = (acc[s.currency] || 0) + whole(s); });
-      earnings.filter((e) => e.projectId === p.id && pred(e))
-        .forEach((e) => { acc[e.currency] = (acc[e.currency] || 0) + e.cents; });
-      return Object.fromEntries(Object.entries(acc).filter(([, c]) => c !== 0));
-    };
-    // The project's own currency leads, then the rest, biggest first.
-    const cardOrder = (f) => Object.entries(f).sort((x, y) =>
-      (y[0] === p.currency) - (x[0] === p.currency) || y[1] - x[1]);
-    const cardMoney = (f) => displayMoney(f, fxSettings, cardOrder);
-    const earned = figures(settled);
-    // A card always says what it earned, even when that is nothing at all.
-    const cents = cardMoney(Object.keys(earned).length ? earned : { [p.currency]: 0 });
-    const waiting = cardMoney(figures(isPending));
-    /**
-     * What was earned here and then taken back.
-     *
-     * In no total — it never arrived. But a card showing hours against a
-     * smaller figure than the hours imply, or against nothing at all, reads
-     * as a bug in the app rather than as a batch that was turned down. The
-     * amount is the missing half of that sentence.
-     */
-    const voided = cardMoney(figures(isCancelled));
-    const said = (d) => moneyText(d);
-    const tip = (d) => rateNote(d) || undefined;
-    const open = openCount(p.id);
-    const company = life ? null : companyOf(p);
-    const stopped = isPaused(p) || projectDone(p);
     return (
-      <button className={"card" + (life ? " off" : "") + (stopped ? " stopped" : "")} key={p.id}
-              onClick={() => onOpen(p.id)}>
-        <span>
-          <span className="card-name">
-            {mine.some(isRunning) && <span className="dot" />}
-            {p.name}
-            {isPaused(p) && <span className="tag">Paused</span>}
-          </span>
-          <span className="card-meta">
-            {company && `${company} · `}
-            {life
-              ? `${mine.length} entr${mine.length === 1 ? "y" : "ies"}`
-              // A project paid per accepted item has no hourly rate, and
-              // printing currentRate gave it a confident $0.00/hr.
-              : `${isPieceOnly(p)
-                ? `${formatMoney(Math.round(perTask(p) * 100), p.currency)} per task`
-                : `${formatMoney(Math.round(p.currentRate * 100), p.currency)}/hr`} · ${
-                  mine.length} session${mine.length === 1 ? "" : "s"}`}
-            {open > 0 && !stopped && ` · ${open} to do`}
-          </span>
-        </span>
-        <span>
-          <span className="card-amt" title={life ? undefined : tip(cents)}>
-            {life ? (ms ? formatShortDuration(ms) : "—") : said(cents)}
-          </span>
-          <span className="card-dur">
-            {life ? "tracked" : (ms ? formatShortDuration(ms) : "no time yet")}
-            {waiting.mode === "converted" || waiting.entries.length > 0
-              ? ` · ${said(waiting)} pending` : ""}
-            {voided.mode === "converted" || voided.entries.length > 0
-              ? ` · ${said(voided)} cancelled` : ""}
-          </span>
-        </span>
-      </button>
+      <ProjectCard key={p.id} project={p} life={life} mine={mine} earnings={earnings}
+                   pay={pay} now={now} whole={wholeOf} fxSettings={fxSettings}
+                   toDo={openCount(p.id)} go={goFor(p, mine)} onOpen={onOpen} onGo={onGo} />
     );
   };
 

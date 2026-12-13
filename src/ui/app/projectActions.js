@@ -1,5 +1,7 @@
+import { KIND, liveSessions, startSession, stopSession } from "../../domain/sessions.js";
+import { isRunning } from "../../domain/time.js";
 import {
-  addProject, patchProject, removeProject, setStatus,
+  addProject, liveProjects, patchProject, removeProject, setStatus,
 } from "../../domain/projects.js";
 import {
   applyBonusToPast, applyCompletionToPast, bonusMissedBy, repriceHourlyRewards,
@@ -98,8 +100,25 @@ export function projectActions({ commit, flash, stateRef, project, setOpenProjec
  * has none yet, set from the create card: one write with the project, so an
  * Undo or a sync never sees the project without it.
  */
-export function projectListActions({ commit }) {
+export function projectListActions({ commit, stateRef, device, showMeter }) {
+  const ownerOf = (projectId) => liveProjects(stateRef.current.projects).find((p) => p.id === projectId);
   return {
+    /** The card's Start: the meter on the project, no task, staying on the
+     *  list. Whatever it displaces stops, as any start does (sessions.js). */
+    onStart: (projectId) => {
+      const owner = ownerOf(projectId);
+      if (!owner) return;
+      const id = uid();
+      commit((s) => startSession(s, owner, { now: Date.now(), id, kind: KIND.BILLED, taskId: null, device }));
+      showMeter?.(id);
+    },
+    /** The card's Stop: every meter going on the project. */
+    onStop: (projectId) => {
+      const at = Date.now();
+      commit((s) => liveSessions(s.sessions)
+        .filter((x) => x.projectId === projectId && isRunning(x))
+        .reduce((next, x) => stopSession(next, x.id, at), s));
+    },
     onAdd: (fields, schedule = null) => commit((s) => {
       const at = Date.now();
       const next = addProject(s, fields, at, uid());

@@ -62,14 +62,43 @@ ${P} .cs-screen .sortbtn{border:0;background:none;padding:2px 0;font:12px var(--
 ${P} .cs-screen .sortbtn.on{color:var(--jade);background:none;}
 ${P} .cs-screen .sortbtn.on::before{content:"[";} ${P} .cs-screen .sortbtn.on::after{content:"]";}
 ${P} .cs-work .stack, ${P} .cs-life .stack{display:block;counter-reset:prj;border-top:1px solid var(--line-hi);}
-${P} .cs-screen .stack .card{counter-increment:prj;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:0 10px;
-  align-items:baseline;padding:8px 4px;border-bottom:1px dashed var(--line);}
-${P} .cs-screen .stack .card::before{content:counter(prj, decimal-leading-zero);font:11px var(--mono);color:var(--faint);}
+/* A project is a numbered log entry: the name and its [start] on the first
+   line, the money as two labelled columns, then the task counts in
+   brackets and the fortnight as a bar strip. */
+${P} .cs-screen .stack .card{counter-increment:prj;display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px 10px;align-content:start;
+  align-items:baseline;padding:12px 4px 10px;border-bottom:1px dashed var(--line);}
+${P} .cs-screen .stack .card::before{content:counter(prj, decimal-leading-zero);font:11px var(--mono);color:var(--faint);grid-row:1;}
+${P} .cs-screen .stack .card > *{grid-column:2;}
 ${P} .cs-screen .stack .card:hover{background:var(--cs-p3);}
+${P} .cs-screen .stack .card.live{box-shadow:inset 3px 0 0 var(--jade);border-color:var(--line);}
+${P} .cs-screen .pc-head{align-items:baseline;}
 ${P} .cs-screen .card-name{font:600 14px var(--mono);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 ${P} .cs-screen .card-meta{font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-${P} .cs-screen .card-amt{font-size:14px;}
+${P} .cs-screen .card-amt{font-size:15px;}
 ${P} .cs-screen .card-dur{font-size:11px;margin-top:2px;}
+${P} .cs-screen .pc-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 24px;align-items:start;}
+${P} .cs-screen .pc-owed{text-align:left;}
+${P} .cs-screen .pc-label{font:11px var(--mono);letter-spacing:0;text-transform:lowercase;margin-bottom:3px;}
+${P} .cs-screen .pc-label::before{content:"// ";color:var(--jade);}
+${P} .cs-screen .pc-owed-amt{font-size:15px;color:var(--ink);}
+${P} .cs-screen .pc-owed.late .pc-owed-amt{color:var(--flag);}
+${P} .cs-screen .pc-go{font:600 11.5px var(--mono);border-radius:4px;padding:3px 8px;border-color:var(--jade);background:none;}
+${P} .cs-screen .pc-go:hover{background:var(--jade);color:var(--on-jade);}
+${P} .cs-screen .pc-go-word{text-transform:lowercase;}
+${P} .cs-screen .pc-tasks{gap:2px 12px;}
+${P} .cs-screen .pc-chip{font:11.5px var(--mono);padding:0;border:0;border-radius:0;background:none;color:var(--ink-2);}
+${P} .cs-screen .pc-chip::before{content:"[";color:var(--faint);}
+${P} .cs-screen .pc-chip::after{content:"]";color:var(--faint);}
+${P} .cs-screen .pc-chip.pc-review{color:var(--amber);background:none;}
+${P} .cs-screen .pc-chip.pc-done{color:var(--jade);background:none;}
+${P} .cs-screen .pc-chip.pc-rejected{color:var(--flag);background:none;}
+${P} .cs-screen .pc-act{border-top:0;padding-top:0;justify-content:flex-start;gap:14px;}
+${P} .cs-screen .pc-fortnight{order:-1;}
+${P} .cs-screen .pc-spark{height:12px;width:70px;gap:1px;}
+${P} .cs-screen .pc-spark i{border-radius:0;}
+${P} .cs-screen .pc-spark i.on{background:var(--jade);opacity:.7;}
+${P} .cs-screen .pc-spark i.today.on{opacity:1;}
+${P} .cs-screen .pc-fortnight-word{display:none;}
 
 /* ---- Pay ---- */
 ${P} .cs-screen .stmt-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;

@@ -645,7 +645,8 @@ export default function App({ store: injectedStore }) {
           defaultSort={prefOf(state, scope === "life" ? "lifeSort" : "cardsSort")}
           companies={state.companies ?? []}
           onOpen={openProject}
-          {...projectListActions({ commit })}
+          pay={pay} blocksStart={blocksStart}
+          {...projectListActions({ commit, stateRef, device, showMeter: setShownMeter })}
         />
       ),
     },

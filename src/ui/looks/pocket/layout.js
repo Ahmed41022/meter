@@ -50,15 +50,45 @@ ${P} .grand-amt{color:var(--pk-white);font-family:var(--sans);font-weight:800;le
 ${P} .grand .fx-btn{background:rgba(255,255,255,.16);color:var(--pk-white);border:0;}
 ${P} .sortbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;}
 ${P} .sortbtn{flex:none;border-radius:999px;}
-${P} .stack .card{flex-direction:column;align-items:stretch;gap:12px;position:relative;padding:18px;}
-${P} .stack .card::before{content:"";width:38px;height:38px;border-radius:13px;background:var(--pk-hero);}
+/* A tile: its colour chip top left, the Start button top right, the name
+   under them, then the money in two soft wells, the task chips, and the last
+   fortnight as bars. */
+${P} .stack .card.pcard{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icon go" "id id";
+  gap:14px 12px;align-items:center;align-content:start;position:relative;padding:18px;}
+${P} .stack .card.pcard::before{content:"";grid-area:icon;width:40px;height:40px;border-radius:13px;background:var(--pk-hero);}
 ${P} .stack .card:nth-child(4n+2)::before{background:linear-gradient(140deg,var(--pk-coral),var(--pk-sun));}
 ${P} .stack .card:nth-child(4n+3)::before{background:linear-gradient(140deg,var(--jade-hi),var(--pk-mark-2));}
 ${P} .stack .card:nth-child(4n+4)::before{background:linear-gradient(140deg,var(--jade),var(--pk-coral));}
-${P} .stack .card > span:last-child{text-align:left;}
+/* The brand purple as text: dark on light paper, light on dark. */
+${P} .pcard{--pk-ink-accent:color-mix(in srgb,var(--pk-mark-1) 62%,var(--ink));}
+${P} .stack .pcard .pc-head{display:contents;}
+${P} .stack .pcard .pc-id{grid-area:id;}
+${P} .stack .pcard .pc-go{grid-area:go;justify-self:end;}
+${P} .stack .pcard > .pc-body, ${P} .stack .pcard > .pc-tasks, ${P} .stack .pcard > .pc-act{grid-column:1/-1;}
 ${P} .stack .card-amt{font-family:var(--sans);font-size:24px;font-weight:800;letter-spacing:-.02em;}
-${P} .stack .card-amt, ${P} .stack .card-dur{text-align:left;}
-${P} .stack .card-meta{font-family:var(--sans);}
+${P} .stack .card-meta, ${P} .stack .card-dur, ${P} .pc-owed-note, ${P} .pc-last, ${P} .pc-fortnight-word{font-family:var(--sans);}
+${P} .pc-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;align-items:stretch;}
+${P} .pc-earned, ${P} .pc-owed{background:var(--pk-soft);border-radius:16px;padding:12px 14px;text-align:left;min-width:0;}
+/* Two currencies can be wider than a well: the second goes under the first. */
+${P} .pc-earned .card-amt, ${P} .pc-owed-amt{white-space:normal;overflow-wrap:anywhere;}
+${P} .pc-owed-amt{font:800 18px var(--sans);letter-spacing:-.01em;color:var(--pk-ink-accent);}
+${P} .pc-owed.late .pc-label, ${P} .pc-owed.late .pc-owed-amt, ${P} .pc-late{color:var(--pk-coral);}
+${P} .pc-label{letter-spacing:.06em;}
+${P} .pc-go{border:0;background:var(--pk-hero);color:var(--pk-white);padding:9px 16px 9px 14px;
+  box-shadow:0 10px 20px -12px var(--pk-glow);}
+${P} .pc-go:hover{background:var(--pk-hero);color:var(--pk-white);filter:brightness(1.08);}
+${P} .pc-go.pc-stop, ${P} .pc-go.pc-stop:hover{background:var(--pk-coral);color:var(--pk-white);}
+${P} .pc-go.pc-switch, ${P} .pc-go.pc-switch:hover{background:var(--pk-soft);color:var(--pk-ink-accent);box-shadow:none;}
+${P} .pc-chip{border:0;background:var(--pk-soft);color:var(--ink-2);}
+${P} .pc-chip.pc-open{background:color-mix(in srgb,var(--pk-mark-1) 16%,transparent);color:var(--pk-ink-accent);}
+${P} .pc-chip.pc-review{background:color-mix(in srgb,var(--pk-sun) 18%,transparent);color:var(--amber);}
+${P} .pc-act{border-top:0;padding-top:0;}
+${P} .pc-spark{height:22px;width:92px;gap:3px;}
+${P} .pc-spark i{border-radius:3px;background:var(--line);}
+${P} .pc-spark i.on{background:var(--pk-ink-accent);opacity:.6;}
+${P} .pc-spark i.today.on{background:var(--pk-mark-2);opacity:1;}
+${P} .stack .card.pcard.live{box-shadow:var(--shadow),0 0 0 2px var(--pk-mark-1);border-color:transparent;}
+${P} .pcard.live .pc-last{color:var(--pk-ink-accent);font-weight:600;}
 
 /* ---- Money ---- */
 ${P} .stmt-card{flex:0 0 min(78%,260px);scroll-snap-align:start;border:0;border-radius:22px;background:var(--card);box-shadow:var(--shadow);}
@@ -148,10 +178,22 @@ ${P} .face .money, ${P} .face .clock-main{font-family:var(--sans);font-weight:80
 
   /* Work and Life: two tiles to a row, New project floats above the tab bar. */
   ${P} .pk-work .stack, ${P} .pk-life .stack{grid-template-columns:1fr 1fr;gap:10px;}
-  ${P} .stack .card{padding:14px;gap:10px;}
+  ${P} .stack .card.pcard{padding:14px;gap:10px;}
+  ${P} .stack .card.pcard::before{width:32px;height:32px;border-radius:11px;}
   ${P} .stack .card-name{font-size:15px;overflow-wrap:anywhere;}
   ${P} .stack .card-meta{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   ${P} .stack .card-amt{font-size:19px;}
+  /* Half a phone wide: the button is its icon, the wells stack, and the
+     fortnight sits under the last-worked line. */
+  ${P} .pc-go{width:32px;height:32px;padding:0;justify-content:center;}
+  ${P} .pc-go-word{display:none;}
+  ${P} .pc-earned, ${P} .pc-owed{padding:10px 11px;border-radius:13px;}
+  ${P} .pc-owed-amt{font-size:15px;}
+  ${P} .pc-act{flex-direction:column;align-items:flex-start;gap:6px;}
+  ${P} .pc-last{white-space:normal;}
+  ${P} .pc-spark{width:100%;}
+  ${P} .pc-fortnight{width:100%;}
+  ${P} .pc-fortnight-word{display:none;}
   /* The + does New project here, so the page's own button would be a second one. */
   ${P} .pk-work > .sec:last-child .controls, ${P} .pk-life > .sec:last-child .controls{display:none;}
   ${P} .pk-fab{right:calc(18px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));}

@@ -201,6 +201,8 @@ A sitting that crossed midnight is listed under **each** day it touched, and eac
 
 ## Reporting performance
 
+**Project cards** say more than their totals. Each has a **Start** button that starts the meter on the project without opening it (no task), and turns into **Stop** while it runs; where starting would stop a meter that is going, it says **Switch** instead, so a click that ends another meter is one that said it would. A paused or finished project has no button. Under what it **Earned**, a Work card shows what it is still **Owed** (overdue and coming, as the Payments tab counts it, with the overdue part and the next payday), its tasks as chips (*open*, *in review*, *done*, *rejected*, as the Tasks tab sorts them), and a footer with when it was last worked and a bar for each of the last 14 days. Every style draws the same card its own way.
+
 **Work and Life** project cards carry a **Sort** row once there is more than one: *Added* (the order they came in, and the default), *Earned*, *Recently worked*, *Name* and *Time*; Life has no money, so no Earned. Clicking the order already on turns it round, and the Done list follows the same order. **Overview** reports every project at once for a chosen **Day**, **Week**, **Month**, **Year** or **All** of it. **Today**, **Work**, **Life** and **Settings** are the tabs beside it — the app opens on Today — and opening a project from any of them drills into its meter and ledger. The Overview opens on the period this device last looked at, unless **Settings → Defaults** names one, which every synced device then shares.
 
 Pick the period, then step back through it with the arrows — last week, the month before. Forward stops at the present, because there is nothing recorded ahead of now.

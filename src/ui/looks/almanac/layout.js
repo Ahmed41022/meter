@@ -57,13 +57,47 @@ ${S} .goal-pace{font:italic 14px var(--sans);}
 
 /* ---- Work and Life: numbered listings ---- */
 ${P} .al-work .stack, ${P} .al-life .stack{counter-reset:lst;}
-${S} .stack .card{counter-increment:lst;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:baseline;
+/* A listing: its number, the name with a ruled START box beside it, the
+   italic standfirst, then two columns (earned, owed) under small capitals,
+   the tasks in a line of small capitals, and a footnote rule with the
+   fortnight in ink. */
+${S} .stack .card{counter-increment:lst;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-content:start;
   border-top:1px solid var(--ink);padding:12px 0 14px;}
-${S} .stack .card::before{content:"No. " counter(lst);grid-column:1/-1;font:600 10.5px var(--al-label);letter-spacing:.16em;
-  text-transform:uppercase;color:var(--al-red);}
+${S} .stack .card::before{content:"No. " counter(lst);font:600 10.5px var(--al-label);letter-spacing:.16em;
+  text-transform:uppercase;color:var(--al-red);margin-bottom:-6px;}
+${S} .stack .card.pcard.live{box-shadow:none;border-color:var(--ink);}
+${S} .stack .card.live::before{content:"No. " counter(lst) " · On the clock";}
 ${S} .stack .card-meta{font:italic 14px var(--sans);}
-${S} .stack .card-amt{font:600 20px var(--sans);}
-${S} .stack .card-dur{font:italic 13px var(--sans);}
+${S} .stack .card-amt{font:600 22px var(--sans);text-align:left;}
+${S} .stack .card-dur{font:italic 13px var(--sans);text-align:left;}
+${S} .pc-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 20px;align-items:start;}
+${S} .pc-owed{text-align:left;padding-left:16px;border-left:1px solid var(--line);}
+${S} .pc-earned, ${S} .pc-owed{min-width:0;}
+${S} .pc-earned .card-amt, ${S} .pc-owed-amt{white-space:normal;}
+${S} .pc-label{font:600 10px var(--al-label);letter-spacing:.16em;color:var(--muted);margin-bottom:4px;}
+${S} .pc-owed-amt{font:600 22px var(--sans);color:var(--ink);}
+${S} .pc-owed.late .pc-owed-amt, ${S} .pc-owed.late .pc-label, ${S} .pc-late{color:var(--al-red);}
+${S} .pc-owed-note{font:italic 13px var(--sans);}
+${S} .pc-go{border-radius:2px;border-color:var(--ink);color:var(--ink);background:none;
+  font:600 10.5px var(--al-label);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px;}
+${S} .pc-go:hover{background:var(--ink);color:var(--paper);}
+${S} .pc-go.pc-stop{border-color:var(--al-red);color:var(--al-red);}
+${S} .pc-go.pc-stop:hover{background:var(--al-red);color:var(--paper);}
+${S} .pc-go.pc-switch{border-color:var(--line-hi);color:var(--ink-2);}
+${S} .pc-tasks{gap:0;}
+${S} .pc-chip{font:600 10.5px var(--al-label);letter-spacing:.14em;text-transform:uppercase;padding:0;border:0;
+  border-radius:0;background:none;color:var(--ink-2);}
+${S} .pc-chip + .pc-chip::before{content:"·";margin:0 8px;color:var(--faint);}
+${S} .pc-chip.pc-review{background:none;color:var(--amber);}
+${S} .pc-chip.pc-done{background:none;color:var(--ink);}
+${S} .pc-chip.pc-rejected{background:none;color:var(--al-red);}
+${S} .pc-act{border-top:1px dotted var(--line-hi);padding-top:8px;}
+${S} .pc-last, ${S} .pc-fortnight-word{font:italic 13px var(--sans);}
+${S} .pcard.live .pc-last{color:var(--al-red);}
+${S} .pc-spark{gap:2px;height:16px;}
+${S} .pc-spark i{border-radius:0;background:var(--line);}
+${S} .pc-spark i.on{background:var(--ink);opacity:.55;}
+${S} .pc-spark i.today.on{background:var(--al-red);opacity:1;}
 ${S} .grand{border-bottom:1px solid var(--line);padding-bottom:12px;}
 ${S} .grand-amt{font-size:clamp(34px,8vw,52px);}
 ${S} .sortbtn{border-radius:0;border:0;border-bottom:1px solid transparent;background:none;font:600 11px var(--al-label);

@@ -740,6 +740,58 @@ export const CSS = `
 .card-amt{display:block;font-family:var(--mono);font-size:17px;color:var(--ink);
   font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;}
 .card-dur{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:5px;text-align:right;}
+/* The card's parts (ProjectCard.jsx): a head with the Start/Stop button, the
+   money (earned on the left, owed on the right), task chips, and a footer
+   with the last fourteen days and when it was last worked. Each style lays
+   these out its own way in its css. */
+.card.pcard{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:14px;
+  padding:18px 20px 14px;}
+.pc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;min-width:0;}
+.pc-id{min-width:0;}
+.pc-go{display:inline-flex;align-items:center;gap:6px;flex:none;font:600 12.5px var(--sans);
+  padding:6px 13px 6px 11px;border-radius:999px;border:1px solid var(--jade);background:var(--card);
+  color:var(--jade);cursor:pointer;transition:background .15s,color .15s;}
+.pc-go:hover{background:var(--jade);color:var(--on-jade);}
+.pc-go-icon{font-size:9px;line-height:1;}
+.pc-go.pc-stop{border-color:var(--flag);color:var(--flag);}
+.pc-go.pc-stop:hover{background:var(--flag);color:var(--paper);}
+.pc-go.pc-switch{border-color:var(--line-hi);color:var(--ink-2);}
+.pc-go.pc-switch:hover{background:var(--ink-2);color:var(--card);}
+.pc-body{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 18px;flex-wrap:wrap;}
+.pcard .card-amt{text-align:left;font-size:24px;letter-spacing:-.02em;}
+.pcard .card-dur{text-align:left;}
+.pc-owed{text-align:right;min-width:0;}
+.pc-owed-amt{display:block;font-family:var(--mono);font-size:15px;color:var(--jade);
+  font-variant-numeric:tabular-nums;white-space:nowrap;}
+.pc-owed-note{display:block;font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:5px;}
+.pc-late{color:var(--flag);font-weight:600;}
+.pc-tasks{display:flex;flex-wrap:wrap;gap:6px;}
+.pc-chip{display:inline-block;font-size:11px;font-weight:600;line-height:1.2;padding:4px 9px;
+  border-radius:999px;background:var(--raise);color:var(--ink-2);border:1px solid var(--line);}
+.pc-chip.pc-review{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line);}
+.pc-chip.pc-done{background:var(--jade-soft);color:var(--jade);border-color:transparent;}
+.pc-chip.pc-rejected{background:var(--flag-soft);color:var(--flag);border-color:var(--flag-line);}
+.pc-label{display:block;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:6px;}
+.pc-owed.late .pc-label, .pc-owed.late .pc-owed-amt{color:var(--flag);}
+.pc-act{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  border-top:1px solid var(--line-2);padding-top:11px;min-width:0;}
+.pc-fortnight{display:flex;align-items:center;gap:8px;flex:none;}
+.pc-fortnight-word{font-family:var(--mono);font-size:10.5px;color:var(--faint);white-space:nowrap;}
+.pc-spark{display:flex;align-items:flex-end;gap:2px;height:18px;width:84px;flex:none;}
+.pc-spark i{flex:1;height:2px;border-radius:1px;background:var(--line);}
+.pc-spark i.on{background:var(--jade);opacity:.6;}
+.pc-spark i.today.on{opacity:1;}
+.pc-last{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card.pcard.live{border-color:var(--jade);box-shadow:var(--shadow),0 0 0 3px var(--jade-soft);}
+.pcard.live .pc-last{color:var(--jade);}
+/* Too narrow for the two side by side: what is owed goes under what was
+   earned, and lines up with it. */
+@media (max-width: 560px) {
+  .pc-owed{text-align:left;flex-basis:100%;}
+}
+.card.off .pc-spark i.on{background:var(--muted);}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--jade);
   margin-right:8px;vertical-align:middle;animation:breathe 2s ease-in-out infinite;}
 
