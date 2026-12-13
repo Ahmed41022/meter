@@ -9,6 +9,14 @@
  */
 export const RELEASES = [
   {
+    version: "1.15.0",
+    at: "2026-12-13",
+    news: [
+      ["Start from the project list", "Every project card has a Start button, so the meter runs without opening the project. It says Stop while running, and Switch where starting would stop another meter."],
+      ["More on each card", "What a project earned sits beside what it is still owed and its next payday, with its tasks counted by stage and when it was last worked, plus a bar for each of the last 14 days."],
+    ],
+  },
+  {
     version: "1.14.0",
     at: "2026-12-13",
     news: [

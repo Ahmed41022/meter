@@ -7,6 +7,19 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.15.0] — 2026-12-13
+
+### Changed
+
+- **Project cards** are redesigned in every style. Each has a Start button that
+  starts the meter on the project without opening it, Stop while it runs, and
+  Switch where starting would stop a meter that is going; none on a paused or
+  finished project.
+- A Work card shows what it is still **owed** (overdue and coming, as the
+  Payments tab counts it) beside what it earned, with the overdue part and the
+  next payday; its tasks as chips by stage (open, in review, done, rejected);
+  and when it was last worked, with a bar for each of the last 14 days.
+
 ## [1.14.0] — 2026-12-13
 
 ### Added
@@ -1063,7 +1076,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.14.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.15.0...HEAD
+[1.15.0]: https://github.com/Ahmed41022/meter/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Ahmed41022/meter/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Ahmed41022/meter/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Ahmed41022/meter/compare/v1.11.0...v1.12.0
