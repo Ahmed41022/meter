@@ -7,6 +7,18 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.14.0] — 2026-12-13
+
+### Added
+
+- The **Tasks** tab moves tasks along, in every style. Each card offers its
+  next move: Hand in while open, Accept and Reject while in review, Reopen once
+  done or rejected. A move that records a time asks for it first, showing the
+  task list's default (handing in: when the task's last sitting ended; an
+  answer: now), and it can be changed before confirming.
+- Tick cards from any project and column for a bar with every move that fits
+  them and one time box. One toast and one Undo for the lot.
+
 ## [1.13.0] — 2026-12-12
 
 ### Added
@@ -1051,7 +1063,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.14.0...HEAD
+[1.14.0]: https://github.com/Ahmed41022/meter/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Ahmed41022/meter/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/Ahmed41022/meter/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/Ahmed41022/meter/compare/v1.10.0...v1.11.0

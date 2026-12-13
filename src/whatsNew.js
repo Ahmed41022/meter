@@ -9,6 +9,14 @@
  */
 export const RELEASES = [
   {
+    version: "1.14.0",
+    at: "2026-12-13",
+    news: [
+      ["Move tasks from the Tasks tab", "Each task shows its next step: Hand in, Accept or Reject, or Reopen. It asks when it happened first, already filled in with the usual time."],
+      ["Many at once", "Tick tasks from any project and a bar does the same to all of them, with one time box and one Undo."],
+    ],
+  },
+  {
     version: "1.13.0",
     at: "2026-12-12",
     news: [
