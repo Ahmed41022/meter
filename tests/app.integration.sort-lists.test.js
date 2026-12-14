@@ -245,7 +245,7 @@ describe("a project's Earnings list", () => {
     const { d } = await openProject(pageSeed());
     expect(earningAmounts(d)).toEqual([E.e1, E.e2, E.e3, E.e4, E.e5, E.e6]);
     expect([...d.querySelectorAll(bar)].map((b) => b.textContent.replace(/ [↓↑]$/, "")))
-      .toEqual(["Newest", "Amount"]);
+      .toEqual(["Newest", "Amount", "Recent tasks"]);
     expect(d.querySelector(`${bar}[aria-pressed=true]`).textContent).toMatch(/^Newest/);
   }, 30_000);
 

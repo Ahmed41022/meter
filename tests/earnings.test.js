@@ -3,7 +3,7 @@ import {
   EARNING, PAY, addEarning, earningTotals, earningsFor, earningsIn, isCancelled,
   isPending, isSettled, liveEarnings, paysOnAcceptance, payStateOf, removeEarning,
   isPerTask, perTask, perTaskCents, priceFor, earningsForSession, sessionEarnedCents,
-  restoreEarning, setPayState, setPayStateMany, setEarningTasks, earningsForTask,
+  restoreEarning, setPayState, setPayStateMany, setEarningTasks, setEarningKind, earningsForTask,
   tasksOf, taskPay, setEarningPayday, setEarningReceived,
 } from "../src/domain/earnings.js";
 import { performanceIn, untimedShare, byProject, byCompany } from "../src/domain/performance.js";
@@ -518,5 +518,26 @@ describe("choosing where an earning is paid", () => {
     const paid = setEarningReceived(s, "e1", true);
     expect(paid.earnings[0].received).toBe(true);
     expect(setEarningReceived(paid, "e1", false).earnings[0]).not.toHaveProperty("received");
+  });
+});
+
+describe("saying what a line of money was for", () => {
+  const state = {
+    earnings: [
+      { id: "e1", kind: "piece", cents: 10_000, currency: "USD", at: 1, units: 1, taskIds: ["t1"] },
+      { id: "e2", kind: "bonus", cents: 500, currency: "USD", at: 2 },
+    ],
+  };
+
+  it("changes the kind and nothing else", () => {
+    const next = setEarningKind(state, "e1", EARNING.BONUS);
+    expect(next.earnings[0]).toEqual({ ...state.earnings[0], kind: "bonus" });
+    expect(next.earnings[1]).toBe(state.earnings[1]);
+  });
+
+  it("refuses a kind that does not exist, and leaves a line already of that kind alone", () => {
+    expect(setEarningKind(state, "e1", "gift")).toBe(state);
+    expect(setEarningKind(state, "e2", EARNING.BONUS).earnings[1]).toBe(state.earnings[1]);
+    expect(setEarningKind(state, "nope", EARNING.BONUS).earnings).toEqual(state.earnings);
   });
 });

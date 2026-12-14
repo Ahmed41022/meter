@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   PAY, hasReward, isPending, namesTask, paysOnAcceptance, perTask, taskPay, tasksOf,
 } from "../../domain/earnings.js";
@@ -10,7 +11,8 @@ import {
 import TaskBreakdown from "../TaskBreakdown.jsx";
 import TaskEditor from "../TaskEditor.jsx";
 import TaskSettle from "../TaskSettle.jsx";
-import { isDone, taskKeyOf, taskStage } from "../../domain/taskStage.js";
+import { STAGE, isDone, taskKeyOf, taskStage } from "../../domain/taskStage.js";
+import { SETTING, loadSetting, saveSetting } from "../../storage/settings.js";
 
 /**
  * The By task section: the sort controls, picking tasks to settle, the task
@@ -61,7 +63,19 @@ export default function TaskList({
   // Off the clock there is no amount to sort by — the money columns are not
   // merely zero there, they are absent.
   const orders = offClock ? ORDERS.filter(([key]) => key !== ORDER.PAY) : ORDERS;
-  const taskRows = sortTaskRows(rawTaskRows, order, orderDesc, payOf);
+  // Tasks handed in, accepted or rejected left out, remembered on this device.
+  // The task the ledger is filtered to stays: picking it was asking to see it.
+  const [hideDone, setHideDone] = useState(() => loadSetting(SETTING.HIDE_DONE_BY_TASK) === "1");
+  const doneRow = (r) => Boolean(r.taskId) && stageOf(r) !== STAGE.OPEN && r.taskId !== filterTask;
+  const doneCount = rawTaskRows.filter(doneRow).length;
+  const toggleHideDone = () => {
+    saveSetting(SETTING.HIDE_DONE_BY_TASK, hideDone ? null : "1");
+    setHideDone(!hideDone);
+    // A ticked task the list no longer shows would still be settled by the bar.
+    if (!hideDone) setPickedTasks((cur) => cur.filter((id) => !rawTaskRows.some((r) => r.taskId === id && doneRow(r))));
+  };
+  const shownRows = hideDone ? rawTaskRows.filter((r) => !doneRow(r)) : rawTaskRows;
+  const taskRows = sortTaskRows(shownRows, order, orderDesc, payOf);
   const pickable = taskRows.filter((r) => r.taskId).map((r) => r.taskId);
   const toggleTask = (id) =>
     setPickedTasks((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -132,6 +146,15 @@ export default function TaskList({
         </div>
       )}
 
+      {(doneCount > 0 || hideDone) && (
+        <div className="controls" style={{ marginTop: 0, marginBottom: 12 }}>
+          <label className="hide-switch">
+            <input type="checkbox" checked={hideDone} onChange={toggleHideDone} />
+            Hide done tasks{doneCount > 0 && <span className="hide-count"> · {doneCount}</span>}
+          </label>
+        </div>
+      )}
+
       {canSettle && pickedTasks.length > 0 && (
         <TaskSettle
           project={project} taskIds={pickedTasks} rows={taskRows}
@@ -177,6 +200,10 @@ export default function TaskList({
           />
         </div>
       )}
+      {hideDone && taskRows.length === 0 && (
+        <div className="panel"><div className="empty">Every task here is done.</div></div>
+      )}
+      {taskRows.length > 0 && (
       <TaskBreakdown offClock={offClock} piece={piece} rows={taskRows} stageOf={stageOf} paidOf={paidOf}
                      currency={project.currency} active={filterTask}
                      earnings={accepts ? earnings : null}
@@ -188,6 +215,7 @@ export default function TaskList({
                        setLedgerOpen(true);
                        setSelected([]);
                      }} />
+      )}
     </div>
   );
 }

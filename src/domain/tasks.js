@@ -1,4 +1,4 @@
-import { elapsedMs } from "./time.js";
+import { elapsedMs, startedAt } from "./time.js";
 import { isBilled, isIdle, overLimitMs, sessionCents } from "./sessions.js";
 import { isCancelled } from "./earnings.js";
 import { TASK, isUnpaidSession, isUnpaidTask, taskState } from "./taskState.js";
@@ -346,6 +346,8 @@ export const taskTotals = (project, sessions, now, rateOf = (s) => rateFor(proje
           ? null
           : (taskId ? findTask(project, taskId)?.stateAt ?? null : null),
         billedMs: 0, billedCents: 0, idleMs: 0, idleCents: 0, sessions: 0,
+        // When it was last worked: the start of its latest sitting.
+        lastAt: null,
         // Billed time past the task's limit, paid at a share of the rate.
         overMs: 0, overFactor: null,
       });
@@ -361,6 +363,8 @@ export const taskTotals = (project, sessions, now, rateOf = (s) => rateFor(proje
     // no figure, here or anywhere else.
     const cents = isCancelled(s) ? 0 : sessionCents(s, -Infinity, Infinity, now, rateOf);
     b.sessions += 1;
+    const began = startedAt(s);
+    if (Number.isFinite(began) && (b.lastAt === null || began > b.lastAt)) b.lastAt = began;
     if (isBilled(s)) {
       b.billedMs += ms;
       const over = overLimitMs(s, -Infinity, Infinity, now, rateOf);
@@ -386,13 +390,14 @@ export const taskTotals = (project, sessions, now, rateOf = (s) => rateFor(proje
  * The questions a list of tasks gets asked.
  *
  * Most-earned-first answers "what is this project actually worth", which is
- * why it is the order `taskTotals` returns. But it is one question of four,
- * and the other three are not reachable from it: which batch is still owed
- * and when it went in, where the hours went, and where they leaked. A fixed
+ * why it is the order `taskTotals` returns. But it is one question of five,
+ * and the others are not reachable from it: which batch is still owed and
+ * when it went in, where the hours went, where they leaked, and what was
+ * worked on last. A fixed
  * order quietly decides that only the first of those is ever worth asking.
  */
 export const ORDER = {
-  PAY: "pay", SUBMITTED: "submitted", TIME: "time", IDLE: "idle",
+  PAY: "pay", SUBMITTED: "submitted", TIME: "time", IDLE: "idle", RECENT: "recent",
 };
 
 export const ORDERS = [
@@ -400,6 +405,7 @@ export const ORDERS = [
   [ORDER.SUBMITTED, "Handed in"],
   [ORDER.TIME, "Time taken"],
   [ORDER.IDLE, "Idle"],
+  [ORDER.RECENT, "Recent"],
 ];
 
 const ORDER_OF = {
@@ -407,6 +413,7 @@ const ORDER_OF = {
   [ORDER.SUBMITTED]: (row) => row.submittedAt,
   [ORDER.TIME]: (row) => row.billedMs,
   [ORDER.IDLE]: (row) => row.idleMs,
+  [ORDER.RECENT]: (row) => row.lastAt,
 };
 
 const absent = (v) => !Number.isFinite(v);

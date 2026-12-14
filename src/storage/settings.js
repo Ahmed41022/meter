@@ -28,6 +28,10 @@ export const SETTING = {
    *  bonuses ("1"). Per device: what is worth seeing differs by screen. */
   HIDE_DONE_TASKS: "meter:hide-done-tasks",
   HIDE_BONUSES: "meter:hide-bonuses",
+  /** The same, for the By task list and for the earnings list: each has its
+   *  own switch, so hiding finished work in one does not empty the other. */
+  HIDE_DONE_BY_TASK: "meter:hide-done-by-task",
+  HIDE_DONE_EARNINGS: "meter:hide-done-earnings",
   /** The span this device last looked at on the Overview. Per device, not work,
    *  so it is not in the ledger. It is what the synced default "last used"
    *  (the `overviewPeriod` preference, see domain/prefs.js) means: when that

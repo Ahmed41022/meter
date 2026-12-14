@@ -1,6 +1,6 @@
 import {
-  EARNING, PAY, addEarning, removeEarning, restoreEarning, setEarningTasks, setPayState,
-  setPayStateMany,
+  EARNING, PAY, addEarning, removeEarning, restoreEarning, setEarningKind, setEarningTasks,
+  setPayState, setPayStateMany,
 } from "../../domain/earnings.js";
 import { formatMoney } from "../../domain/money.js";
 import {
@@ -34,6 +34,7 @@ export function moneyActions({ commit, flash, stateRef, project }) {
     },
     onSetPayState: (id, status) => commit((s) => setPayState(s, id, status)),
     onSetEarningTasks: (id, taskIds) => commit((s) => setEarningTasks(s, id, taskIds)),
+    onSetEarningKind: (id, kind) => commit((s) => setEarningKind(s, id, kind)),
     onSetPayStateMany: (ids, status) => {
       if (!ids.length) return;
       const snapshot = stateRef.current;

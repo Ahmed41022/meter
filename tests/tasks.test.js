@@ -201,6 +201,18 @@ describe("per-task totals", () => {
     return s;
   };
 
+  it("knows when each task was last worked, idle time included", () => {
+    const s = build();
+    const rows = taskTotals(proj(s), allSessionsFor(s, "p1"), T + 5 * HOUR);
+    const byLabel = Object.fromEntries(rows.map((r) => [r.label, r]));
+    expect(byLabel["1234"].lastAt).toBe(T + 3 * HOUR);
+    expect(byLabel["5678"].lastAt).toBe(T + 2 * HOUR);
+    expect(byLabel["No task"].lastAt).toBe(T + 4 * HOUR);
+    expect(rows.map((r) => r.label).length).toBe(3);
+    expect(sortTaskRows(rows, ORDER.RECENT).map((r) => r.label)).toEqual(["No task", "1234", "5678"]);
+    expect(sortTaskRows(rows, ORDER.RECENT, false).map((r) => r.label)).toEqual(["5678", "1234", "No task"]);
+  });
+
   it("groups time and earnings by task", () => {
     const s = build();
     const rows = taskTotals(proj(s), allSessionsFor(s, "p1"), T + 5 * HOUR);

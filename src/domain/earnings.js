@@ -412,6 +412,20 @@ export const setPayStateMany = (state, ids, status) => {
 
 export const setPayState = (state, id, status) => setPayStateMany(state, [id], status);
 
+/**
+ * Says what one line of money was for: per item, a bonus or an adjustment.
+ * The amount, its day and its tasks stay as they are; only what it is called
+ * changes, and with it whether "Hide bonuses" leaves it out. Anything other
+ * than those three kinds is refused, and so is a line that is not there.
+ */
+export const setEarningKind = (state, id, kind) => {
+  if (!Object.values(EARNING).includes(kind)) return state;
+  return {
+    ...state,
+    earnings: (state.earnings ?? []).map((e) => (e.id === id && e.kind !== kind ? { ...e, kind } : e)),
+  };
+};
+
 const withStatus = (record, status) => {
   const next = { ...record };
   if (status == null || status === PAY.PAID) delete next.status;

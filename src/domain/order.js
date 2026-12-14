@@ -30,18 +30,20 @@ export const CARD_ORDERS = [ADDED, EARNED, RECENT, NAME, TIME];
 export const LIFE_ORDERS = [ADDED, RECENT, NAME, TIME];
 export const BY_PROJECT_ORDERS = [TIME, RATE, EARNED];
 export const BY_COMPANY_ORDERS = [TIME, RATE, EARNED];
-export const EARNINGS_ORDERS = [["newest", "Newest"], ["amount", "Amount"]];
-/** The ledger can also gather sessions under their tasks, the task worked on
+/** Both lists can also gather their rows under their tasks, the task worked on
  *  last first. */
-export const SESSION_ORDERS = [...EARNINGS_ORDERS, ["tasks", "Recent tasks"]];
+export const EARNINGS_ORDERS = [["newest", "Newest"], ["amount", "Amount"], ["tasks", "Recent tasks"]];
+export const SESSION_ORDERS = EARNINGS_ORDERS;
 
 /**
  * Sessions gathered under their task (those with none as one more group), the
  * groups by when their task was last worked, latest first unless `desc` is
  * false, and newest first inside each. `taskOf(row)` names a row's group and
- * `at(row)` is when it started. Returns [{ key, rows }].
+ * `at(row)` is when it started. `lastOf(key)`, where given, is when a group's
+ * task was last worked by some other measure (its sessions, for a list of
+ * money), and counts when it is later. Returns [{ key, rows }].
  */
-export const groupByRecentTask = (rows, taskOf, at, desc = true) => {
+export const groupByRecentTask = (rows, taskOf, at, desc = true, lastOf = null) => {
   const groups = new Map();
   for (const row of rows) {
     const key = taskOf(row) ?? null;
@@ -51,7 +53,7 @@ export const groupByRecentTask = (rows, taskOf, at, desc = true) => {
   const list = [...groups].map(([key, inGroup]) => ({
     key,
     rows: [...inGroup].sort((a, b) => at(b) - at(a)),
-    last: Math.max(...inGroup.map(at)),
+    last: Math.max(...inGroup.map(at), lastOf?.(key) ?? -Infinity),
   }));
   list.sort((a, b) => (desc ? b.last - a.last : a.last - b.last));
   return list.map(({ key, rows: r }) => ({ key, rows: r }));

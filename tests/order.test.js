@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   BY_COMPANY_ORDERS, BY_PROJECT_ORDERS, CARD_ORDERS, EARNINGS_ORDERS, LIFE_ORDERS,
-  biggestFigure, currenciesOf, groupOrder, keysOf, opensDescending, orderByMoney,
+  biggestFigure, currenciesOf, groupByRecentTask, groupOrder, keysOf, opensDescending, orderByMoney,
   orderByName, orderByNumber, orderCompanyRows, orderProjectRows,
 } from "../src/domain/order.js";
 
@@ -197,7 +197,7 @@ describe("the order sets", () => {
   it("keeps the Overview's existing keys, with Earned added", () => {
     expect(keysOf(BY_PROJECT_ORDERS)).toEqual(["time", "rate", "earned"]);
     expect(keysOf(BY_COMPANY_ORDERS)).toEqual(["time", "rate", "earned"]);
-    expect(keysOf(EARNINGS_ORDERS)).toEqual(["newest", "amount"]);
+    expect(keysOf(EARNINGS_ORDERS)).toEqual(["newest", "amount", "tasks"]);
   });
 
   it("opens names A to Z and everything else biggest or latest first", () => {
@@ -260,5 +260,24 @@ describe("orderCompanyRows", () => {
   it("time sinks a row with no billed time", () => {
     const rows = [c("None", { USD: 5 }, 0), c("Some", {}, 3)];
     expect(orderCompanyRows(rows, "time").map((r) => r.company)).toEqual(["Some", "None"]);
+  });
+});
+
+describe("gathering rows under their task", () => {
+  const rows = [
+    { id: "a", task: "t1", at: 10 }, { id: "b", task: "t2", at: 30 },
+    { id: "c", task: "t1", at: 20 }, { id: "d", task: null, at: 5 },
+  ];
+  const ids = (groups) => groups.map((g) => [g.key, g.rows.map((r) => r.id)]);
+
+  it("puts the task with the latest row first, newest inside", () => {
+    expect(ids(groupByRecentTask(rows, (r) => r.task, (r) => r.at)))
+      .toEqual([["t2", ["b"]], ["t1", ["c", "a"]], [null, ["d"]]]);
+  });
+
+  it("counts when a task was last worked, where that is later than its rows", () => {
+    const worked = { t1: 99 };
+    expect(ids(groupByRecentTask(rows, (r) => r.task, (r) => r.at, true, (k) => worked[k] ?? null)))
+      .toEqual([["t1", ["c", "a"]], ["t2", ["b"]], [null, ["d"]]]);
   });
 });

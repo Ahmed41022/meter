@@ -47,7 +47,15 @@ const open = async (settings = null) => {
   return { dom, d };
 };
 const sessionTasks = (d) => [...d.querySelectorAll(".row.pick .row-meta")].map((m) => m.textContent.split(" · ")[0]);
-const switchNamed = (d, text) => [...d.querySelectorAll(".hide-switch")].find((l) => l.textContent.startsWith(text));
+/** The section whose heading says `head`: "Ledger", "By task" or the earnings'. */
+const sec = (d, head) => [...d.querySelectorAll(".sec")].find((x) => x.querySelector(".sec-head")?.textContent.includes(head));
+const LEDGER = "Ledger";
+const BY_TASK = "By task";
+const EARNED = "Earned without the clock";
+const switchNamed = (d, text, head = LEDGER) => [...sec(d, head).querySelectorAll(".hide-switch")]
+  .find((l) => l.textContent.startsWith(text));
+const taskNames = (d) => [...sec(d, BY_TASK).querySelectorAll(".trow-label")]
+  .map((n) => n.childNodes[0].textContent);
 
 describe("a project's ledger", () => {
   it("Recent tasks gathers the sessions under their task, the task worked last first", async () => {
@@ -80,7 +88,7 @@ describe("a project's earnings", () => {
   it("hides bonuses from the list but not from the total, and remembers it", async () => {
     const { dom, d } = await open();
     expect(d.querySelectorAll(".ern")).toHaveLength(2);
-    const hide = switchNamed(d, "Hide bonuses");
+    const hide = switchNamed(d, "Hide bonuses", EARNED);
     expect(hide.textContent).toBe("Hide bonuses · 1");
     hide.querySelector("input").click();
     await settle();
@@ -88,6 +96,71 @@ describe("a project's earnings", () => {
     expect(d.querySelector(".ern .ern-meta").textContent).toContain("Adjustment");
     expect(dom.window.localStorage.getItem("meter:hide-bonuses")).toBe("1");
   }, 30_000);
+
+  it("hides the lines of done tasks, and remembers it apart from the ledger's switch", async () => {
+    const { dom, d } = await open();
+    const hide = switchNamed(d, "Hide done tasks", EARNED);
+    expect(hide.textContent).toBe("Hide done tasks · 1");
+    hide.querySelector("input").click();
+    await settle();
+    // The bonus is on the accepted task; the adjustment has no task, so stays.
+    expect([...d.querySelectorAll(".ern .ern-meta")].map((m) => m.textContent)).toEqual([
+      expect.stringContaining("Adjustment"),
+    ]);
+    expect(dom.window.localStorage.getItem("meter:hide-done-earnings")).toBe("1");
+    expect(dom.window.localStorage.getItem("meter:hide-done-tasks")).toBeNull();
+    expect(switchNamed(d, "Hide done tasks").querySelector("input").checked).toBe(false);
+  }, 30_000);
+
+  it("Recent tasks gathers the lines under their task, the task worked last first", async () => {
+    const { d } = await open();
+    [...d.querySelectorAll('[aria-label="Order the earnings by"] .sortbtn')]
+      .find((b) => b.textContent.startsWith("Recent tasks")).click();
+    await settle();
+    // The bonus is dated yesterday, the adjustment (no task) two days ago.
+    const heads = [...sec(d, EARNED).querySelectorAll(".ledger-group-name")].map((n) => n.textContent);
+    expect(heads).toEqual(["Accepted one", "No task"]);
+  }, 30_000);
+
+  it("a line's kind can be changed, so a bonus typed in as something else hides with the bonuses", async () => {
+    const { d } = await open();
+    const kindButton = [...d.querySelectorAll(".ern .ern-meta .linkish")].find((b) => b.textContent === "Adjustment");
+    kindButton.click();
+    await settle();
+    const pick = d.querySelector('select[aria-label="What this money was for"]');
+    expect([...pick.options].map((o) => o.textContent)).toEqual(["Per accepted item", "Bonus", "Adjustment"]);
+    pick.value = "bonus";
+    pick.dispatchEvent(new d.defaultView.Event("change", { bubbles: true }));
+    await settle();
+    expect(switchNamed(d, "Hide bonuses", EARNED).textContent).toBe("Hide bonuses · 2");
+    switchNamed(d, "Hide bonuses", EARNED).querySelector("input").click();
+    await settle();
+    expect(d.querySelectorAll(".ern")).toHaveLength(0);
+    expect(sec(d, EARNED).textContent).toContain("Only bonuses here, and they are hidden.");
+  }, 30_000);
+});
+
+describe("a project's By task list", () => {
+  it("Recent puts the task worked last first", async () => {
+    const { d } = await open();
+    [...d.querySelectorAll('[aria-label="Order the tasks by"] .sortbtn')]
+      .find((b) => b.textContent.startsWith("Recent")).click();
+    await settle();
+    expect(taskNames(d)).toEqual(["Handed one", "Open one", "Accepted one"]);
+  }, 30_000);
+
+  it("hides done tasks, and remembers it on this device", async () => {
+    const { dom, d } = await open();
+    const hide = switchNamed(d, "Hide done tasks", BY_TASK);
+    expect(hide.textContent).toBe("Hide done tasks · 2");
+    hide.querySelector("input").click();
+    await settle();
+    expect(taskNames(d)).toEqual(["Open one"]);
+    expect(dom.window.localStorage.getItem("meter:hide-done-by-task")).toBe("1");
+
+    const again = await open({ "meter:hide-done-by-task": "1" });
+    expect(taskNames(again.d)).toEqual(["Open one"]);
+  }, 40_000);
 });
 
 describe("Pocket's side menu", () => {

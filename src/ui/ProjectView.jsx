@@ -26,7 +26,7 @@ export default function ProjectView({
   onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
   projects = [], onSetStatus,
   earnings = [], onAddEarning, onRemoveEarning, onSetPayState, onSetPayStateMany,
-  onSetEarningTasks, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
+  onSetEarningTasks, onSetEarningKind, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
   payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings, bonusMissed, onGiveBonus, paidTasks = null,
   defaultEarningsSort = "newest", defaultSessionsSort = "newest",
   objectives = [], today, onAddObjective, onToggleObjective, onFocusObjective,
@@ -202,7 +202,8 @@ export default function ProjectView({
       {!offClock && (
         <Earnings project={project} earnings={earnings} now={now}
                   onAdd={onAddEarning} onRemove={onRemoveEarning}
-                  onSetTasks={onSetEarningTasks} payPeriod={payPeriod}
+                  onSetTasks={onSetEarningTasks} onSetKind={onSetEarningKind}
+                  sessions={sessions} payPeriod={payPeriod}
                   onSetPayState={onSetPayState} defaultSort={defaultEarningsSort} />
       )}
 

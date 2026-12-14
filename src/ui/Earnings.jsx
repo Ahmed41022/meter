@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { formatMoney } from "../domain/money.js";
-import { findTask, tasksFor } from "../domain/tasks.js";
+import { findTask, taskLabel, tasksFor } from "../domain/tasks.js";
 import {
   EARNING, PAY, isCancelled, isPending, isPieceOnly, perTask, perTaskCents, priceFor,
   partOf, tasksOf,
 } from "../domain/earnings.js";
 import { nextPaydays } from "../domain/payPeriod.js";
 import {
-  EARNINGS_ORDERS, currenciesOf, groupOrder, opensDescending, orderByMoneyIn, orderByNumber,
+  EARNINGS_ORDERS, currenciesOf, groupByRecentTask, groupOrder, opensDescending, orderByMoneyIn,
+  orderByNumber,
 } from "../domain/order.js";
+import { startedAt } from "../domain/time.js";
+import { STAGE, STAGE_WORD, taskStage } from "../domain/taskStage.js";
 import SortBar from "./SortBar.jsx";
 import { useMoney } from "./useMoney.js";
 import { moneyText, rateNote } from "./fxMoney.js";
@@ -53,13 +56,15 @@ const toInput = (t) => {
  * the ledger has to remember that some rows do not mean what the columns say.
  */
 export default function Earnings({
-  project, earnings, now, onAdd, onRemove, onSetPayState, onSetTasks, payPeriod = null,
-  defaultSort = "newest",
+  project, earnings, now, onAdd, onRemove, onSetPayState, onSetTasks, onSetKind, payPeriod = null,
+  defaultSort = "newest", sessions = [],
 }) {
   const [adding, setAdding] = useState(false);
   // Which row is having its task changed. One at a time: a select on every
   // row would turn a list you read into a form you have to be careful in.
   const [filing, setFiling] = useState(null);
+  // Which row is having its kind changed, the same way.
+  const [retyping, setRetyping] = useState(null);
   const blank = (kind) => ({
     amount: "", kind, at: toInput(now), units: "", taskId: NONE, note: "",
     // Where the money lands: "next" leaves the payday to the schedule, "paid"
@@ -85,6 +90,13 @@ export default function Earnings({
     saveSetting(SETTING.HIDE_BONUSES, hideBonuses ? null : "1");
     setHideBonuses(!hideBonuses);
   };
+  // Lines whose tasks are all handed in, accepted or rejected, left out the
+  // same way. A line with no task is never done.
+  const [hideDone, setHideDone] = useState(() => loadSetting(SETTING.HIDE_DONE_EARNINGS) === "1");
+  const toggleHideDone = () => {
+    saveSetting(SETTING.HIDE_DONE_EARNINGS, hideDone ? null : "1");
+    setHideDone(!hideDone);
+  };
   /**
    * Newest by date, or by amount. Amount is grouped by currency, the
    * project's own first (every other one by code), and inside a group it is
@@ -94,12 +106,32 @@ export default function Earnings({
    * stay where they are and are ranked by their amount like the rest.
    */
   const figures = (e) => ({ [e.currency]: e.cents });
-  const rows = sort.key === "amount"
-    ? orderByMoneyIn(earnings, figures, {
-      desc: sort.desc,
-      groups: groupOrder(currenciesOf(earnings, figures), { [project.currency]: 1 }),
-    }, fx.settings)
-    : orderByNumber(earnings, (e) => e.at, sort.desc);
+  /** The group a line falls in under Recent tasks: its task, every task of a
+   *  line shared by several, or none. */
+  const groupKey = (e) => {
+    const ids = tasksOf(e);
+    return ids.length ? [...ids].sort().join(" ") : null;
+  };
+  // When each task was last worked, so a task worked today but paid last week
+  // still counts as recent.
+  const lastWorked = new Map();
+  for (const x of sessions) {
+    if (!x.taskId) continue;
+    const at = startedAt(x);
+    if (Number.isFinite(at) && !(lastWorked.get(x.taskId) >= at)) lastWorked.set(x.taskId, at);
+  }
+  const groups = sort.key === "tasks"
+    ? groupByRecentTask(earnings, groupKey, (e) => e.at, sort.desc,
+      (key) => (key ? Math.max(...key.split(" ").map((id) => lastWorked.get(id) ?? -Infinity)) : null))
+    : null;
+  const rows = groups
+    ? groups.flatMap((g) => g.rows)
+    : sort.key === "amount"
+      ? orderByMoneyIn(earnings, figures, {
+        desc: sort.desc,
+        groups: groupOrder(currenciesOf(earnings, figures), { [project.currency]: 1 }),
+      }, fx.settings)
+      : orderByNumber(earnings, (e) => e.at, sort.desc);
   // The heading, per currency: earnings can come in more than the project's
   // currency, and one sum printed in the project's was a figure that was
   // neither. A heading with nothing to say still says 0 in the project's own.
@@ -116,7 +148,36 @@ export default function Earnings({
   const pendingShown = fx.show(totalled(rows.filter(isPending)), currenciesByValue);
   const isBonus = (e) => e.kind === EARNING.BONUS;
   const bonusCount = rows.filter(isBonus).length;
-  const listed = hideBonuses ? rows.filter((e) => !isBonus(e)) : rows;
+  const stageOfTask = (id) => {
+    const task = findTask(project, id);
+    return task ? taskStage(project, task, earnings) : null;
+  };
+  const isDoneLine = (e) => {
+    const ids = tasksOf(e);
+    return ids.length > 0 && ids.every((id) => {
+      const stage = stageOfTask(id);
+      return stage !== null && stage !== STAGE.OPEN;
+    });
+  };
+  const doneCount = rows.filter(isDoneLine).length;
+  const listed = rows.filter((e) => !(hideBonuses && isBonus(e)) && !(hideDone && isDoneLine(e)));
+  /** The line over the first shown row of each task, under Recent tasks. */
+  const headOf = new Map();
+  if (groups) {
+    for (const g of groups) {
+      const shown = g.rows.filter((e) => listed.includes(e));
+      if (!shown.length) continue;
+      const ids = g.key ? g.key.split(" ") : [];
+      const stage = ids.length === 1 ? stageOfTask(ids[0]) : null;
+      headOf.set(shown[0].id, {
+        name: ids.length > 1 ? `${ids.length} tasks` : ids.length ? taskLabel(project, ids[0]) : "No task",
+        stage, count: shown.length, total: totalled(shown),
+      });
+    }
+  }
+  const hiddenWhy = hideBonuses && hideDone
+    ? "Everything here is a bonus or on a done task, and hidden."
+    : hideDone ? "Every line here is on a done task." : "Only bonuses here, and they are hidden.";
   const said = moneyText;
 
   const amount = Math.round(Number(form.amount) * 100);
@@ -184,12 +245,20 @@ export default function Earnings({
                  desc={sort.desc} opensDesc={opensDescending}
                  onChange={(key, desc) => setPicked({ key, desc })} />
       )}
-      {(bonusCount > 0 || hideBonuses) && (
+      {(bonusCount > 0 || hideBonuses || doneCount > 0 || hideDone) && (
         <div className="controls" style={{ marginTop: 0, marginBottom: 12 }}>
-          <label className="hide-switch">
-            <input type="checkbox" checked={hideBonuses} onChange={toggleHideBonuses} />
-            Hide bonuses{bonusCount > 0 && <span className="hide-count"> · {bonusCount}</span>}
-          </label>
+          {(doneCount > 0 || hideDone) && (
+            <label className="hide-switch">
+              <input type="checkbox" checked={hideDone} onChange={toggleHideDone} />
+              Hide done tasks{doneCount > 0 && <span className="hide-count"> · {doneCount}</span>}
+            </label>
+          )}
+          {(bonusCount > 0 || hideBonuses) && (
+            <label className="hide-switch">
+              <input type="checkbox" checked={hideBonuses} onChange={toggleHideBonuses} />
+              Hide bonuses{bonusCount > 0 && <span className="hide-count"> · {bonusCount}</span>}
+            </label>
+          )}
         </div>
       )}
       <div className="panel">
@@ -200,8 +269,8 @@ export default function Earnings({
           </div>
         )}
 
-        {hideBonuses && rows.length > 0 && listed.length === 0 && !adding && (
-          <div className="empty">Only bonuses here, and they are hidden.</div>
+        {rows.length > 0 && listed.length === 0 && !adding && (
+          <div className="empty">{hiddenWhy}</div>
         )}
         {listed.map((e) => {
           const ids = tasksOf(e);
@@ -212,8 +281,22 @@ export default function Earnings({
           const named = ids.length > 1
             ? `${ids.length} tasks`
             : ids.length === 1 ? (findTask(project, ids[0])?.label ?? "deleted task") : null;
+          const head = headOf.get(e.id);
+          const completion = partOf(e) === "completion";
+          const kindWord = completion ? "On completion" : KIND_WORD[e.kind] ?? e.kind;
           return (
-          <div className={`ern${isCancelled(e) ? " cancelled" : ""}`} key={e.id}>
+          <Fragment key={e.id}>
+          {head && (
+            <div className="ledger-group">
+              <span className="ledger-group-name">{head.name}</span>
+              {head.stage && head.stage !== STAGE.OPEN && <span className="tag">{STAGE_WORD[head.stage]}</span>}
+              <span className="ledger-group-meta">
+                {head.count} line{head.count === 1 ? "" : "s"}
+                {Object.entries(head.total).map(([cur, cents]) => ` · ${formatMoney(cents, cur)}`).join("")}
+              </span>
+            </div>
+          )}
+          <div className={`ern${isCancelled(e) ? " cancelled" : ""}`}>
             <span className="ern-main">
               <span className="ern-amt">{formatMoney(e.cents, e.currency)}</span>
               <span className="ern-meta">
@@ -227,7 +310,15 @@ export default function Earnings({
                     {named ?? "no task"}
                   </button>
                 ) : (named ?? "no task")}
-                {" · "}{partOf(e) === "completion" ? "On completion" : KIND_WORD[e.kind] ?? e.kind}
+                {" · "}
+                {/* What it was for can be said again: a bonus typed in as a
+                    per-item line would otherwise never leave with the bonuses.
+                    Not a completion line, whose name comes from its task. */}
+                {onSetKind && !completion ? (
+                  <button className="linkish" onClick={() => setRetyping(retyping === e.id ? null : e.id)}>
+                    {kindWord}
+                  </button>
+                ) : kindWord}
                 {e.units ? ` · ${e.units} × ${formatMoney(Math.round(e.cents / e.units), e.currency)}` : ""}
                 {e.note ? ` · ${e.note}` : ""}
               </span>
@@ -242,6 +333,16 @@ export default function Earnings({
                   {tasks.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
               )}
+              {retyping === e.id && (
+                <select className="inp mini" autoFocus value={e.kind}
+                        aria-label="What this money was for"
+                        onChange={(ev) => {
+                          onSetKind(e.id, ev.target.value);
+                          setRetyping(null);
+                        }}>
+                  {KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                </select>
+              )}
             </span>
             <span className="ern-actions">
               <select className="inp mini" value={isPending(e) ? PAY.PENDING : isCancelled(e) ? PAY.CANCELLED : PAY.PAID}
@@ -254,6 +355,7 @@ export default function Earnings({
               <button className="x" aria-label="Remove" onClick={() => onRemove(e.id)}>×</button>
             </span>
           </div>
+          </Fragment>
           );
         })}
 
