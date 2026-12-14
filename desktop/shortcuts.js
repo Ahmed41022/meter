@@ -10,12 +10,18 @@
  * taskbar, in the Start menu, on the desktop) is pointed at it.
  *
  * Only shortcuts whose target is this program are touched, and only their icon.
+ * And only shortcuts named after Meter are opened at all: there is no call to
+ * read other programs' shortcuts, and Electron 32 brought the whole app down (a
+ * failed CHECK, not an exception) reading some, such as a pinned Visual Studio
+ * Code one.
  */
 
 const crypto = require("crypto");
 const path = require("path");
 
 const ICON_FILE = /^app-icon-[0-9a-f]{12}\.ico$/;
+/** Meter.lnk, as Windows names a pinned copy, or "Meter (2).lnk", "Meter - Copy.lnk"… */
+const MINE = /^meter\b[^\\/]*\.lnk$/i;
 
 /** An .ico holding one PNG, as Windows has read them since Vista. */
 function icoFromPng(png) {
@@ -60,7 +66,7 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
     let names;
     try { names = fs.readdirSync(folder); } catch { continue; }
     for (const entry of names) {
-      if (!entry.toLowerCase().endsWith(".lnk")) continue;
+      if (!MINE.test(entry)) continue;
       const lnk = path.join(folder, entry);
       let link;
       try { link = shell.readShortcutLink(lnk); } catch { continue; }
@@ -79,4 +85,4 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
   return changed;
 }
 
-module.exports = { icoFromPng, shortcutFolders, pointShortcuts };
+module.exports = { icoFromPng, shortcutFolders, pointShortcuts, MINE };

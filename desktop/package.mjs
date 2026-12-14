@@ -21,7 +21,7 @@ const [appPath] = await packager({
   out: join(here, "out"),
   platform: "win32",
   arch: "x64",
-  electronVersion: "32.2.7",
+  electronVersion: "45.7.0",
   icon: join(here, "meter.ico"),
   overwrite: true,
   appVersion: "1.0.0",

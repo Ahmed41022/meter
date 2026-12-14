@@ -405,13 +405,15 @@ describe("the picked app icon on Windows shortcuts", () => {
     const links = {
       [nodePath.join(pinned, "Meter.lnk")]: { target: exe },
       [nodePath.join(pinned, "Chrome.lnk")]: { target: nodePath.join(root, "chrome.exe") },
+      [nodePath.join(pinned, "Meteor.lnk")]: { target: nodePath.join(root, "meteor.exe") },
       [nodePath.join(desktop, "Meter.lnk")]: { target: exe.toUpperCase() },
     };
     for (const f of Object.keys(links)) nodeFs.writeFileSync(f, "");
     nodeFs.writeFileSync(nodePath.join(dir, "app-icon-000000000000.ico"), "old");
     const written = [];
+    const read = [];
     const shell = {
-      readShortcutLink: (f) => ({ ...links[f] }),
+      readShortcutLink: (f) => { read.push(nodePath.basename(f)); return { ...links[f] }; },
       writeShortcutLink: (f, how, opts) => { written.push([nodePath.basename(nodePath.dirname(f)), how]); Object.assign(links[f], opts); return true; },
     };
     const run = () => pointShortcuts({ png: pngUrl, exe, dir, appData, home, fs: nodeFs, shell });
@@ -423,6 +425,8 @@ describe("the picked app icon on Windows shortcuts", () => {
     expect(icons[0]).toMatch(/^app-icon-[0-9a-f]{12}\.ico$/);
     expect(links[nodePath.join(pinned, "Meter.lnk")]).toMatchObject({ icon: nodePath.join(dir, icons[0]), iconIndex: 0 });
     expect(links[nodePath.join(pinned, "Chrome.lnk")].icon).toBeUndefined();
+    // Other programs' shortcuts are never even opened (reading some crashed Electron 32).
+    expect(read).toEqual(["Meter.lnk", "Meter.lnk"]);
     // Every start sends the icon again; shortcuts already on it are left alone.
     expect(run()).toBe(0);
     nodeFs.rmSync(root, { recursive: true, force: true });
