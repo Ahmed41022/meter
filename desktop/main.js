@@ -8,7 +8,8 @@ const {
 } = require("./migrate.js");
 const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = require("./web.js");
 const { guardUnsavedSettings } = require("./unsaved.js");
-const { pointShortcuts } = require("./shortcuts.js");
+const { execFile } = require("child_process");
+const { pointShortcuts, tellExplorer } = require("./shortcuts.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
  *  report, so anything fatal during startup is written down before it goes. */
@@ -340,6 +341,7 @@ if (primary) {
       pointShortcuts({
         png, exe: process.execPath, dir: app.getPath("userData"),
         appData: app.getPath("appData"), home: app.getPath("home"), fs, shell,
+        notify: (paths) => tellExplorer(paths, execFile),
       });
     } catch { /* the shortcuts keep the icon they had */ }
   });

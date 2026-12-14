@@ -375,7 +375,7 @@ describe("closing with settings not saved", () => {
 describe("the picked app icon on Windows shortcuts", () => {
   const nodeFs = req("node:fs");
   const nodePath = req("node:path");
-  const { icoFromPng, pointShortcuts } = req("../desktop/shortcuts.js");
+  const { icoFromPng, pointShortcuts, tellExplorer } = req("../desktop/shortcuts.js");
   // The first 24 bytes of a 256 by 256 PNG, then a little picture data.
   const png = Buffer.concat([
     Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
@@ -416,9 +416,12 @@ describe("the picked app icon on Windows shortcuts", () => {
       readShortcutLink: (f) => { read.push(nodePath.basename(f)); return { ...links[f] }; },
       writeShortcutLink: (f, how, opts) => { written.push([nodePath.basename(nodePath.dirname(f)), how]); Object.assign(links[f], opts); return true; },
     };
-    const run = () => pointShortcuts({ png: pngUrl, exe, dir, appData, home, fs: nodeFs, shell });
+    const told = [];
+    const run = () => pointShortcuts({ png: pngUrl, exe, dir, appData, home, fs: nodeFs, shell, notify: (p) => told.push(p) });
 
     expect(run()).toBe(2);
+    // Explorer is told which shortcuts changed, or the pinned button keeps the old picture.
+    expect(told).toEqual([[nodePath.join(pinned, "Meter.lnk"), nodePath.join(desktop, "Meter.lnk")]]);
     expect(written).toEqual([["TaskBar", "update"], ["Desktop", "update"]]);
     const icons = nodeFs.readdirSync(dir);
     expect(icons).toHaveLength(1); // the old picture is gone
@@ -429,6 +432,23 @@ describe("the picked app icon on Windows shortcuts", () => {
     expect(read).toEqual(["Meter.lnk", "Meter.lnk"]);
     // Every start sends the icon again; shortcuts already on it are left alone.
     expect(run()).toBe(0);
+    expect(told).toHaveLength(1);
     nodeFs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("tells Explorer about changed shortcuts through a hidden PowerShell, paths kept out of the command", () => {
+    const calls = [];
+    const fake = (cmd, args, opts) => calls.push({ cmd, args, opts });
+    tellExplorer([], fake);
+    expect(calls).toHaveLength(0);
+    const odd = "C:\\Users\\x\\Meter'; Remove-Item x.lnk";
+    tellExplorer(["C:\\a\\Meter.lnk", odd], fake, { PATH: "p" });
+    expect(calls).toHaveLength(1);
+    const [{ cmd, args, opts }] = calls;
+    expect(cmd).toBe("powershell.exe");
+    expect(opts.windowsHide).toBe(true);
+    expect(opts.env).toMatchObject({ PATH: "p", METER_SHORTCUTS: `C:\\a\\Meter.lnk\n${odd}` });
+    expect(args.join(" ")).toContain("SHChangeNotify");
+    expect(args.join(" ")).not.toContain("Meter.lnk");
   });
 });

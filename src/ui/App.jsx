@@ -297,7 +297,7 @@ export default function App({ store: injectedStore }) {
   useAutoUpdate({ newerSeen: relay.newerBuild, flash });
   // The page around the app, and the desktop window's title bar, in the theme
   // the app is showing rather than the one the system is.
-  useShellTheme(theme, ready);
+  useShellTheme(theme, ready, lookId);
   // The icon on the tab and the window; and on a style's own menu, the one
   // picked, unless it is that style's own mark (drawn there in its colours).
   const markIcon = useAppIcon(iconChoice, lookById(lookId).id);

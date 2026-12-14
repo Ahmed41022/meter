@@ -14,6 +14,11 @@
  * read other programs' shortcuts, and Electron 32 brought the whole app down (a
  * failed CHECK, not an exception) reading some, such as a pinned Visual Studio
  * Code one.
+ *
+ * Changing a shortcut on disk is not enough on its own: Explorer keeps the
+ * pinned button's picture until it is told the shortcut changed, so the button
+ * stayed on the old icon until the next sign-in. Electron has no call for that,
+ * so a hidden PowerShell sends Windows the notice (tellExplorer).
  */
 
 const crypto = require("crypto");
@@ -47,21 +52,43 @@ const shortcutFolders = (appData, home) => [
   path.join(home, "Desktop"),
 ];
 
+/**
+ * What tellExplorer runs: SHChangeNotify for each changed shortcut, then once
+ * for "icons changed". The paths come in through an environment variable, so
+ * no file name is ever part of the command itself.
+ */
+const NOTIFY_SCRIPT = [
+  "Add-Type -Namespace MeterShell -Name Notify -MemberDefinition '[DllImport(\"shell32.dll\", CharSet=CharSet.Unicode)] public static extern void SHChangeNotify(int e, uint f, string a, System.IntPtr b);'",
+  "foreach ($p in ($env:METER_SHORTCUTS -split \"`n\")) { if ($p) { [MeterShell.Notify]::SHChangeNotify(0x2000, 0x5, $p, [System.IntPtr]::Zero) } }",
+  "[MeterShell.Notify]::SHChangeNotify(0x8000000, 0x1000, $null, [System.IntPtr]::Zero)",
+].join("; ");
+
+/** Tell Explorer these shortcuts changed, so the taskbar redraws them now. */
+function tellExplorer(paths, execFile, env = process.env) {
+  if (!paths.length) return;
+  execFile(
+    "powershell.exe",
+    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", NOTIFY_SCRIPT],
+    { windowsHide: true, env: { ...env, METER_SHORTCUTS: paths.join("\n") } },
+    () => { /* the old picture stays until the next sign-in, as before */ },
+  );
+}
+
 const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
 
 /**
  * Write the icon (a PNG data URL already checked by web.js) as an .ico in
  * `dir` and point this program's shortcuts at it. A new name per picture, so
  * Windows' icon cache cannot keep showing the last one. Returns how many
- * shortcuts changed.
+ * shortcuts changed, and hands their paths to `notify` when there are any.
  */
-function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
+function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify }) {
   const ico = icoFromPng(Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
   const name = `app-icon-${crypto.createHash("sha256").update(ico).digest("hex").slice(0, 12)}.ico`;
   const file = path.join(dir, name);
   if (!fs.existsSync(file)) fs.writeFileSync(file, ico);
 
-  let changed = 0;
+  const changed = [];
   for (const folder of shortcutFolders(appData, home)) {
     let names;
     try { names = fs.readdirSync(folder); } catch { continue; }
@@ -72,7 +99,7 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
       try { link = shell.readShortcutLink(lnk); } catch { continue; }
       if (!link?.target || !same(link.target, exe)) continue;
       if (link.icon && same(link.icon, file)) continue;
-      try { if (shell.writeShortcutLink(lnk, "update", { icon: file, iconIndex: 0 })) changed += 1; } catch { /* keep it as it is */ }
+      try { if (shell.writeShortcutLink(lnk, "update", { icon: file, iconIndex: 0 })) changed.push(lnk); } catch { /* keep it as it is */ }
     }
   }
 
@@ -82,7 +109,10 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
       try { fs.rmSync(path.join(dir, old), { force: true }); } catch { /* left for next time */ }
     }
   }
-  return changed;
+  if (changed.length && notify) {
+    try { notify(changed); } catch { /* the picture is on the shortcuts either way */ }
+  }
+  return changed.length;
 }
 
-module.exports = { icoFromPng, shortcutFolders, pointShortcuts, MINE };
+module.exports = { icoFromPng, shortcutFolders, pointShortcuts, tellExplorer, MINE };
