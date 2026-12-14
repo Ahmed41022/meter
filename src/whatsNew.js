@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.16.3",
+    at: "2026-12-14",
+    news: [
+      ["Recent and Hide done in more lists", "The list of totals per task sorts by Recent and hides done tasks; the earnings list groups lines by Recent tasks and hides lines on done tasks."],
+      ["Say what money was for", "Click a line's kind in the earnings list (Per accepted item, Bonus, Adjustment) to change it, so a bonus saved as an item can be hidden with the bonuses."],
+      ["Taskbar icon and scrollbar", "A new app icon shows on a pinned taskbar button straight away, and the scrollbar takes the theme's colours."],
+    ],
+  },
+  {
     version: "1.16.2",
     at: "2026-12-14",
     news: [
