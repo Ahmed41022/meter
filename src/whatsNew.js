@@ -9,6 +9,13 @@
  */
 export const RELEASES = [
   {
+    version: "1.16.2",
+    at: "2026-12-14",
+    news: [
+      ["A newer desktop app", "The Windows app runs on a current Electron with its security fixes, and no longer closes on start because of another program's shortcut."],
+    ],
+  },
+  {
     version: "1.16.1",
     at: "2026-12-14",
     news: [

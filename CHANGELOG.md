@@ -7,6 +7,19 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.16.2] — 2026-12-14
+
+### Fixed
+
+- The desktop app in 1.16.1 closed as soon as it started on some machines: it
+  read every shortcut on the taskbar, in the Start menu and on the desktop, and
+  one of another program's could crash it. It now opens only Meter's own.
+
+### Changed
+
+- The desktop app is built on Electron 45.7.0 (from 32.2.7, which no longer
+  gets security fixes).
+
 ## [1.16.1] — 2026-12-14
 
 ### Fixed
@@ -1106,7 +1119,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.16.1...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.16.2...HEAD
+[1.16.2]: https://github.com/Ahmed41022/meter/compare/v1.16.1...v1.16.2
 [1.16.1]: https://github.com/Ahmed41022/meter/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Ahmed41022/meter/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Ahmed41022/meter/compare/v1.14.0...v1.15.0
