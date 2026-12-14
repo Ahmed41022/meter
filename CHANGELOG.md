@@ -7,6 +7,15 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.16.1] — 2026-12-14
+
+### Fixed
+
+- The picked **app icon** now shows on a pinned taskbar button. Windows draws a
+  pinned button with its shortcut's icon, not the window's, so the desktop app
+  points Meter's own shortcuts (pinned, Start menu, desktop) at the picked icon.
+- Pocket's side rail no longer shows a scrollbar.
+
 ## [1.16.0] — 2026-12-14
 
 ### Added
@@ -1097,7 +1106,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.16.1...HEAD
+[1.16.1]: https://github.com/Ahmed41022/meter/compare/v1.16.0...v1.16.1
 [1.16.0]: https://github.com/Ahmed41022/meter/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Ahmed41022/meter/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Ahmed41022/meter/compare/v1.13.0...v1.14.0
