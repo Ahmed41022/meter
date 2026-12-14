@@ -1,0 +1,82 @@
+"use strict";
+
+/**
+ * The app icon picked in Settings, on Windows shortcuts.
+ *
+ * A window's own icon (win.setIcon) is not what a pinned taskbar button shows:
+ * Windows draws a pinned button, and the button the running window joins, with
+ * the pinned shortcut's icon. So the picked icon is written as an .ico next to
+ * the ledger, and every shortcut that starts this Meter.exe (pinned to the
+ * taskbar, in the Start menu, on the desktop) is pointed at it.
+ *
+ * Only shortcuts whose target is this program are touched, and only their icon.
+ */
+
+const crypto = require("crypto");
+const path = require("path");
+
+const ICON_FILE = /^app-icon-[0-9a-f]{12}\.ico$/;
+
+/** An .ico holding one PNG, as Windows has read them since Vista. */
+function icoFromPng(png) {
+  const width = png.length >= 24 ? png.readUInt32BE(16) : 0;
+  const height = png.length >= 24 ? png.readUInt32BE(20) : 0;
+  const head = Buffer.alloc(22);
+  head.writeUInt16LE(0, 0); // reserved
+  head.writeUInt16LE(1, 2); // an icon, not a cursor
+  head.writeUInt16LE(1, 4); // one picture
+  head.writeUInt8(width >= 256 ? 0 : width, 6); // 0 stands for 256
+  head.writeUInt8(height >= 256 ? 0 : height, 7);
+  head.writeUInt16LE(1, 10); // colour planes
+  head.writeUInt16LE(32, 12); // bits per pixel
+  head.writeUInt32LE(png.length, 14);
+  head.writeUInt32LE(22, 18); // where the picture starts
+  return Buffer.concat([head, png]);
+}
+
+/** The folders Windows keeps shortcuts in that may start Meter. */
+const shortcutFolders = (appData, home) => [
+  path.join(appData, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar"),
+  path.join(appData, "Microsoft", "Windows", "Start Menu", "Programs"),
+  path.join(home, "Desktop"),
+];
+
+const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+
+/**
+ * Write the icon (a PNG data URL already checked by web.js) as an .ico in
+ * `dir` and point this program's shortcuts at it. A new name per picture, so
+ * Windows' icon cache cannot keep showing the last one. Returns how many
+ * shortcuts changed.
+ */
+function pointShortcuts({ png, exe, dir, appData, home, fs, shell }) {
+  const ico = icoFromPng(Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
+  const name = `app-icon-${crypto.createHash("sha256").update(ico).digest("hex").slice(0, 12)}.ico`;
+  const file = path.join(dir, name);
+  if (!fs.existsSync(file)) fs.writeFileSync(file, ico);
+
+  let changed = 0;
+  for (const folder of shortcutFolders(appData, home)) {
+    let names;
+    try { names = fs.readdirSync(folder); } catch { continue; }
+    for (const entry of names) {
+      if (!entry.toLowerCase().endsWith(".lnk")) continue;
+      const lnk = path.join(folder, entry);
+      let link;
+      try { link = shell.readShortcutLink(lnk); } catch { continue; }
+      if (!link?.target || !same(link.target, exe)) continue;
+      if (link.icon && same(link.icon, file)) continue;
+      try { if (shell.writeShortcutLink(lnk, "update", { icon: file, iconIndex: 0 })) changed += 1; } catch { /* keep it as it is */ }
+    }
+  }
+
+  // Earlier pictures no shortcut uses any more.
+  for (const old of fs.readdirSync(dir)) {
+    if (ICON_FILE.test(old) && old !== name) {
+      try { fs.rmSync(path.join(dir, old), { force: true }); } catch { /* left for next time */ }
+    }
+  }
+  return changed;
+}
+
+module.exports = { icoFromPng, shortcutFolders, pointShortcuts };

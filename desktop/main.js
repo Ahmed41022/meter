@@ -8,6 +8,7 @@ const {
 } = require("./migrate.js");
 const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = require("./web.js");
 const { guardUnsavedSettings } = require("./unsaved.js");
+const { pointShortcuts } = require("./shortcuts.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
  *  report, so anything fatal during startup is written down before it goes. */
@@ -322,8 +323,10 @@ if (primary) {
   });
 
   // The app icon picked in Settings, for the window and its taskbar button.
-  // Only from the main window, and only a PNG: see web.js. The shortcut and
-  // the program file keep the icon they were built with.
+  // Only from the main window, and only a PNG: see web.js. On Windows a pinned
+  // taskbar button shows its shortcut's icon, not the window's, so this
+  // program's shortcuts are pointed at the same picture (shortcuts.js). The
+  // program file keeps the icon it was built with.
   ipcMain.on("meter:icon", (event, input) => {
     if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
     const png = iconData(input);
@@ -332,6 +335,13 @@ if (primary) {
       const image = nativeImage.createFromDataURL(png);
       if (!image.isEmpty()) win.setIcon(image);
     } catch { /* a picture the system will not take: keep the one it has */ }
+    if (process.platform !== "win32") return;
+    try {
+      pointShortcuts({
+        png, exe: process.execPath, dir: app.getPath("userData"),
+        appData: app.getPath("appData"), home: app.getPath("home"), fs, shell,
+      });
+    } catch { /* the shortcuts keep the icon they had */ }
   });
 
   app.whenReady().then(async () => {

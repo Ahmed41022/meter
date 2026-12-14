@@ -371,3 +371,60 @@ describe("closing with settings not saved", () => {
     expect(seen.stayed).toBe(1);
   });
 });
+
+describe("the picked app icon on Windows shortcuts", () => {
+  const nodeFs = req("node:fs");
+  const nodePath = req("node:path");
+  const { icoFromPng, pointShortcuts } = req("../desktop/shortcuts.js");
+  // The first 24 bytes of a 256 by 256 PNG, then a little picture data.
+  const png = Buffer.concat([
+    Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
+    Buffer.from([0, 0, 1, 0, 0, 0, 1, 0]),
+    Buffer.from("picture"),
+  ]);
+  const pngUrl = `data:image/png;base64,${png.toString("base64")}`;
+
+  it("wraps the PNG in a one-picture .ico", () => {
+    const ico = icoFromPng(png);
+    expect([ico.readUInt16LE(2), ico.readUInt16LE(4)]).toEqual([1, 1]);
+    expect([ico[6], ico[7]]).toEqual([0, 0]); // 256 is written as 0
+    expect(ico.readUInt32LE(14)).toBe(png.length);
+    expect(ico.readUInt32LE(18)).toBe(22);
+    expect(ico.subarray(22).equals(png)).toBe(true);
+  });
+
+  it("points only this program's shortcuts at the picture, and only once", () => {
+    const root = nodeFs.mkdtempSync(nodePath.join(tmpdir(), "meter-icon-"));
+    const appData = nodePath.join(root, "Roaming");
+    const home = nodePath.join(root, "home");
+    const dir = nodePath.join(appData, "Meter");
+    const pinned = nodePath.join(appData, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar");
+    const desktop = nodePath.join(home, "Desktop");
+    for (const d of [dir, pinned, desktop]) nodeFs.mkdirSync(d, { recursive: true });
+    const exe = nodePath.join(root, "Meter-win32-x64", "Meter.exe");
+    const links = {
+      [nodePath.join(pinned, "Meter.lnk")]: { target: exe },
+      [nodePath.join(pinned, "Chrome.lnk")]: { target: nodePath.join(root, "chrome.exe") },
+      [nodePath.join(desktop, "Meter.lnk")]: { target: exe.toUpperCase() },
+    };
+    for (const f of Object.keys(links)) nodeFs.writeFileSync(f, "");
+    nodeFs.writeFileSync(nodePath.join(dir, "app-icon-000000000000.ico"), "old");
+    const written = [];
+    const shell = {
+      readShortcutLink: (f) => ({ ...links[f] }),
+      writeShortcutLink: (f, how, opts) => { written.push([nodePath.basename(nodePath.dirname(f)), how]); Object.assign(links[f], opts); return true; },
+    };
+    const run = () => pointShortcuts({ png: pngUrl, exe, dir, appData, home, fs: nodeFs, shell });
+
+    expect(run()).toBe(2);
+    expect(written).toEqual([["TaskBar", "update"], ["Desktop", "update"]]);
+    const icons = nodeFs.readdirSync(dir);
+    expect(icons).toHaveLength(1); // the old picture is gone
+    expect(icons[0]).toMatch(/^app-icon-[0-9a-f]{12}\.ico$/);
+    expect(links[nodePath.join(pinned, "Meter.lnk")]).toMatchObject({ icon: nodePath.join(dir, icons[0]), iconIndex: 0 });
+    expect(links[nodePath.join(pinned, "Chrome.lnk")].icon).toBeUndefined();
+    // Every start sends the icon again; shortcuts already on it are left alone.
+    expect(run()).toBe(0);
+    nodeFs.rmSync(root, { recursive: true, force: true });
+  });
+});
