@@ -31,6 +31,16 @@ function titleBarColors(input) {
   return HEX.test(color ?? "") && HEX.test(symbol ?? "") ? { color, symbolColor: symbol } : null;
 }
 
+/** The biggest icon the page may send: a 256 px PNG is a few tens of KB. */
+const ICON_MAX = 512 * 1024;
+const PNG_URL = /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/;
+
+/** The window icon as the page asked for it (a PNG data URL), or null. Checked
+ *  for the same reason as the colours: the page is remote. */
+function iconData(input) {
+  return typeof input === "string" && input.length <= ICON_MAX && PNG_URL.test(input) ? input : null;
+}
+
 /** Shown when the hosted app cannot be reached and has never been kept for
  *  offline use: the one case with nothing to show. */
 const offlinePage = (dark) => {
@@ -43,4 +53,4 @@ main{max-width:420px;margin:0 auto;padding:30vh 24px 0}a{color:#18A87A;font-weig
 <p><a href="${APP_URL}">Try again</a></p></main></body></html>`)}`;
 };
 
-module.exports = { APP_URL, APP_ORIGIN, isAppPage, titleBarColors, offlinePage };
+module.exports = { APP_URL, APP_ORIGIN, isAppPage, titleBarColors, iconData, offlinePage };

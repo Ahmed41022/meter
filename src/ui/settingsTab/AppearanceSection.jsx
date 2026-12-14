@@ -1,4 +1,5 @@
 import ThemeSwitch from "../ThemeSwitch.jsx";
+import AppIconPick from "./AppIconPick.jsx";
 
 /**
  * How the app looks on THIS device.
@@ -10,9 +11,10 @@ import ThemeSwitch from "../ThemeSwitch.jsx";
  * and does not sync.
  *
  * The style, where there is more than one to pick from, is the same kind of
- * choice: per device, and each style has its own light and dark.
+ * choice: per device, and each style has its own light and dark. So is the
+ * app icon, which can follow the style.
  */
-export default function AppearanceSection({ theme, onTheme, looks = [], look, onLook }) {
+export default function AppearanceSection({ theme, onTheme, looks = [], look, onLook, icon, onIcon }) {
   return (
     <section className="settings-sec" aria-labelledby="settings-appearance">
       <h2 className="settings-title" id="settings-appearance">Appearance</h2>
@@ -29,6 +31,7 @@ export default function AppearanceSection({ theme, onTheme, looks = [], look, on
           ))}
         </div>
       )}
+      {onIcon && <AppIconPick icon={icon} look={look} onIcon={onIcon} />}
     </section>
   );
 }

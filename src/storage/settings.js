@@ -16,6 +16,18 @@ export const SETTING = {
   /** Which style the app is drawn in (see ui/looks/). Per device, like the
    *  theme: a phone and a desk can each wear the one that suits them. */
   LOOK: "meter:look",
+  /** Whether a style's side menu is kept open with its names ("open") or left
+   *  as a rail of icons (unset). Per device: a wide desk has room for it, a
+   *  laptop at 150% does not. */
+  SIDE: "meter:side",
+  /** The app icon picked on this device (see ui/appIcon.js), or unset for the
+   *  default. Per device, like the style it may follow. */
+  ICON: "meter:icon",
+  /** Whether a project's ledger leaves out the sessions of tasks already
+   *  handed in, accepted or rejected ("1"), and whether its earnings leave out
+   *  bonuses ("1"). Per device: what is worth seeing differs by screen. */
+  HIDE_DONE_TASKS: "meter:hide-done-tasks",
+  HIDE_BONUSES: "meter:hide-bonuses",
   /** The span this device last looked at on the Overview. Per device, not work,
    *  so it is not in the ledger. It is what the synced default "last used"
    *  (the `overviewPeriod` preference, see domain/prefs.js) means: when that

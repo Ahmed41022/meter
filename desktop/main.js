@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, shell, ipcMain, nativeTheme } = require("electron");
+const { app, BrowserWindow, dialog, shell, ipcMain, nativeTheme, nativeImage } = require("electron");
 const path = require("path");
 const fs = require("fs");
 const { hasRunningSession, STORE_KEY } = require("./running.js");
@@ -6,7 +6,7 @@ const { start, PORT, ORIGIN } = require("./server.js");
 const {
   migrationPlan, readScript, writeScript, webMigrationPlan, readPrefixScript,
 } = require("./migrate.js");
-const { APP_URL, isAppPage, titleBarColors, offlinePage } = require("./web.js");
+const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = require("./web.js");
 const { guardUnsavedSettings } = require("./unsaved.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
@@ -319,6 +319,19 @@ if (primary) {
       win.setTitleBarOverlay(colors);
       win.setBackgroundColor(colors.color);
     } catch { /* an older Electron without the overlay: nothing to colour */ }
+  });
+
+  // The app icon picked in Settings, for the window and its taskbar button.
+  // Only from the main window, and only a PNG: see web.js. The shortcut and
+  // the program file keep the icon they were built with.
+  ipcMain.on("meter:icon", (event, input) => {
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+    const png = iconData(input);
+    if (!png) return;
+    try {
+      const image = nativeImage.createFromDataURL(png);
+      if (!image.isEmpty()) win.setIcon(image);
+    } catch { /* a picture the system will not take: keep the one it has */ }
   });
 
   app.whenReady().then(async () => {

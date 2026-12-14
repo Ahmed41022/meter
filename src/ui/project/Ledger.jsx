@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { elapsedMs, isOpen, isRunning, startedAt } from "../../domain/time.js";
 import { formatDuration, formatMoney, formatShortDuration } from "../../domain/money.js";
 import { PAY, earnedFrom, isCancelled, isPending, priceFor } from "../../domain/earnings.js";
@@ -11,8 +11,10 @@ import TaskPrompt from "../TaskPrompt.jsx";
 import SessionEditor from "../SessionEditor.jsx";
 import ManualSession from "../ManualSession.jsx";
 import {
-  SESSION_ORDERS, currenciesOf, groupOrder, opensDescending, orderByMoneyIn, orderByNumber,
+  SESSION_ORDERS, currenciesOf, groupByRecentTask, groupOrder, opensDescending, orderByMoneyIn, orderByNumber,
 } from "../../domain/order.js";
+import { STAGE, STAGE_WORD, taskStage } from "../../domain/taskStage.js";
+import { SETTING, loadSetting, saveSetting } from "../../storage/settings.js";
 import SortBar from "../SortBar.jsx";
 import { date, time } from "./format.js";
 import { currenciesByValue } from "../../domain/performance.js";
@@ -70,6 +72,13 @@ export default function Ledger({
   // page is left.
   const [picked, setPicked] = useState(null);
   const sort = picked ?? { key: defaultSort, desc: opensDescending(defaultSort) };
+  // Sessions of finished tasks left out, remembered on this device.
+  const [hideDone, setHideDone] = useState(() => loadSetting(SETTING.HIDE_DONE_TASKS) === "1");
+  const toggleHideDone = () => {
+    saveSetting(SETTING.HIDE_DONE_TASKS, hideDone ? null : "1");
+    setHideDone(!hideDone);
+    setSelected([]);
+  };
 
   // The ledger shows both kinds; the totals above keep them apart.
   const ordered = [...sessions, ...idleSessions].sort((a, b) => startedAt(b) - startedAt(a));
@@ -96,15 +105,46 @@ export default function Ledger({
     : orderByMoneyIn(rows, moneyOf, {
       desc: sort.desc, groups: groupOrder(currenciesOf(rows, moneyOf), hoursBy),
     }, fx.settings));
-  // The ledger is one flat list, so a sort needs no day headings to give up.
+  /** Whether a session's task is finished with: handed in, accepted or
+   *  rejected. Sessions with no task are never finished. */
+  const doneTask = (s) => {
+    const task = s.taskId ? findTask(project, s.taskId) : null;
+    return Boolean(task) && taskStage(project, task, earnings) !== STAGE.OPEN;
+  };
+  // A task picked to filter by is shown whatever its stage: picking it is
+  // asking to see it.
+  const hiding = hideDone && !filterTask;
+  const kept = hiding ? ordered.filter((s) => !doneTask(s)) : ordered;
+  const doneCount = filterTask ? 0 : ordered.filter(doneTask).length;
+  // Recent tasks gathers the sessions under their task, the task last worked
+  // first, with a line naming each; the other orders are one flat list.
   // Newest turned round is oldest first.
-  const arranged = sort.key === "amount"
-    ? byAmount(ordered)
-    : orderByNumber(ordered, startedAt, sort.desc);
+  const groups = sort.key === "tasks"
+    ? groupByRecentTask(kept, (s) => s.taskId || null, startedAt, sort.desc)
+    : null;
+  const arranged = groups
+    ? groups.flatMap((g) => g.rows)
+    : sort.key === "amount"
+      ? byAmount(kept)
+      : orderByNumber(kept, startedAt, sort.desc);
   const visible = filterTask
     ? arranged.filter((s) =>
         filterTask === UNASSIGNED ? !s.taskId : s.taskId === filterTask)
     : arranged;
+  /** The line over the first session of each task, under Recent tasks. */
+  const headOf = new Map();
+  if (groups && !filterTask) {
+    for (const g of groups) {
+      if (!g.rows.length) continue;
+      const ms = g.rows.reduce((sum, x) => sum + elapsedMs(x, now), 0);
+      const task = g.key ? findTask(project, g.key) : null;
+      headOf.set(g.rows[0].id, {
+        name: g.key ? taskLabel(project, g.key) : w.noTask,
+        stage: task ? taskStage(project, task, earnings) : null,
+        count: g.rows.length, ms,
+      });
+    }
+  }
   const showLedger = ledgerOpen ?? (visible.length <= LEDGER_AUTO_COLLAPSE && !filterTask);
   // The session the editor is open on, for as long as it exists. Deleted from
   // its own row while the form is open, it has no times left to read, and a
@@ -262,14 +302,22 @@ export default function Ledger({
         </div>
       )}
 
-      {showLedger && visible.length > 1 && (
+      {showLedger && (visible.length > 1 || doneCount > 0 || hiding) && (
         <div className="controls" style={{ marginTop: 0, marginBottom: 12 }}>
-          <button className="btn ghost"
-                  onClick={() => setSelected(
-                    selected.length === visible.length ? [] : visible.map((x) => x.id)
-                  )}>
-            {selected.length === visible.length ? "Deselect all" : `Select all ${visible.length}`}
-          </button>
+          {visible.length > 1 && (
+            <button className="btn ghost"
+                    onClick={() => setSelected(
+                      selected.length === visible.length ? [] : visible.map((x) => x.id)
+                    )}>
+              {selected.length === visible.length ? "Deselect all" : `Select all ${visible.length}`}
+            </button>
+          )}
+          {(doneCount > 0 || hiding) && (
+            <label className="hide-switch">
+              <input type="checkbox" checked={hiding} onChange={toggleHideDone} />
+              Hide done tasks{doneCount > 0 && <span className="hide-count"> · {doneCount} session{doneCount === 1 ? "" : "s"}</span>}
+            </label>
+          )}
         </div>
       )}
 
@@ -298,9 +346,22 @@ export default function Ledger({
       <div className="panel">
         {visible.length === 0 ? (
           <div className="empty">
-            {filterTask ? w.emptyFiltered : w.emptyLedger}
+            {filterTask ? w.emptyFiltered : hiding && ordered.length ? "Every session here is on a done task." : w.emptyLedger}
           </div>
         ) : visible.map((s) => (
+          <Fragment key={s.id}>
+          {headOf.has(s.id) && (() => {
+            const h = headOf.get(s.id);
+            return (
+              <div className="ledger-group">
+                <span className="ledger-group-name">{h.name}</span>
+                {h.stage && h.stage !== STAGE.OPEN && <span className="tag">{STAGE_WORD[h.stage]}</span>}
+                <span className="ledger-group-meta">
+                  {h.count} session{h.count === 1 ? "" : "s"} · {formatShortDuration(h.ms)}
+                </span>
+              </div>
+            );
+          })()}
           <div className={"row pick" + (isIdle(s) ? " is-idle" : "")
                  + (isCancelled(s) ? " is-void" : "")
                  + (selected.includes(s.id) ? " sel" : "")
@@ -375,6 +436,7 @@ export default function Ledger({
             </span>
             <button className="x" aria-label="Remove session" onClick={() => onDeleteSession(s.id)}>×</button>
           </div>
+          </Fragment>
         ))}
       </div>
       )}

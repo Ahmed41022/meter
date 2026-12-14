@@ -27,6 +27,7 @@ const DARK = `
   --pk-soft:#211E36;
   --pk-on-white:#4A3BE0; --pk-glow:#000000;
   --pk-mark-1:#4A3BE0; --pk-mark-2:#8F3FE0;
+  --pk-side:#16142B; --pk-side-edge:#25223F; --pk-side-on:#25223F;
   color-scheme:dark;
 `;
 
@@ -56,17 +57,21 @@ ${P} {
   --pk-soft:#F7F6FC;
   --pk-white:#FFFFFF; --pk-on-white:#5B4BFF; --pk-coral:#FF7A59; --pk-sun:#E9A400; --pk-glow:#5B4BFF;
   --pk-mark-1:#5B4BFF; --pk-mark-2:#A35BFF; --pk-mark-knob:#FFC83D;
+  --pk-side:#E8E4F8; --pk-side-edge:#DCD6F1; --pk-side-on:#FFFFFF;
   padding:0;
 }
 @media (prefers-color-scheme: dark) { ${P}:not([data-theme="light"]) { ${DARK} } }
 ${P}[data-theme="dark"] { ${DARK} }
 
 /* ---- the frame: side bar, main column, bottom bar on a phone ---- */
-${P} .pk{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;}
-${P} .pk-side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;
-  padding:calc(26px + env(titlebar-area-height, 0px)) 16px 20px calc(16px + env(safe-area-inset-left));}
-${P} .pk-logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 8px 22px;}
-${P} .pk-logo .meter-mark{width:32px;height:32px;flex:none;}
+${P} .pk{display:grid;grid-template-columns:84px minmax(0,1fr);min-height:100vh;}
+/* The rail: a shade apart from the page, each tab's name under its icon. */
+${P} .pk-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:calc(22px + env(titlebar-area-height, 0px)) 10px 16px calc(10px + env(safe-area-inset-left));
+  background:var(--pk-side);border-right:1px solid var(--pk-side-edge);overflow-y:auto;z-index:40;}
+${P} .pk-logo{display:flex;align-items:center;gap:0;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 0 18px;}
+${P} .pk-logo-word{display:none;}
+${P} .pk-logo .meter-mark{width:36px;height:36px;flex:none;}
 /* the mark: Pocket's tile, the app icon's dial in white, a sun knob, a coral hub */
 ${P} .mk-pocket .mk-s1{stop-color:var(--pk-mark-1);}
 ${P} .mk-pocket .mk-s2{stop-color:var(--pk-mark-2);}
@@ -75,14 +80,17 @@ ${P} .mk-pocket .mk-track{stroke-opacity:.28;}
 ${P} .mk-pocket .mk-needle{fill:var(--pk-white);stroke:var(--pk-white);stroke-width:12;stroke-linejoin:round;}
 ${P} .mk-pocket .mk-knob{fill:var(--pk-mark-knob);stroke:var(--pk-white);stroke-width:12;}
 ${P} .mk-pocket .mk-hub{fill:var(--pk-coral);}
-${P} .pk-nav{display:flex;flex-direction:column;gap:4px;}
-${P} .pk-navbtn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:16px;border:0;
-  background:none;color:var(--muted);font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-align:left;}
-${P} .pk-navbtn:hover{color:var(--ink);}
-${P} .pk-navbtn.on{background:var(--card);color:var(--jade);box-shadow:var(--shadow);}
+${P} .pk-nav{display:flex;flex-direction:column;align-items:center;gap:6px;}
+${P} .pk-navbtn, ${P} .pk-sidetoggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;
+  padding:8px 0 7px;border-radius:16px;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:700;
+  line-height:1.1;cursor:pointer;text-align:center;flex:none;}
+${P} .pk-sidetoggle{margin-top:auto;}
+${P} .pk-navbtn:hover, ${P} .pk-sidetoggle:hover{color:var(--ink);}
+${P} .pk-navbtn.on{background:var(--pk-side-on);color:var(--jade);box-shadow:var(--shadow);}
+${P} .pk-sidescrim{display:none;}
 ${P} .pk svg, ${P} .pk-tabbar svg, ${P} .pk-more svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;flex:none;}
-${P} .pk-main{min-width:0;padding:calc(26px + env(titlebar-area-height, 0px)) calc(30px + env(safe-area-inset-right)) 60px 6px;}
+${P} .pk-main{grid-column:2;min-width:0;padding:calc(26px + env(titlebar-area-height, 0px)) calc(30px + env(safe-area-inset-right)) 60px 24px;}
 ${P} .pk-inner{max-width:880px;margin:0 auto;}
 ${P} .pk-hello{margin-bottom:20px;}
 ${P} .pk-eyebrow{display:block;color:var(--muted);font-size:14px;font-weight:500;}
@@ -148,7 +156,7 @@ ${P} .segmented, ${P} .tabs{border-radius:999px;background:var(--line);}
 ${P} .seg, ${P} .tab{border-radius:999px;}
 ${P} .tag, ${P} .state, ${P} .chip{border-radius:999px;}
 ${P} .eyebrow{letter-spacing:.06em;}
-${P} .look-opt{border-radius:18px;}
+${P} .look-opt, ${P} .icon-opt{border-radius:18px;}
 ${P} .foot{margin-top:40px;}
 
 /* Work and Life: the project cards two to a row where there is room. */
@@ -162,16 +170,30 @@ ${P} .pk-work .stack > *, ${P} .pk-life .stack > *{margin:0;}
   ${P} .pk-today > .sec:nth-child(-n+2){grid-column:auto;}
 }
 
-/* A window between a phone and a desk (a laptop at 150%, a half-screen window):
-   the side bar keeps only its icons, so the screen gets the room, and the
-   names show on hover. */
+/* The menu opened. On a wide window it takes its room and moves the page over;
+   between a phone and a desk (a laptop at 150%, a half-screen window) there is
+   no room to give, so it lies over the page until a tab is picked. */
+@media (min-width: 1081px) {
+  ${P} .pk.pk-open{grid-template-columns:232px minmax(0,1fr);}
+  ${P} .pk.pk-open .pk-side{align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
+  ${P} .pk.pk-open .pk-logo{gap:10px;margin:0 8px 22px;}
+  ${P} .pk.pk-open .pk-logo-word{display:inline;}
+  ${P} .pk.pk-open .pk-nav{align-items:stretch;gap:4px;}
+  ${P} .pk.pk-open .pk-navbtn, ${P} .pk.pk-open .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
+    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
+  ${P} .pk.pk-open .pk-main{padding-left:6px;}
+}
 @media (min-width: 641px) and (max-width: 1080px) {
-  ${P} .pk{grid-template-columns:84px minmax(0,1fr);}
-  ${P} .pk-side{padding-left:calc(12px + env(safe-area-inset-left));padding-right:12px;align-items:center;}
-  ${P} .pk-logo{font-size:0;gap:0;margin:0 0 22px;}
-  ${P} .pk-nav{align-items:center;}
-  ${P} .pk-navbtn{font-size:0;gap:0;width:52px;height:48px;padding:0;justify-content:center;}
-  ${P} .pk-main{padding-left:10px;}
+  ${P} .pk.pk-peek .pk-side{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:60;border-right:0;border-radius:0 26px 26px 0;
+    box-shadow:0 18px 60px -10px rgba(20,10,60,.45);}
+  ${P} .pk.pk-peek .pk-side{align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
+  ${P} .pk.pk-peek .pk-logo{gap:10px;margin:0 8px 22px;}
+  ${P} .pk.pk-peek .pk-logo-word{display:inline;}
+  ${P} .pk.pk-peek .pk-nav{align-items:stretch;gap:4px;}
+  ${P} .pk.pk-peek .pk-navbtn, ${P} .pk.pk-peek .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
+    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
+  ${P} .pk-sidescrim{display:block;position:fixed;inset:0;z-index:55;border:0;padding:0;background:rgba(14,12,26,.35);}
+  ${P} .pk-main{padding-left:14px;}
 }
 /* Narrower still: the big cards and the to-do list and goals one under the
    other, rather than each squeezed to a column too thin for its figures. */
@@ -183,8 +205,8 @@ ${P} .pk-work .stack > *, ${P} .pk-life .stack > *{margin:0;}
 
 @media (max-width: 640px) {
   ${P} .pk{grid-template-columns:1fr;}
-  ${P} .pk-side{display:none;}
-  ${P} .pk-main{padding:calc(18px + env(safe-area-inset-top) + env(titlebar-area-height, 0px))
+  ${P} .pk-side, ${P} .pk-sidescrim{display:none;}
+  ${P} .pk-main{grid-column:1;padding:calc(18px + env(safe-area-inset-top) + env(titlebar-area-height, 0px))
     calc(14px + env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));}
   ${P} .pk-hello h1{font-size:25px;}
   ${P} .pk-now-top{grid-template-columns:1fr;gap:12px;}

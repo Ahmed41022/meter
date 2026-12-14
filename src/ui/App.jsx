@@ -52,6 +52,8 @@ import { useGoalMet } from "./app/useGoalMet.js";
 import { goalActions } from "./app/goalActions.js";
 import WhatsNew from "./app/WhatsNew.jsx";
 import { useShellTheme } from "./app/useShellTheme.js";
+import { useAppIcon } from "./app/useAppIcon.js";
+import { IconChoice } from "./looks/MeterMark.jsx";
 import { answerWhileHolding } from "./app/otherTabs.js";
 import { sessionActions } from "./app/sessionActions.js";
 import { taskActions } from "./app/taskActions.js";
@@ -271,6 +273,8 @@ export default function App({ store: injectedStore }) {
   const [theme, setTheme] = useState(() => loadSetting(SETTING.THEME, THEME.SYSTEM));
   /** Which style this device draws the app in; see looks/. */
   const [lookId, setLookId] = useState(() => loadSetting(SETTING.LOOK, DEFAULT_LOOK));
+  /** The app icon picked on this device, "" for the usual one; see appIcon.js. */
+  const [iconChoice, setIconChoice] = useState(() => loadSetting(SETTING.ICON, ""));
   const [merged, setMerged] = useState(null);
 
   /**
@@ -294,6 +298,9 @@ export default function App({ store: injectedStore }) {
   // The page around the app, and the desktop window's title bar, in the theme
   // the app is showing rather than the one the system is.
   useShellTheme(theme, ready);
+  // The icon on the tab and the window; and on a style's own menu, the one
+  // picked, unless it is that style's own mark (drawn there in its colours).
+  const markIcon = useAppIcon(iconChoice, lookById(lookId).id);
 
   /** An edit is sent to the relay after its own short debounce, on a device
    *  that has an account; without one there is nowhere to send it. */
@@ -593,6 +600,8 @@ export default function App({ store: injectedStore }) {
             saveSetting(SETTING.THEME, key === THEME.SYSTEM ? null : key);
           }}
           looks={LOOKS} look={look.id}
+          icon={iconChoice}
+          onIcon={(id) => { setIconChoice(id); saveSetting(SETTING.ICON, id); }}
           onLook={(id) => {
             setLookId(id);
             saveSetting(SETTING.LOOK, id === DEFAULT_LOOK ? null : id);
@@ -686,7 +695,9 @@ export default function App({ store: injectedStore }) {
     <div className="mtr" data-look={look.id} data-theme={theme === THEME.SYSTEM ? undefined : theme}>
       <style>{CSS}</style>
       {look.css && <style>{look.css}</style>}
-      <Shell ui={ui} />
+      <IconChoice.Provider value={markIcon}>
+        <Shell ui={ui} />
+      </IconChoice.Provider>
     </div>
     </CurrencyContext.Provider>
   );

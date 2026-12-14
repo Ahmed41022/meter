@@ -31,7 +31,31 @@ export const LIFE_ORDERS = [ADDED, RECENT, NAME, TIME];
 export const BY_PROJECT_ORDERS = [TIME, RATE, EARNED];
 export const BY_COMPANY_ORDERS = [TIME, RATE, EARNED];
 export const EARNINGS_ORDERS = [["newest", "Newest"], ["amount", "Amount"]];
-export const SESSION_ORDERS = EARNINGS_ORDERS;
+/** The ledger can also gather sessions under their tasks, the task worked on
+ *  last first. */
+export const SESSION_ORDERS = [...EARNINGS_ORDERS, ["tasks", "Recent tasks"]];
+
+/**
+ * Sessions gathered under their task (those with none as one more group), the
+ * groups by when their task was last worked, latest first unless `desc` is
+ * false, and newest first inside each. `taskOf(row)` names a row's group and
+ * `at(row)` is when it started. Returns [{ key, rows }].
+ */
+export const groupByRecentTask = (rows, taskOf, at, desc = true) => {
+  const groups = new Map();
+  for (const row of rows) {
+    const key = taskOf(row) ?? null;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  }
+  const list = [...groups].map(([key, inGroup]) => ({
+    key,
+    rows: [...inGroup].sort((a, b) => at(b) - at(a)),
+    last: Math.max(...inGroup.map(at)),
+  }));
+  list.sort((a, b) => (desc ? b.last - a.last : a.last - b.last));
+  return list.map(({ key, rows: r }) => ({ key, rows: r }));
+};
 
 export const keysOf = (orders) => orders.map(([key]) => key);
 

@@ -278,13 +278,13 @@ describe("opening the app while it is already open", () => {
     expect(asked.quit).toBe(0);
     expect(asked.ready).toBe(1);
     expect(asked.on.sort()).toEqual(["second-instance", "will-quit", "window-all-closed"]);
-    expect(asked.ipc).toEqual(["meter:title-bar"]);
+    expect(asked.ipc).toEqual(["meter:title-bar", "meter:icon"]);
   });
 });
 
 describe("opening the hosted app", () => {
   const { webMigrationPlan, readPrefixScript } = req("../desktop/migrate.js");
-  const { APP_URL, isAppPage, titleBarColors, offlinePage } = req("../desktop/web.js");
+  const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = req("../desktop/web.js");
   const LOCAL = "http://127.0.0.1:47823";
 
   it("carries every meter: key, the sync account included, into an empty store", () => {
@@ -319,6 +319,15 @@ describe("opening the hosted app", () => {
     expect(titleBarColors({ color: "red", symbol: "#E7EDE9" })).toBeNull();
     expect(titleBarColors({ color: "#0E1210;x", symbol: "#E7EDE9" })).toBeNull();
     expect(titleBarColors(null)).toBeNull();
+  });
+
+  it("takes only a PNG of a sensible size from the page for the window icon", () => {
+    const png = "data:image/png;base64,iVBORw0KGgo=";
+    expect(iconData(png)).toBe(png);
+    expect(iconData("data:image/svg+xml,<svg/>")).toBeNull();
+    expect(iconData("file:///C:/x.png")).toBeNull();
+    expect(iconData(`data:image/png;base64,${"A".repeat(600 * 1024)}`)).toBeNull();
+    expect(iconData(null)).toBeNull();
   });
 
   it("offers a way back when it has never loaded and cannot", () => {

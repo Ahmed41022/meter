@@ -143,7 +143,7 @@ ${P} .segmented, ${P} .tabs{border-radius:2px;}
 ${P} .seg, ${P} .tab{border-radius:2px;font-family:var(--al-label);}
 ${P} .tag, ${P} .state, ${P} .chip{border-radius:2px;font-family:var(--al-label);}
 ${P} .grand-amt, ${P} .tile-val, ${P} .clock{font-family:var(--sans);font-weight:600;}
-${P} .look-opt{border-radius:2px;}
+${P} .look-opt, ${P} .icon-opt{border-radius:2px;}
 ${P} .al-work .stack, ${P} .al-life .stack{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 36px;}
 ${P} .al-work .stack > *, ${P} .al-life .stack > *{margin:0;}
 ${P} .foot{margin-top:44px;padding-top:14px;border-top:3px double var(--ink);}

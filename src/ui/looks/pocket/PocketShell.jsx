@@ -2,11 +2,16 @@ import { useEffect, useState } from "react";
 import Wallet from "./Wallet.jsx";
 import Tasks from "./Tasks.jsx";
 import MeterMark from "../MeterMark.jsx";
+import { SETTING, loadSetting, saveSetting } from "../../../storage/settings.js";
 
 /**
  * Pocket: bright and rounded, made for the phone first.
  *
- * A side bar of tabs on a wide screen and a bar along the bottom on a phone;
+ * A rail of tabs down the side, each icon with its name under it, and a bar
+ * along the bottom on a phone. The rail opens to the full menu with "Show
+ * names": on a wide window it moves the page over and stays open (remembered
+ * on this device); on a narrower one there is no room to move it, so it lays
+ * over the page and closes once a tab is picked.
  * a big greeting over each screen; on Now, what is running drawn as a large
  * card. The screens themselves are the shared ones (see App.jsx), dressed by
  * pocket/css.js.
@@ -20,7 +25,12 @@ const ICON = {
   life: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>,
   more: <><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>,
+  open: <><rect x="3" y="4" width="18" height="16" rx="4" /><path d="M9 4v16M14 10l2 2-2 2" /></>,
+  close: <><rect x="3" y="4" width="18" height="16" rx="4" /><path d="M9 4v16M16 10l-2 2 2 2" /></>,
 };
+/** Wide enough for the open menu to move the page over rather than lie on it. */
+const ROOMY = "(min-width: 1081px)";
+const roomy = () => Boolean(globalThis.matchMedia?.(ROOMY).matches);
 const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>;
 
 const TABS = [
@@ -117,8 +127,34 @@ const HELLO = {
 export default function PocketShell({ ui }) {
   const { screen, project, now } = ui;
   const [more, setMore] = useState(false);
+  // The menu opened on a wide window (kept), or laid over a narrow one (not).
+  const [pinned, setPinned] = useState(() => loadSetting(SETTING.SIDE) === "open");
+  const [peek, setPeek] = useState(false);
   const tab = TABS.some(([k]) => k === ui.tab) ? ui.tab : "today";
-  const go = (key) => { setMore(false); ui.closeProject(); ui.setTab(key); globalThis.scrollTo?.({ top: 0 }); };
+  const go = (key) => {
+    setMore(false); setPeek(false);
+    ui.closeProject(); ui.setTab(key); globalThis.scrollTo?.({ top: 0 });
+  };
+  const [wide, setWide] = useState(roomy);
+  useEffect(() => {
+    const media = globalThis.matchMedia?.(ROOMY);
+    const on = () => { setWide(Boolean(media?.matches)); setPeek(false); };
+    media?.addEventListener?.("change", on);
+    return () => media?.removeEventListener?.("change", on);
+  }, []);
+  const open = wide ? pinned : peek;
+  const toggleSide = () => {
+    if (wide) {
+      setPinned(!pinned);
+      saveSetting(SETTING.SIDE, pinned ? null : "open");
+    } else setPeek(!peek);
+  };
+  useEffect(() => {
+    if (!peek) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") setPeek(false); };
+    globalThis.addEventListener?.("keydown", onKey);
+    return () => globalThis.removeEventListener?.("keydown", onKey);
+  }, [peek]);
 
   const [eyebrow, title] = tab === "today"
     ? [new Date(now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }), greeting(now)]
@@ -137,17 +173,21 @@ export default function PocketShell({ ui }) {
   return (
     <>
       <div className="titlebar print-hide" aria-hidden="true" />
-      <div className="pk">
+      <div className={"pk" + (pinned ? " pk-open" : "") + (peek ? " pk-peek" : "")}>
+        {peek && <button className="pk-sidescrim print-hide" aria-label="Close the menu" onClick={() => setPeek(false)} />}
         <aside className="pk-side print-hide">
-          <span className="pk-logo"><MeterMark look="pocket" />Meter</span>
+          <span className="pk-logo"><MeterMark look="pocket" /><span className="pk-logo-word">Meter</span></span>
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}
                       className={"pk-navbtn" + (tab === key ? " on" : "")} title={label} onClick={() => go(key)}>
-                <Icon k={key} />{label}
+                <Icon k={key} /><span className="pk-navword">{label}</span>
               </button>
             ))}
           </nav>
+          <button className="pk-sidetoggle" aria-expanded={open} onClick={toggleSide}>
+            <Icon k={open ? "close" : "open"} /><span className="pk-navword">{open ? "Collapse" : "Show names"}</span>
+          </button>
         </aside>
 
         <main className="pk-main">

@@ -93,7 +93,8 @@ ${P} .cs-kbd{margin-left:auto;font:600 11px var(--mono);border:1px solid var(--l
   padding:1px 5px;color:var(--muted);white-space:nowrap;}
 
 ${P} .cs-body{grid-column:2;min-width:0;padding:18px 20px 28px;}
-${P} .cs-body > *{max-width:1100px;}
+/* The page in the middle of the window, not against the rail. */
+${P} .cs-body > *{max-width:1100px;margin-left:auto;margin-right:auto;}
 ${P} .cs-foot-m{display:none;}
 
 ${P} .cs-status{grid-column:2;position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:18px;min-height:34px;padding:0 16px;
@@ -180,6 +181,7 @@ ${P} .inp{border-radius:7px;font-family:var(--mono);}
 ${P} .segmented, ${P} .tabs{border-radius:8px;}
 ${P} .seg, ${P} .tab{border-radius:6px;}
 ${P} .tag, ${P} .state, ${P} .chip{border-radius:5px;font-family:var(--mono);}
+${P} .ledger-group{font-family:var(--mono);}
 ${P} .eyebrow{letter-spacing:.08em;}
 ${P} .grand-amt, ${P} .tile-val, ${P} .card-amt, ${P} .clock{font-family:var(--mono);letter-spacing:-.02em;}
 ${P} .cs-work .stack, ${P} .cs-life .stack{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}

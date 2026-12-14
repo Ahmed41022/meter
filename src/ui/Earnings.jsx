@@ -12,6 +12,7 @@ import {
 import SortBar from "./SortBar.jsx";
 import { useMoney } from "./useMoney.js";
 import { moneyText, rateNote } from "./fxMoney.js";
+import { SETTING, loadSetting, saveSetting } from "../storage/settings.js";
 import { currenciesByValue } from "../domain/performance.js";
 
 /** The value a "no task" option carries. A select cannot hold null, and ""
@@ -77,6 +78,13 @@ export default function Earnings({
   const [picked, setPicked] = useState(null);
   const sort = picked ?? { key: defaultSort, desc: opensDescending(defaultSort) };
   const fx = useMoney();
+  // Bonus lines left out of the list (never out of the totals), remembered on
+  // this device.
+  const [hideBonuses, setHideBonuses] = useState(() => loadSetting(SETTING.HIDE_BONUSES) === "1");
+  const toggleHideBonuses = () => {
+    saveSetting(SETTING.HIDE_BONUSES, hideBonuses ? null : "1");
+    setHideBonuses(!hideBonuses);
+  };
   /**
    * Newest by date, or by amount. Amount is grouped by currency, the
    * project's own first (every other one by code), and inside a group it is
@@ -106,6 +114,9 @@ export default function Earnings({
     currenciesByValue,
   );
   const pendingShown = fx.show(totalled(rows.filter(isPending)), currenciesByValue);
+  const isBonus = (e) => e.kind === EARNING.BONUS;
+  const bonusCount = rows.filter(isBonus).length;
+  const listed = hideBonuses ? rows.filter((e) => !isBonus(e)) : rows;
   const said = moneyText;
 
   const amount = Math.round(Number(form.amount) * 100);
@@ -173,6 +184,14 @@ export default function Earnings({
                  desc={sort.desc} opensDesc={opensDescending}
                  onChange={(key, desc) => setPicked({ key, desc })} />
       )}
+      {(bonusCount > 0 || hideBonuses) && (
+        <div className="controls" style={{ marginTop: 0, marginBottom: 12 }}>
+          <label className="hide-switch">
+            <input type="checkbox" checked={hideBonuses} onChange={toggleHideBonuses} />
+            Hide bonuses{bonusCount > 0 && <span className="hide-count"> · {bonusCount}</span>}
+          </label>
+        </div>
+      )}
       <div className="panel">
         {rows.length === 0 && !adding && (
           <div className="empty">
@@ -181,7 +200,10 @@ export default function Earnings({
           </div>
         )}
 
-        {rows.map((e) => {
+        {hideBonuses && rows.length > 0 && listed.length === 0 && !adding && (
+          <div className="empty">Only bonuses here, and they are hidden.</div>
+        )}
+        {listed.map((e) => {
           const ids = tasksOf(e);
           /* The name is the point. Without it every row here is an amount and
              a date, which is exactly as much as a bank statement tells you —

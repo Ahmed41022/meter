@@ -292,7 +292,7 @@ describe("a project's Sessions ledger", () => {
     const { d } = await openProject(pageSeed());
     expect(sessionAmounts(d)).toEqual([A.s5, A.s4, A.s3, A.s2, A.s1]);
     expect([...d.querySelectorAll(bar)].map((b) => b.textContent.replace(/ [↓↑]$/, "")))
-      .toEqual(["Newest", "Amount"]);
+      .toEqual(["Newest", "Amount", "Recent tasks"]);
   }, 30_000);
 
   it("Amount groups by currency, most hours first, idle last", async () => {

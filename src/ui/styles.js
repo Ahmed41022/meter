@@ -465,6 +465,31 @@ export const CSS = `
 .look-opt.on{border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade);}
 .look-name{font-weight:600;font-size:14px;}
 .look-blurb{font-size:12px;color:var(--muted);line-height:1.35;}
+/* A switch that hides some rows of a list (done tasks, bonuses). */
+.hide-switch{align-self:center;display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);cursor:pointer;user-select:none;}
+.hide-switch input{accent-color:var(--jade);margin:0;}
+.hide-count{color:var(--muted);}
+/* Recent tasks in the ledger: a line naming each task over its sessions. */
+.ledger-group{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;padding:10px 14px 6px;border-top:1px solid var(--line);
+  background:var(--raise);font-size:13px;}
+.ledger-group:first-child{border-top:0;}
+.ledger-group-name{font-weight:600;color:var(--ink);}
+.ledger-group-meta{margin-left:auto;color:var(--muted);font-size:12px;}
+/* The app icon: the set as tiles, each its picture over its name. */
+.icon-pick{margin-top:18px;}
+.icon-pick-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:8px;}
+.icon-pick-title{font-weight:600;font-size:14px;}
+.icon-pick-sub{font-size:12px;color:var(--muted);}
+.icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;}
+.icon-opt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 9px;border:1px solid var(--line);
+  border-radius:10px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;text-align:center;}
+.icon-opt:hover{border-color:var(--line-hi);}
+.icon-opt.on{border-color:var(--jade);box-shadow:inset 0 0 0 1px var(--jade);}
+.mtr .icon-pick .icon-opt svg.app-icon{width:48px;height:48px;flex:none;stroke:none;fill:none;}
+.mtr .icon-pick .icon-four{display:grid;grid-template-columns:22px 22px;gap:4px;width:48px;height:48px;align-content:center;justify-content:center;}
+.mtr .icon-pick .icon-four svg.app-icon{width:22px;height:22px;}
+.icon-name{font-weight:600;font-size:13px;}
+.icon-note{font-size:11px;color:var(--muted);line-height:1.2;}
 /* Companies & paydays: one row per client, its editor opening under it. */
 .company-row + .company-row{margin-top:16px;padding-top:16px;border-top:1px solid var(--line-2);}
 .company-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;}

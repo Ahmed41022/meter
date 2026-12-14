@@ -1,4 +1,5 @@
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
+import { iconBody } from "../appIcon.js";
 
 /**
  * The Meter mark, drawn once per style. Every version keeps the app icon's
@@ -12,7 +13,9 @@ import { useId } from "react";
  *
  * No colours are written here; each style's css.js colours the parts (the
  * `mk-*` classes) from its own tokens, so the dark themes follow.
- * The window, taskbar and home-screen icon stays assets/icon.svg.
+ * The window, taskbar and home-screen icon stays assets/icon.svg, unless an
+ * app icon is picked in Settings (ui/appIcon.js): then that icon is drawn here
+ * too, as given by `IconChoice`, so the app shows one icon throughout.
  */
 
 // The icon's geometry, in its own 512 units: centre, dial radius, and the
@@ -94,7 +97,19 @@ function Almanac() {
 
 const DRAW = { pocket: Pocket, console: Console, almanac: Almanac };
 
+/** The app icon picked in Settings, where it replaces the style's own mark;
+ *  null to draw the mark. */
+export const IconChoice = createContext(null);
+
 export default function MeterMark({ look, className = "" }) {
+  const picked = useContext(IconChoice);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
+  if (picked) {
+    return (
+      <svg className={`meter-mark mk-picked ${className}`} viewBox="0 0 512 512" aria-hidden="true" focusable="false"
+           dangerouslySetInnerHTML={{ __html: iconBody(picked, uid) }} />
+    );
+  }
   const Draw = DRAW[look];
   return (
     <svg className={`meter-mark mk-${look} ${className}`} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
