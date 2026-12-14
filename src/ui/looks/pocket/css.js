@@ -67,8 +67,8 @@ ${P}[data-theme="dark"] { ${DARK} }
 ${P} .pk{display:grid;grid-template-columns:84px minmax(0,1fr);min-height:100vh;}
 /* The rail: a shade apart from the page, each tab's name under its icon. */
 ${P} .pk-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:calc(22px + env(titlebar-area-height, 0px)) 10px 16px calc(10px + env(safe-area-inset-left));
-  background:var(--pk-side);border-right:1px solid var(--pk-side-edge);overflow-y:auto;z-index:40;}
+  padding:calc(22px + env(titlebar-area-height, 0px)) 9px 16px calc(9px + env(safe-area-inset-left));
+  background:var(--pk-side);border-right:1px solid var(--pk-side-edge);overflow-x:hidden;overflow-y:auto;scrollbar-width:none;z-index:40;}
 ${P} .pk-logo{display:flex;align-items:center;gap:0;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 0 18px;}
 ${P} .pk-logo-word{display:none;}
 ${P} .pk-logo .meter-mark{width:36px;height:36px;flex:none;}
