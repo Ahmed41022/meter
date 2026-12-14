@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.16.0",
+    at: "2026-12-14",
+    news: [
+      ["Pick an app icon", "Settings › Appearance has eight icons to choose from, or Match style. The window, the taskbar and the browser tab follow your pick."],
+      ["Pocket's side menu", "The menu is a rail with names under the icons. Show names opens it in full; Console's page now sits in the middle."],
+      ["Sessions by recent task", "Sort sessions by Recent tasks, hide sessions of done tasks, and hide bonuses in the earnings list."],
+    ],
+  },
+  {
     version: "1.15.0",
     at: "2026-12-13",
     news: [

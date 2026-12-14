@@ -7,6 +7,27 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.16.0] — 2026-12-14
+
+### Added
+
+- An **App icon** choice in Settings › Appearance: eight icons, or Match style
+  to follow the style in use. It changes the browser tab, the logo in the menu
+  and, in the desktop app, the window and taskbar icon. Kept per device.
+- The Ledger's Sort has **Recent tasks**: sessions grouped under their task,
+  the task worked on last first, each group headed by its stage, session count
+  and time. **Hide done tasks** hides the sessions of tasks handed in, accepted
+  or rejected, and the earnings list can **hide bonuses** (they still count in
+  its total). Both are kept per device.
+
+### Changed
+
+- Pocket's side menu is a rail by default, with each name under its icon, in a
+  colour a shade apart from the page. **Show names** opens the full menu: it
+  pushes the page over and stays open on wide windows, and slides over the page
+  on narrower ones.
+- Console's page sits in the middle of the window instead of against the rail.
+
 ## [1.15.0] — 2026-12-13
 
 ### Changed
@@ -1076,7 +1097,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.15.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/Ahmed41022/meter/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/Ahmed41022/meter/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/Ahmed41022/meter/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/Ahmed41022/meter/compare/v1.12.0...v1.13.0
