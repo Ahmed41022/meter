@@ -156,12 +156,15 @@ ${P} .pk-inner{padding-bottom:70px;}
 
 /* ---- a project: its meter as the big coloured card ---- */
 ${P} .face{background:var(--pk-hero);color:var(--pk-white);border:0;box-shadow:0 18px 40px -22px var(--pk-glow);}
-${P} .face *{color:inherit;}
+/* The task picker opens inside the card but is a card of its own, in the page's
+   colours: none of the white-on-colour rules reach into it. */
+${P} .face *:not(.prompt, .prompt *){color:inherit;}
+${P} .face .prompt{color:var(--ink);}
 ${P} .face .state, ${P} .face .task-chip{background:rgba(255,255,255,.18);border:0;}
 ${P} .face .tick{background:rgba(255,255,255,.35);}
 ${P} .face .tick.filled{background:rgba(255,255,255,.6);} ${P} .face .tick.head{background:var(--pk-white);}
-${P} .face .btn.primary{background:var(--pk-white);color:var(--pk-on-white);box-shadow:none;}
-${P} .face .btn.ghost{background:rgba(255,255,255,.14);border-color:transparent;}
+${P} .face .btn.primary:not(.prompt *){background:var(--pk-white);color:var(--pk-on-white);box-shadow:none;}
+${P} .face .btn.ghost:not(.prompt *){background:rgba(255,255,255,.14);border-color:transparent;}
 ${P} .face .money, ${P} .face .clock-main{font-family:var(--sans);font-weight:800;}
 
 @media (max-width: 640px) {
