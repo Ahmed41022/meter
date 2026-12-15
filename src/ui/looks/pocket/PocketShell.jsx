@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Wallet from "./Wallet.jsx";
 import Tasks from "./Tasks.jsx";
 import MeterMark from "../MeterMark.jsx";
@@ -8,10 +8,12 @@ import { SETTING, loadSetting, saveSetting } from "../../../storage/settings.js"
  * Pocket: bright and rounded, made for the phone first.
  *
  * A rail of tabs down the side, each icon with its name under it, and a bar
- * along the bottom on a phone. The rail opens to the full menu with "Show
- * names": on a wide window it moves the page over and stays open (remembered
- * on this device); on a narrower one there is no room to move it, so it lays
- * over the page and closes once a tab is picked.
+ * along the bottom on a phone. The rail opens to the full menu with "Expand":
+ * on a wide window it moves the page over and stays open (remembered on this
+ * device); on a narrower one there is no room to move it, so it lays over the
+ * page and closes once a tab is picked. With a mouse it also opens while the
+ * pointer rests on it, over the page and without moving it, and closes when
+ * the pointer leaves.
  * a big greeting over each screen; on Now, what is running drawn as a large
  * card. The screens themselves are the shared ones (see App.jsx), dressed by
  * pocket/css.js.
@@ -31,6 +33,11 @@ const ICON = {
 /** Wide enough for the open menu to move the page over rather than lie on it. */
 const ROOMY = "(min-width: 1081px)";
 const roomy = () => Boolean(globalThis.matchMedia?.(ROOMY).matches);
+/** A mouse or a trackpad: something that can rest on the rail without a tap. */
+const POINTER = "(any-hover: hover)";
+/** How long the pointer rests before the rail opens, so crossing it on the way
+ *  to the page does not flash the menu open. */
+const HOVER_OPEN_MS = 180;
 const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>;
 
 const TABS = [
@@ -130,9 +137,19 @@ export default function PocketShell({ ui }) {
   // The menu opened on a wide window (kept), or laid over a narrow one (not).
   const [pinned, setPinned] = useState(() => loadSetting(SETTING.SIDE) === "open");
   const [peek, setPeek] = useState(false);
+  // Opened by resting the pointer on the rail; see HOVER_OPEN_MS.
+  const [hover, setHover] = useState(false);
+  const hoverTimer = useRef(null);
+  const restOn = () => {
+    if (!globalThis.matchMedia?.(POINTER)?.matches) return;
+    clearTimeout(hoverTimer.current);
+    hoverTimer.current = setTimeout(() => setHover(true), HOVER_OPEN_MS);
+  };
+  const leave = () => { clearTimeout(hoverTimer.current); setHover(false); };
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
   const tab = TABS.some(([k]) => k === ui.tab) ? ui.tab : "today";
   const go = (key) => {
-    setMore(false); setPeek(false);
+    setMore(false); setPeek(false); leave();
     ui.closeProject(); ui.setTab(key); globalThis.scrollTo?.({ top: 0 });
   };
   const [wide, setWide] = useState(roomy);
@@ -173,9 +190,10 @@ export default function PocketShell({ ui }) {
   return (
     <>
       <div className="titlebar print-hide" aria-hidden="true" />
-      <div className={"pk" + (pinned ? " pk-open" : "") + (peek ? " pk-peek" : "")}>
+      <div className={"pk" + (pinned ? " pk-open" : "") + (peek ? " pk-peek" : "")
+        + (hover && !open ? " pk-hover" : "")}>
         {peek && <button className="pk-sidescrim print-hide" aria-label="Close the menu" onClick={() => setPeek(false)} />}
-        <aside className="pk-side print-hide">
+        <aside className="pk-side print-hide" onMouseEnter={restOn} onMouseLeave={leave}>
           <span className="pk-logo"><MeterMark look="pocket" /><span className="pk-logo-word">Meter</span></span>
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
@@ -186,7 +204,7 @@ export default function PocketShell({ ui }) {
             ))}
           </nav>
           <button className="pk-sidetoggle" aria-expanded={open} onClick={toggleSide}>
-            <Icon k={open ? "close" : "open"} /><span className="pk-navword">{open ? "Collapse" : "Show names"}</span>
+            <Icon k={open ? "close" : "open"} /><span className="pk-navword">{open ? "Collapse" : "Expand"}</span>
           </button>
         </aside>
 

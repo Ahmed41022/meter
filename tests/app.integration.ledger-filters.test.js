@@ -5,7 +5,7 @@
  * @vitest-environment node
  */
 import { describe, it, expect } from "vitest";
-import { boot, guardBuiltApp, settle, toProjects } from "./app.integration.helpers.js";
+import { boot, guardBuiltApp, settle, toProjects, until } from "./app.integration.helpers.js";
 
 guardBuiltApp();
 
@@ -164,14 +164,14 @@ describe("a project's By task list", () => {
 });
 
 describe("Pocket's side menu", () => {
-  it("is a rail with each tab's name, and opens over the page with Show names", async () => {
+  it("is a rail with each tab's name, and opens over the page with Expand", async () => {
     const dom = await boot(seed, { "meter:look": "pocket" });
     await settle();
     const d = dom.window.document;
     expect([...d.querySelectorAll(".pk-navbtn .pk-navword")].map((n) => n.textContent))
       .toEqual(["Now", "Work", "Tasks", "Money", "Insights", "Life", "Settings"]);
     const toggle = d.querySelector(".pk-sidetoggle");
-    expect(toggle.textContent).toBe("Show names");
+    expect(toggle.textContent).toBe("Expand");
     toggle.click();
     await settle();
     // jsdom has no media queries, so this is the narrow window's way: over the
@@ -182,6 +182,25 @@ describe("Pocket's side menu", () => {
     await settle();
     expect(d.querySelector(".pk").classList.contains("pk-peek")).toBe(false);
     expect(dom.window.localStorage.getItem("meter:side")).toBeNull();
+  }, 30_000);
+
+  it("opens while a mouse rests on the rail, and closes when it leaves", async () => {
+    // A mouse, and a window too narrow for the menu to stay open beside the page.
+    const mouse = `window.matchMedia = (q) => ({ matches: /hover/.test(q), media: q,
+      addEventListener() {}, removeEventListener() {} });`;
+    const dom = await boot(seed, { "meter:look": "pocket" }, mouse);
+    await settle();
+    const d = dom.window.document;
+    const side = d.querySelector(".pk-side");
+    const pk = () => d.querySelector(".pk");
+    side.dispatchEvent(new dom.window.MouseEvent("mouseover", { bubbles: true, relatedTarget: d.body }));
+    expect(pk().classList.contains("pk-hover")).toBe(false); // not on a pass across it
+    await until(() => pk().classList.contains("pk-hover"), { what: "the rail opening on hover" });
+    expect(d.querySelector(".pk-sidetoggle").textContent).toBe("Expand");
+    expect(d.querySelector(".pk-sidescrim")).toBeNull(); // the page is not dimmed
+    side.dispatchEvent(new dom.window.MouseEvent("mouseout", { bubbles: true, relatedTarget: d.body }));
+    await settle();
+    expect(pk().classList.contains("pk-hover")).toBe(false);
   }, 30_000);
 });
 

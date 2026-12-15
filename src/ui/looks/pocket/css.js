@@ -203,6 +203,18 @@ ${P} .pk-work .stack > *, ${P} .pk-life .stack > *{margin:0;}
   ${P} .pk-sidescrim{display:block;position:fixed;inset:0;z-index:55;border:0;padding:0;background:rgba(14,12,26,.35);}
   ${P} .pk-main{padding-left:14px;}
 }
+/* Opened by resting the pointer on it (PocketShell.jsx): the full menu over the
+   page, at any width the rail shows, without moving the page or dimming it,
+   since it closes again as soon as the pointer leaves. */
+@media (min-width: 641px) {
+  ${P} .pk.pk-hover .pk-side{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:60;border-right:0;border-radius:0 26px 26px 0;
+    box-shadow:0 18px 60px -10px rgba(20,10,60,.45);align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
+  ${P} .pk.pk-hover .pk-logo{gap:10px;margin:0 8px 22px;}
+  ${P} .pk.pk-hover .pk-logo-word{display:inline;}
+  ${P} .pk.pk-hover .pk-nav{align-items:stretch;gap:4px;}
+  ${P} .pk.pk-hover .pk-navbtn, ${P} .pk.pk-hover .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
+    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
+}
 /* Narrower still: the big cards and the to-do list and goals one under the
    other, rather than each squeezed to a column too thin for its figures. */
 @media (min-width: 641px) and (max-width: 880px) {
