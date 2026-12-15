@@ -74,7 +74,10 @@ export const switchTask = (state, fromId, taskId, { now, id, device = null }) =>
     const other = runningOn(stopped, project.id, to, fromId);
     return makeMain(stopped, other.id, now);
   }
-  const started = startSession(stopped, project, { now, id, kind: kindOf(from), taskId: to, device });
+  // The work session goes on across the switch (workSession.js).
+  const started = startSession(stopped, project, {
+    now, id, kind: kindOf(from), taskId: to, device, workSession: from.workSession ?? from.id,
+  });
   // startSession refuses quietly; then the sitting left must not stay stopped.
   return started === stopped ? state : started;
 };

@@ -203,6 +203,7 @@ describe("the synced default for the lists", () => {
       "A project’s earnings open sorted by",
       "A project’s sessions open sorted by",
       "My day ends at",
+      "A session ends after a break of",
     ]);
     expect([...select(d, "Life projects").options].map((o) => o.textContent))
       .toEqual(["Added", "Recently worked", "Name", "Time"]);

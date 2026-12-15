@@ -9,6 +9,7 @@ import { isIdle, sessionCents, utilisation } from "../domain/sessions.js";
 import { pricer } from "../domain/terms.js";
 import { ORDER, findTask, taskTotals } from "../domain/tasks.js";
 import { minimumFor } from "../domain/minimum.js";
+import { breakMsOf, workSession } from "../domain/workSession.js";
 import TaskList from "./project/TaskList.jsx";
 import Ledger from "./project/Ledger.jsx";
 import ProjectFace from "./project/ProjectFace.jsx";
@@ -20,7 +21,7 @@ import Objectives from "./Objectives.jsx";
 import Earnings from "./Earnings.jsx";
 
 export default function ProjectView({
-  project, sessions, idleSessions, current, now, endsAt = 0,
+  project, sessions, idleSessions, current, now, endsAt = 0, breakMs = breakMsOf(),
   onStart, onPause, onResume, onStop, onSettle, onDeleteSession, onPatch, onDeleteProject,
   onSetTerms, onSetOwnLimit, onSetOwnMinimum,
   onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
@@ -80,7 +81,6 @@ export default function ProjectView({
   const running = current && isRunning(current);
   const idling = current ? isIdle(current) : false;
 
-  const shownMs = current ? elapsedMs(current, now) : 0;
   const currency = current?.currency ?? project.currency;
   const offClock = isOffClock(project);
   // Two different questions. `piece` decides what the money figures are
@@ -95,6 +95,18 @@ export default function ProjectView({
   // can disagree with the Overview about what a sitting came to.
   const price = pricer([project], [...sessions, ...idleSessions]);
   const whole = (s) => sessionCents(s, -Infinity, Infinity, now, price);
+  /**
+   * The session the meter is in: every task it moved between since it was
+   * started, up to a break (workSession.js). Its clock, money and goal do not
+   * start again on a switch. Idle time is not work, so while idling the figure
+   * is the idle sitting's own, as it always was.
+   */
+  const session = current && !idling
+    ? workSession([...sessions, ...idleSessions], current, now, breakMs, price, (s) => !isCancelled(s))
+    : null;
+  const shownMs = session ? session.ms : current ? elapsedMs(current, now) : 0;
+  const sessionMoney = session ? session.cents : current ? whole(current) : 0;
+  const sessionFrom = session?.from ?? null;
 
   /**
    * What a sitting is worth here, which is nothing once it has been rejected.
@@ -172,6 +184,7 @@ export default function ProjectView({
         project={project} current={current} running={running} idling={idling}
         stopped={stopped} offClock={offClock} piece={piece} settles={settles} w={w}
         currency={currency} shownMs={shownMs} whole={whole} sessions={sessions}
+        sessionMoney={sessionMoney} sessionFrom={sessionFrom}
         idleSessions={idleSessions} prompt={prompt} setPrompt={setPrompt} settling={settling}
         setSettling={setSettling} onStart={onStart} onPause={onPause} onResume={onResume}
         onStop={onStop} onSettle={onSettle} onAssign={onAssign} onSetStatus={onSetStatus} onSwitch={onSwitch}
@@ -194,7 +207,7 @@ export default function ProjectView({
       {!isDone(project) && (sessionGoal || overallGoal) && (
         <Goals
           project={project} sessionGoal={sessionGoal} overallGoal={overallGoal}
-          currency={currency} current={current} whole={whole} shownMs={shownMs}
+          currency={currency} current={current} whole={whole} shownMs={shownMs} sessionMoney={sessionMoney}
           overallValue={overallValue} overallAt={overallAt}
         />
       )}

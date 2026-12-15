@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createStore } from "../storage/store.js";
-import { isOpen, isRunning, startedAt } from "../domain/time.js";
+import { elapsedMs, isOpen, isRunning, startedAt } from "../domain/time.js";
 import { formatShortDuration } from "../domain/money.js";
 import {
-  allSessionsFor, idleSessionsFor, isBilled, liveSessions, makeMain, ownedBy, sessionsFor, stopSession,
+  allSessionsFor, idleSessionsFor, isBilled, isIdle, liveSessions, makeMain, ownedBy, sessionsFor, stopSession,
 } from "../domain/sessions.js";
 import { liveProjects } from "../domain/projects.js";
 import { earningsFor, liveEarnings } from "../domain/earnings.js";
@@ -59,6 +59,7 @@ import { sessionActions } from "./app/sessionActions.js";
 import { switchActions } from "./app/switchActions.js";
 import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
 import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
+import { breakMsOf, stopWorkSession, workSession } from "../domain/workSession.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
 import { boardActions } from "./app/boardActions.js";
@@ -266,6 +267,9 @@ export default function App({ store: injectedStore }) {
     projects: liveProjects(state.projects), sessions: liveSessions(state.sessions), earnings: liveEarnings(state),
   }), [state]);
   const endsAt = prefOf(state, "dayEndsAt");
+  // How long a pause may last before a work session starts again (workSession.js).
+  const breakMin = prefOf(state, "sessionBreakMin");
+  const breakMs = breakMsOf(breakMin);
   const goalCtx = { ...goalSource, source: goalSource, rateOf: price, now, endsAt };
   useGoalMet({
     goals, projects: goalSource.projects, ctx: { ...goalCtx, fxOn, rates: fx.rates }, ready, meterHere, flash,
@@ -316,7 +320,7 @@ export default function App({ store: injectedStore }) {
   useTaskbarMenu({
     state, now, running: mainMeter, ready,
     onSwitch: switchMeter,
-    onStop: (id) => commit((s) => stopSession(s, id, Date.now())),
+    onStop: (id) => commit((s) => stopWorkSession(s, id, Date.now())),
   });
   // The icon on the tab and the window; and on a style's own menu, the one
   // picked, unless it is that style's own mark (drawn there in its colours).
@@ -407,12 +411,16 @@ export default function App({ store: injectedStore }) {
         <RunningBar
           key={session.id} sessions={state.sessions} several={meters.length > 1}
           project={owner} session={session} now={now} price={price} background={background}
+          breakMs={breakMs}
           elsewhere={!ownedBy(session, device)} card={card} main={main}
           runningOn={relayOn ? relay.runningOn(session.id, now) : null}
           onOpen={(id) => { openProject(id); setShownMeter(session.id); }}
           onMakeMain={canBeMain
             ? () => commit((s) => makeMain(s, session.id, Date.now())) : null}
-          onStop={() => commit((s) => stopSession(s, session.id, Date.now()))}
+          // Stop ends the work session, every task in it; where tasks run side
+          // by side each strip stops its own, the project page stops them all.
+          onStop={() => commit((s) => (meters.filter((m) => m.project.id === owner.id).length > 1
+            ? stopSession(s, session.id, Date.now()) : stopWorkSession(s, session.id, Date.now())))}
           onSwitch={(taskId) => switchMeter(session.id, taskId)}
           onOther={() => setSwitchPick({ fromId: session.id })}
         />
@@ -431,6 +439,8 @@ export default function App({ store: injectedStore }) {
     device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
     openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
+    // A running meter's work-session time, for a style's own clock.
+    sessionMs: (session) => (isIdle(session) ? elapsedMs(session, now) : workSession(state.sessions, session, now, breakMs).ms),
     // The Tasks tab's moves: hand in, answer, reopen, across projects.
     moveTasks: boardActions({ commit, flash, stateRef }).onMoveTasks,
     runningBars: bars(false),
@@ -540,7 +550,7 @@ export default function App({ store: injectedStore }) {
              next project, Settings would show the first project's name and
              rate, and Save would write them onto the second. */
           key={project.id}
-          project={project} current={current} now={now} endsAt={endsAt} paidTasks={paidTasks}
+          project={project} current={current} now={now} endsAt={endsAt} breakMs={breakMs} paidTasks={paidTasks}
           meter={meter} openMeters={openMeters} onShowMeter={setShownMeter} onSwitch={switchMeter}
           takenTasks={tasksGoing(state.sessions, project.id)}
           takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}
@@ -629,6 +639,8 @@ export default function App({ store: injectedStore }) {
           onOverviewPeriod={(value) => commit((s) => setPref(s, "overviewPeriod", value, Date.now()))}
           dayEndsAt={endsAt}
           onDayEndsAt={(value) => commit((s) => setPref(s, "dayEndsAt", value, Date.now()))}
+          sessionBreakMin={breakMin}
+          onSessionBreakMin={(value) => commit((s) => setPref(s, "sessionBreakMin", value, Date.now()))}
           sorts={Object.fromEntries(SORT_PREFS.map((key) => [key, prefOf(state, key)]))}
           onSort={(key, value) => commit((s) => setPref(s, key, value, Date.now()))}
           onTheme={(key) => {

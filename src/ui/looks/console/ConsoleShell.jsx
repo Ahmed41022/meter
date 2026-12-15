@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { elapsedMs } from "../../../domain/time.js";
 import { formatDuration } from "../../../domain/money.js";
-import { stopSession } from "../../../domain/sessions.js";
+import { stopWorkSession } from "../../../domain/workSession.js";
 import TaskBoard from "./TaskBoard.jsx";
 import Palette from "./Palette.jsx";
 import MeterMark from "../MeterMark.jsx";
@@ -53,7 +53,7 @@ export default function ConsoleShell({ ui }) {
     ...TABS.map(([key, label]) => ({ id: `tab:${key}`, group: "Go to", label, run: () => go(key) })),
     ...ui.meters.map(({ session, project: owner }) => ({
       id: `stop:${session.id}`, group: "Running", label: `Stop ${owner.name}`,
-      run: () => ui.commit((s) => stopSession(s, session.id, Date.now())),
+      run: () => ui.commit((s) => stopWorkSession(s, session.id, Date.now())),
     })),
     ...ui.projects.map((p) => ({
       id: `open:${p.id}`, group: p.offClock ? "Life" : "Projects", label: p.name, run: () => ui.openProject(p.id),
@@ -108,7 +108,7 @@ export default function ConsoleShell({ ui }) {
         <footer className="cs-status print-hide">
           {main ? (
             <button className="cs-rec" onClick={() => ui.openProject(main.project.id)}>
-              <i aria-hidden="true" />REC <span className="num">{formatDuration(elapsedMs(main.session, now))}</span>
+              <i aria-hidden="true" />REC <span className="num">{formatDuration(ui.sessionMs?.(main.session) ?? elapsedMs(main.session, now))}</span>
               <span className="cs-rec-name">{main.project.name}</span>
             </button>
           ) : <span className="cs-idle">idle · nothing recording</span>}

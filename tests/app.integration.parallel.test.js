@@ -77,7 +77,8 @@ describe("parallel tasks", () => {
     expect(d.querySelector(".state").textContent).toBe("Running");
     expect(bars(d)[0].textContent).toMatch(/Beta one/);
 
-    // Pause and stop act on the one shown, and leave the other going.
+    // Pause acts on the one shown and leaves the other going; Stop and save
+    // ends the work session, every task in it (workSession.js).
     btn(d, /^Pause$/).click();
     await settle();
     expect(running(dom)).toEqual(["b2"]);
@@ -86,7 +87,7 @@ describe("parallel tasks", () => {
     expect(running(dom)).toEqual(["b1", "b2"]);
     btn(d, /Stop and save/).click();
     await settle();
-    expect(running(dom)).toEqual(["b2"]);
+    expect(running(dom)).toEqual([]);
     expect(picks(d)).toEqual([]);
   }, 30_000);
 

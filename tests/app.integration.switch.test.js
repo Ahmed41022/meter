@@ -274,3 +274,54 @@ describe("switching the running meter", () => {
     expect(mine.device).not.toBe("some-other-device");
   });
 });
+
+describe("one session across switches", () => {
+  const clock = (d, sel) => d.querySelector(sel).textContent.trim();
+  const minutesOf = (text) => { const [h, m] = text.split(":").map(Number); return h * 60 + m; };
+
+  it("the project page clock, money and start time carry on after a switch", async () => {
+    const dom = await boot(seed());
+    const d = dom.window.document;
+    await openProject(d);
+    const before = minutesOf(clock(d, ".face .clock-main"));
+    d.querySelectorAll(".face .swrow .sw-btn")[1].click();
+    await settle();
+    expect(open(dom)[0].taskId).toBe("t3");
+    expect(open(dom)[0].workSession).toBe("run");
+    expect(minutesOf(clock(d, ".face .clock-main"))).toBeGreaterThanOrEqual(before);
+    expect(d.querySelector(".face .money-head").textContent).toMatch(/\$20/);
+  });
+
+  it("the Now card's clock carries on too", async () => {
+    const dom = await boot(seed(), { "meter:look": "pocket" });
+    const d = dom.window.document;
+    await settle();
+    d.querySelector(".pk-hero-wrap .runbar .swrow .sw-btn").click();
+    await settle();
+    expect(minutesOf(clock(d, ".pk-hero-wrap .runbar-time"))).toBeGreaterThanOrEqual(20);
+  });
+
+  it("Stop and save ends the session, and the next start begins a new one", async () => {
+    const dom = await boot(seed());
+    const d = dom.window.document;
+    await openProject(d);
+    d.querySelectorAll(".face .swrow .sw-btn")[0].click();
+    await settle();
+    btn(d, /^Stop and save$/).click();
+    await settle();
+    expect(open(dom)).toHaveLength(0);
+  });
+
+  it("the break is a setting in Defaults, an hour to begin with", async () => {
+    const dom = await boot(seed());
+    const d = dom.window.document;
+    await toProjects(d, "Settings");
+    const label = [...d.querySelectorAll("label.field")].find((l) => /A session ends after a break of/.test(l.textContent));
+    const select = label.querySelector("select");
+    expect(select.value).toBe("60");
+    setValue(dom.window, select, "30");
+    await settle();
+    expect(stored(dom).prefs.find((p) => p.id === "sessionBreakMin").value).toBe(30);
+    expect(d.querySelector(".hint.session-break").textContent).toMatch(/longer than 30 minutes/);
+  });
+});

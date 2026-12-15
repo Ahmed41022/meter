@@ -6,6 +6,7 @@ import { GoalBar } from "../parts.jsx";
  */
 export default function Goals({
   project, sessionGoal, overallGoal, currency, current, whole, shownMs, overallValue, overallAt = null,
+  sessionMoney = null,
 }) {
   return (
     <div className="sec">
@@ -15,7 +16,7 @@ export default function Goals({
           <GoalBar label="This session" type={sessionGoal.type} target={sessionGoal.target}
                    currency={currency}
                    value={sessionGoal.type === "money"
-                     ? (current ? whole(current) : 0) / 100
+                     ? (current ? (sessionMoney ?? whole(current)) : 0) / 100
                      : shownMs / 60000} />
         )}
         {overallGoal && (

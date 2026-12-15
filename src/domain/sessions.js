@@ -129,7 +129,7 @@ export const utilisation = (billedMs, idleMs) => {
  * current when it happened. The task is a reference, not a copy, so renaming
  * a task updates every session that points at it.
  */
-export const startSession = (state, project, { now, id, kind = KIND.BILLED, taskId = null, device = null }) => {
+export const startSession = (state, project, { now, id, kind = KIND.BILLED, taskId = null, device = null, workSession }) => {
   /**
    * A paused or finished project takes no new time, and the rule lives here
    * rather than only in the button that hides.
@@ -148,6 +148,19 @@ export const startSession = (state, project, { now, id, kind = KIND.BILLED, task
    */
   if (!takesTimeIn(project, taskId)) return state;
 
+  /**
+   * Which work session this sitting belongs to (workSession.js). Given by a
+   * switch, which has already closed the sitting it leaves; otherwise, a start
+   * while another sitting of this project is still open (idle and back, a task
+   * beside another) carries on that one's session. Read before anything is
+   * closed. A start with nothing open begins a session of its own.
+   */
+  const joins = workSession !== undefined ? workSession : (() => {
+    const open = liveSessions(state.sessions ?? [])
+      .filter((s) => s.projectId === project.id && isOpen(s))
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    return open ? (open.workSession ?? open.id) : null;
+  })();
   const closed = closeDisplaced(state, { id, projectId: project.id, kind, taskId }, project, now);
   return {
     ...state,
@@ -164,6 +177,7 @@ export const startSession = (state, project, { now, id, kind = KIND.BILLED, task
         segments: [{ startedAt: now, endedAt: null, lastTick: now }],
         closedAt: null,
         deletedAt: null,
+        ...(joins ? { workSession: joins } : {}),
         // Which device is holding the meter. Omitted where the caller has only
         // one, so nothing written before this existed changed meaning.
         ...(device ? { device } : {}),

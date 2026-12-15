@@ -7,6 +7,7 @@ import {
 import { NAMES } from "../dashboard/labels.js";
 import { dayTurn } from "../../domain/hoursLeft.js";
 import { clockOfMinutes } from "../goals/words.js";
+import { BREAK_CHOICES, DEFAULT_BREAK_MIN } from "../../domain/workSession.js";
 
 /** When a day can end: every half hour from the evening before to noon. */
 const EVENING = 17 * 60;
@@ -19,6 +20,14 @@ const endsWords = (at) => {
   return dayTurn(at) > 0
     ? `Goals count work until ${clockOfMinutes(at)} toward the day before. Every other screen still turns over at midnight, and pay goes by each client’s own clock.`
     : `Goals say how long is left until ${clockOfMinutes(at)}. Work after it still counts, until midnight.`;
+};
+
+/** "45 minutes", "1 hour", "1½ hours". */
+const breakWords = (min) => {
+  if (min < 60) return `${min} minutes`;
+  const h = min / 60;
+  const text = Number.isInteger(h) ? String(h) : h === Math.floor(h) + 0.5 ? `${Math.floor(h)}½` : h.toFixed(2);
+  return `${text} hour${h === 1 ? "" : "s"}`;
 };
 
 /** One select per list: which order it opens in. Each label names its list,
@@ -39,6 +48,7 @@ const SORTS = [
  */
 export default function DefaultsSection({
   overviewPeriod, onOverviewPeriod, sorts = {}, onSort, dayEndsAt = 0, onDayEndsAt,
+  sessionBreakMin = DEFAULT_BREAK_MIN, onSessionBreakMin,
 }) {
   return (
     <section className="settings-sec" aria-labelledby="settings-defaults">
@@ -74,6 +84,18 @@ export default function DefaultsSection({
           </select>
         </label>
         <div className="hint day-ends">{endsWords(dayEndsAt)}</div>
+        <label className="field">
+          <span className="eyebrow">A session ends after a break of</span>
+          <select className="inp" value={sessionBreakMin}
+                  onChange={(e) => onSessionBreakMin?.(Number(e.target.value))}>
+            {!BREAK_CHOICES.includes(sessionBreakMin) && <option value={sessionBreakMin}>{breakWords(sessionBreakMin)}</option>}
+            {BREAK_CHOICES.map((m) => <option key={m} value={m}>{breakWords(m)}</option>)}
+          </select>
+        </label>
+        <div className="hint session-break">
+          Switching tasks keeps the session going: its clock, money and goal carry on. It ends when you stop it, or
+          after a pause or idle time longer than {breakWords(sessionBreakMin)}.
+        </div>
       </div>
     </section>
   );

@@ -1,11 +1,12 @@
 import {
   addManualSession, assignTaskToMany, correctSession, deleteSession, makeMain, overlappingSessions,
-  pauseSession, restoreSession, resumeSession, revertCorrection, startSession, stopSession,
+  pauseSession, restoreSession, resumeSession, revertCorrection, startSession,
 } from "../../domain/sessions.js";
 import { acceptsTime, isDone } from "../../domain/projects.js";
 import { setSessionsUnpaid } from "../../domain/settle.js";
 import { addTask, taskLabel } from "../../domain/tasks.js";
 import { closedTaskNote } from "../TaskPrompt.jsx";
+import { stopWorkSession } from "../../domain/workSession.js";
 import { payFields, resolveTaskPick, uid } from "./shared.js";
 
 /**
@@ -29,7 +30,8 @@ export function sessionActions({ commit, flash, stateRef, device, project, curre
     },
     onPause: () => commit((s) => pauseSession(s, current.id, Date.now())),
     onResume: () => commit((s) => resumeSession(s, current.id, Date.now(), device)),
-    onStop: () => commit((s) => stopSession(s, current.id, Date.now())),
+    // Stop and save ends the work session: every task in it (workSession.js).
+    onStop: () => commit((s) => stopWorkSession(s, current.id, Date.now())),
     onDeleteSession: (id) => {
       commit((s) => deleteSession(s, id, Date.now()));
       flash("Session removed.", "Undo", () => commit((s) => restoreSession(s, id)));

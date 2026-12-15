@@ -34,11 +34,12 @@ function MeterTime({ project, session, sessions, now }) {
  */
 export default function ProjectFace({
   project, current, running, idling, stopped, offClock, piece, settles, w, currency,
-  shownMs, whole, sessions, idleSessions, prompt, setPrompt, settling, setSettling,
+  shownMs, whole, sessions, idleSessions, sessionMoney = null, sessionFrom = null, prompt, setPrompt, settling, setSettling,
   onStart, onPause, onResume, onStop, onSettle, onAssign, onSetStatus, onSwitch,
   meter = null, openMeters = [], onShowMeter, onMakeMain, takenTasks, takenByOthers, now,
 }) {
-  const { head, tail } = moneyParts(current ? whole(current) : 0, currency);
+  // The work session's money, every task since it started (workSession.js).
+  const { head, tail } = moneyParts(current ? (sessionMoney ?? whole(current)) : 0, currency);
 
   const minuteInHour = Math.floor((shownMs % MS_PER_HOUR) / 60_000);
   const hoursBilled = Math.floor(shownMs / MS_PER_HOUR);
@@ -142,7 +143,7 @@ export default function ProjectFace({
             {!piece && <> · {formatDuration(shownMs)} this session</>} · </>}
           {least && !toGo && `${hoursText(least.ms)}h minimum met · `}
           {current
-            ? `started ${time(startedAt(current))}`
+            ? `started ${time(sessionFrom ?? startedAt(current))}`
             : offClock ? "not tracking" : "meter is stopped"}
         </span>
       </div>}

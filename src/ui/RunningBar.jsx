@@ -5,8 +5,9 @@ import { acceptsTime, isOffClock } from "../domain/projects.js";
 import { switchTargets } from "../domain/switchTask.js";
 import { SwitchMenu, SwitchRow } from "./SwitchRow.jsx";
 import { wordsFor } from "./words.js";
-import { isIdle, sessionCents } from "../domain/sessions.js";
-import { isPieceOnly } from "../domain/earnings.js";
+import { isIdle } from "../domain/sessions.js";
+import { isCancelled, isPieceOnly } from "../domain/earnings.js";
+import { breakMsOf, workSession } from "../domain/workSession.js";
 import { countdownMs, hoursText, minimumOf } from "../domain/minimum.js";
 
 /**
@@ -27,12 +28,16 @@ export default function RunningBar({
   project, session, now, elsewhere = false, runningOn = null, onOpen, onStop,
   background = false, several = false, onMakeMain = null, sessions = [],
   card = false, main = false, onSwitch = null, onOther = null,
-  price = (s) => rateFor(project, s),
+  price = (s) => rateFor(project, s), breakMs = breakMsOf(),
 }) {
   if (!project || !session) return null;
 
-  const ms = elapsedMs(session, now);
   const idling = isIdle(session);
+  // The work session's time and money: every task since it was started, so a
+  // switch does not start the clock again (workSession.js). Idle time is not
+  // work; while idling the strip shows the idle sitting itself.
+  const spell = idling ? null : workSession(sessions, session, now, breakMs, price, (s) => !isCancelled(s));
+  const ms = spell ? spell.ms : elapsedMs(session, now);
   // A task with a minimum counts down to it, over every sitting it has had;
   // once there, the strip goes back to how long this sitting is.
   const least = minimumOf(project, session, sessions, now);
@@ -78,7 +83,7 @@ export default function RunningBar({
       )}
       {showMoney && (
         <span className="runbar-amt">
-          {formatMoney(sessionCents(session, -Infinity, Infinity, now, price), session.currency)}
+          {formatMoney(spell ? spell.cents : 0, session.currency)}
         </span>
       )}
       {limitTag && (

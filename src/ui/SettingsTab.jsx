@@ -13,14 +13,15 @@ import SyncBackupSection from "./settingsTab/SyncBackupSection.jsx";
  */
 export default function SettingsTab({
   theme, onTheme, looks, look, onLook, icon, onIcon, overviewPeriod, onOverviewPeriod, sorts, onSort, companies, now, onSaveCompanyPayday,
-  backupProps, sync, currency, dayEndsAt, onDayEndsAt,
+  backupProps, sync, currency, dayEndsAt, onDayEndsAt, sessionBreakMin, onSessionBreakMin,
 }) {
   return (
     <>
       <AppearanceSection theme={theme} onTheme={onTheme} looks={looks} look={look} onLook={onLook}
                          icon={icon} onIcon={onIcon} />
       <DefaultsSection overviewPeriod={overviewPeriod} onOverviewPeriod={onOverviewPeriod}
-                       sorts={sorts} onSort={onSort} dayEndsAt={dayEndsAt} onDayEndsAt={onDayEndsAt} />
+                       sorts={sorts} onSort={onSort} dayEndsAt={dayEndsAt} onDayEndsAt={onDayEndsAt}
+                       sessionBreakMin={sessionBreakMin} onSessionBreakMin={onSessionBreakMin} />
       <CurrencySection {...currency} now={now} />
       <CompaniesSection companies={companies} now={now} onSave={onSaveCompanyPayday} />
       <SyncBackupSection {...backupProps}>{sync}</SyncBackupSection>

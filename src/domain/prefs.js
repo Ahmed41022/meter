@@ -73,6 +73,9 @@ export const PREFS = {
   // When the owner's day ends, for goals alone: minutes after midnight, and up
   // to noon it is the next morning (hoursLeft.js).
   dayEndsAt: { default: 0, valid: (v) => Number.isInteger(v) && v >= 0 && v < 1440 },
+  // How long a pause (or idle time) may last before the work session it ends
+  // starts again from nothing, in minutes: see workSession.js.
+  sessionBreakMin: { default: 60, valid: (v) => Number.isInteger(v) && v >= 5 && v <= 24 * 60 },
   // Live exchange rates (domain/fx.js, fx/rates.js). Off until asked for, so
   // an app that never turns it on never touches the network.
   fxOn: { default: false, valid: (v) => typeof v === "boolean" },
