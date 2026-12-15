@@ -9,7 +9,10 @@
  * the ledger, and every shortcut that starts this Meter.exe (pinned to the
  * taskbar, in the Start menu, on the desktop) is pointed at it.
  *
- * Only shortcuts whose target is this program are touched, and only their icon.
+ * Only shortcuts whose target is this program are touched, and only their icon
+ * and their app ID: the ID the running app has (main.js), so that Windows
+ * knows the pinned button and the running window as one app and shows the
+ * taskbar menu on it.
  * And only shortcuts named after Meter are opened at all: there is no call to
  * read other programs' shortcuts, and Electron 32 brought the whole app down (a
  * failed CHECK, not an exception) reading some, such as a pinned Visual Studio
@@ -100,7 +103,7 @@ const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLower
  * Windows' icon cache cannot keep showing the last one. Returns how many
  * shortcuts changed, and hands their paths to `notify` when there are any.
  */
-function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify, resize = null }) {
+function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify, resize = null, appId = null }) {
   const big = Buffer.from(png.slice(png.indexOf(",") + 1), "base64");
   // Every size Windows asks for, each scaled from the picture once and well
   // (`resize`, from main.js), rather than the one big one for Windows to shrink.
@@ -127,8 +130,10 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify, resiz
       let link;
       try { link = shell.readShortcutLink(lnk); } catch { continue; }
       if (!link?.target || !same(link.target, exe)) continue;
-      if (link.icon && same(link.icon, file)) continue;
-      try { if (shell.writeShortcutLink(lnk, "update", { icon: file, iconIndex: 0 })) changed.push(lnk); } catch { /* keep it as it is */ }
+      const hasId = !appId || link.appUserModelId === appId;
+      if (link.icon && same(link.icon, file) && hasId) continue;
+      const update = { icon: file, iconIndex: 0, ...(appId ? { appUserModelId: appId } : {}) };
+      try { if (shell.writeShortcutLink(lnk, "update", update)) changed.push(lnk); } catch { /* keep it as it is */ }
     }
   }
 

@@ -39,6 +39,17 @@ process.on("unhandledRejection", (err) => logCrash("unhandledRejection", err));
 // program" — which was Meter. Everything that starts something is therefore
 // registered at the bottom of this file only in the copy that holds the lock,
 // as in Electron's own single-instance example.
+/**
+ * Meter's app ID on Windows: what ties the running window, the pinned taskbar
+ * button and the taskbar menu (jumpList.js) together. Left to Electron, the
+ * app ran under an ID of its own while the pinned shortcut had none, so
+ * Windows filed the menu under one and looked for it under the other, and the
+ * menu never showed. Set here, before anything else, and written into Meter's
+ * shortcuts (shortcuts.js) so the two agree.
+ */
+const APP_ID = "Meter.Desktop";
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+
 const primary = app.requestSingleInstanceLock();
 if (!primary) app.quit();
 
@@ -395,7 +406,7 @@ if (primary) {
     if (process.platform !== "win32") return;
     try {
       pointShortcuts({
-        png, exe: process.execPath, dir: app.getPath("userData"),
+        png, exe: process.execPath, dir: app.getPath("userData"), appId: APP_ID,
         appData: app.getPath("appData"), home: app.getPath("home"), fs, shell,
         notify: (paths) => tellExplorer(paths, execFile),
         resize: (size) => nativeImage.createFromDataURL(png)

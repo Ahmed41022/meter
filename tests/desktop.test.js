@@ -219,8 +219,9 @@ describe("opening the app while it is already open", () => {
    * answers the lock question and never becomes ready.
    */
   const launch = (holdsLock) => {
-    const asked = { quit: 0, ready: 0, on: [], ipc: [], windows: 0, dialogs: 0 };
+    const asked = { quit: 0, ready: 0, on: [], ipc: [], windows: 0, dialogs: 0, appId: null };
     const app = {
+      setAppUserModelId: (id) => { asked.appId = id; },
       requestSingleInstanceLock: () => holdsLock,
       quit: () => { asked.quit += 1; },
       whenReady: () => { asked.ready += 1; return new Promise(() => {}); },
@@ -277,6 +278,8 @@ describe("opening the app while it is already open", () => {
     const asked = launch(true);
     expect(asked.quit).toBe(0);
     expect(asked.ready).toBe(1);
+    // On Windows, the fixed app ID the shortcuts are given too (shortcuts.js).
+    if (process.platform === "win32") expect(asked.appId).toBe("Meter.Desktop");
     expect(asked.on.sort()).toEqual(["second-instance", "will-quit", "window-all-closed"]);
     expect(asked.ipc.sort()).toEqual([
       "meter:command-gone", "meter:command-ready", "meter:icon", "meter:jump-list", "meter:title-bar",
@@ -426,6 +429,31 @@ describe("the picked app icon on Windows shortcuts", () => {
     pointShortcuts({ png: pngUrl, exe: "x.exe", dir, appData: root, home: root, fs: nodeFs, shell, resize: () => { throw new Error("no"); } });
     const [one] = nodeFs.readdirSync(dir);
     expect(nodeFs.readFileSync(nodePath.join(dir, one)).readUInt16LE(4)).toBe(1);
+    nodeFs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("gives this program's shortcuts the app's ID, so the taskbar menu shows on the pinned button", () => {
+    const root = nodeFs.mkdtempSync(nodePath.join(tmpdir(), "meter-appid-"));
+    const dir = nodePath.join(root, "Meter");
+    const pinned = nodePath.join(root, "Microsoft", "Internet Explorer", "Quick Launch", "User Pinned", "TaskBar");
+    for (const d of [dir, pinned]) nodeFs.mkdirSync(d, { recursive: true });
+    const exe = nodePath.join(root, "Meter.exe");
+    const lnk = nodePath.join(pinned, "Meter.lnk");
+    nodeFs.writeFileSync(lnk, "");
+    const link = { target: exe, appUserModelId: "" };
+    const writes = [];
+    const shell = {
+      readShortcutLink: () => ({ ...link }),
+      writeShortcutLink: (f, how, opts) => { writes.push(opts); Object.assign(link, opts); return true; },
+    };
+    const run = () => pointShortcuts({ png: pngUrl, exe, dir, appData: root, home: root, fs: nodeFs, shell, appId: "Meter.Desktop" });
+    expect(run()).toBe(1);
+    expect(link.appUserModelId).toBe("Meter.Desktop");
+    expect(run()).toBe(0);
+    // A shortcut on the right icon but with no ID is still given one.
+    link.appUserModelId = "";
+    expect(run()).toBe(1);
+    expect(writes.at(-1)).toMatchObject({ appUserModelId: "Meter.Desktop" });
     nodeFs.rmSync(root, { recursive: true, force: true });
   });
 
