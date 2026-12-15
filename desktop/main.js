@@ -398,6 +398,8 @@ if (primary) {
         png, exe: process.execPath, dir: app.getPath("userData"),
         appData: app.getPath("appData"), home: app.getPath("home"), fs, shell,
         notify: (paths) => tellExplorer(paths, execFile),
+        resize: (size) => nativeImage.createFromDataURL(png)
+          .resize({ width: size, height: size, quality: "best" }).toPNG(),
       });
     } catch { /* the shortcuts keep the icon they had */ }
   });

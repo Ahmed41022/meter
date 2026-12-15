@@ -28,22 +28,40 @@ const ICON_FILE = /^app-icon-[0-9a-f]{12}\.ico$/;
 /** Meter.lnk, as Windows names a pinned copy, or "Meter (2).lnk", "Meter - Copy.lnk"… */
 const MINE = /^meter\b[^\\/]*\.lnk$/i;
 
-/** An .ico holding one PNG, as Windows has read them since Vista. */
-function icoFromPng(png) {
-  const width = png.length >= 24 ? png.readUInt32BE(16) : 0;
-  const height = png.length >= 24 ? png.readUInt32BE(20) : 0;
-  const head = Buffer.alloc(22);
+/**
+ * The sizes Windows draws an app's icon at, across display scales: 16 to 48
+ * for the taskbar, the Start menu and Explorer at 100% to 200%, and 256 for
+ * the largest views. With only the 256 in the file, Windows shrank it itself
+ * for the taskbar, and the result was soft beside every other app's icon.
+ */
+const ICO_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 96, 128, 256];
+
+/** An .ico holding PNGs, one per size, as Windows has read them since Vista.
+ *  Each PNG's own header says its size. */
+function icoFromPngs(pngs) {
+  const count = pngs.length;
+  const head = Buffer.alloc(6 + 16 * count);
   head.writeUInt16LE(0, 0); // reserved
   head.writeUInt16LE(1, 2); // an icon, not a cursor
-  head.writeUInt16LE(1, 4); // one picture
-  head.writeUInt8(width >= 256 ? 0 : width, 6); // 0 stands for 256
-  head.writeUInt8(height >= 256 ? 0 : height, 7);
-  head.writeUInt16LE(1, 10); // colour planes
-  head.writeUInt16LE(32, 12); // bits per pixel
-  head.writeUInt32LE(png.length, 14);
-  head.writeUInt32LE(22, 18); // where the picture starts
-  return Buffer.concat([head, png]);
+  head.writeUInt16LE(count, 4);
+  let at = head.length;
+  pngs.forEach((png, i) => {
+    const width = png.length >= 24 ? png.readUInt32BE(16) : 0;
+    const height = png.length >= 24 ? png.readUInt32BE(20) : 0;
+    const e = 6 + 16 * i;
+    head.writeUInt8(width >= 256 ? 0 : width, e); // 0 stands for 256
+    head.writeUInt8(height >= 256 ? 0 : height, e + 1);
+    head.writeUInt16LE(1, e + 4); // colour planes
+    head.writeUInt16LE(32, e + 6); // bits per pixel
+    head.writeUInt32LE(png.length, e + 8);
+    head.writeUInt32LE(at, e + 12); // where the picture starts
+    at += png.length;
+  });
+  return Buffer.concat([head, ...pngs]);
 }
+
+/** An .ico holding one PNG. */
+const icoFromPng = (png) => icoFromPngs([png]);
 
 /** The folders Windows keeps shortcuts in that may start Meter. */
 const shortcutFolders = (appData, home) => [
@@ -82,8 +100,19 @@ const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLower
  * Windows' icon cache cannot keep showing the last one. Returns how many
  * shortcuts changed, and hands their paths to `notify` when there are any.
  */
-function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify }) {
-  const ico = icoFromPng(Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
+function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify, resize = null }) {
+  const big = Buffer.from(png.slice(png.indexOf(",") + 1), "base64");
+  // Every size Windows asks for, each scaled from the picture once and well
+  // (`resize`, from main.js), rather than the one big one for Windows to shrink.
+  let pngs = [big];
+  if (resize) {
+    try {
+      const made = ICO_SIZES.map((size) => (size === 256 ? big : resize(size)))
+        .filter((b) => Buffer.isBuffer(b) && b.length >= 24);
+      if (made.length) pngs = made;
+    } catch { /* the one big picture, as before */ }
+  }
+  const ico = icoFromPngs(pngs);
   const name = `app-icon-${crypto.createHash("sha256").update(ico).digest("hex").slice(0, 12)}.ico`;
   const file = path.join(dir, name);
   if (!fs.existsSync(file)) fs.writeFileSync(file, ico);
@@ -115,4 +144,4 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify }) {
   return changed.length;
 }
 
-module.exports = { icoFromPng, shortcutFolders, pointShortcuts, tellExplorer, MINE };
+module.exports = { icoFromPng, icoFromPngs, ICO_SIZES, shortcutFolders, pointShortcuts, tellExplorer, MINE };

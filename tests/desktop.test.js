@@ -377,7 +377,7 @@ describe("closing with settings not saved", () => {
 describe("the picked app icon on Windows shortcuts", () => {
   const nodeFs = req("node:fs");
   const nodePath = req("node:path");
-  const { icoFromPng, pointShortcuts, tellExplorer } = req("../desktop/shortcuts.js");
+  const { icoFromPng, icoFromPngs, ICO_SIZES, pointShortcuts, tellExplorer } = req("../desktop/shortcuts.js");
   // The first 24 bytes of a 256 by 256 PNG, then a little picture data.
   const png = Buffer.concat([
     Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
@@ -393,6 +393,40 @@ describe("the picked app icon on Windows shortcuts", () => {
     expect(ico.readUInt32LE(14)).toBe(png.length);
     expect(ico.readUInt32LE(18)).toBe(22);
     expect(ico.subarray(22).equals(png)).toBe(true);
+  });
+
+  it("holds one picture per size, so Windows never has to shrink the big one", () => {
+    const sized = (n) => Buffer.concat([
+      Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
+      Buffer.from([0, 0, 0, n, 0, 0, 0, n]), Buffer.from(`p${n}`),
+    ]);
+    const pngs = [sized(16), sized(24), png];
+    const ico = icoFromPngs(pngs);
+    expect(ico.readUInt16LE(4)).toBe(3);
+    const entries = [0, 1, 2].map((i) => {
+      const e = 6 + 16 * i;
+      return { w: ico[e], size: ico.readUInt32LE(e + 8), at: ico.readUInt32LE(e + 12) };
+    });
+    expect(entries.map((e) => e.w)).toEqual([16, 24, 0]);
+    entries.forEach((e, i) => expect(ico.subarray(e.at, e.at + e.size).equals(pngs[i])).toBe(true));
+    expect(ICO_SIZES).toEqual(expect.arrayContaining([16, 24, 32, 36, 48, 256]));
+  });
+
+  it("asks for every size when it can scale, and keeps the one picture when scaling fails", () => {
+    const root = nodeFs.mkdtempSync(nodePath.join(tmpdir(), "meter-sizes-"));
+    const dir = nodePath.join(root, "Meter");
+    nodeFs.mkdirSync(dir);
+    const asked = [];
+    const resize = (n) => { asked.push(n); return Buffer.concat([png.subarray(0, 16), Buffer.from([0, 0, 0, n, 0, 0, 0, n])]); };
+    const shell = { readShortcutLink: () => ({}), writeShortcutLink: () => true };
+    pointShortcuts({ png: pngUrl, exe: "x.exe", dir, appData: root, home: root, fs: nodeFs, shell, resize });
+    expect(asked).toEqual(ICO_SIZES.filter((n) => n !== 256));
+    const [file] = nodeFs.readdirSync(dir);
+    expect(nodeFs.readFileSync(nodePath.join(dir, file)).readUInt16LE(4)).toBe(ICO_SIZES.length);
+    pointShortcuts({ png: pngUrl, exe: "x.exe", dir, appData: root, home: root, fs: nodeFs, shell, resize: () => { throw new Error("no"); } });
+    const [one] = nodeFs.readdirSync(dir);
+    expect(nodeFs.readFileSync(nodePath.join(dir, one)).readUInt16LE(4)).toBe(1);
+    nodeFs.rmSync(root, { recursive: true, force: true });
   });
 
   it("points only this program's shortcuts at the picture, and only once", () => {
