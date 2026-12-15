@@ -5,12 +5,14 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  ALL_TIME, boot, guardBuiltApp, settle, toProjects,
+  ALL_TIME, boot, guardBuiltApp, NOON, clockAt, settle, toProjects,
 } from "./app.integration.helpers.js";
 
 guardBuiltApp();
 
-const T = Date.now();
+// The app runs on a clock set to noon today (NOON, clockAt), so work seeded
+// minutes before it is today's at any hour, even just after midnight.
+const T = NOON;
 const MIN = 60_000;
 const sitting = (id, projectId, rate, currency, ago = 4) => ({
   id, projectId, kind: "billed", taskId: null, rate, currency, createdAt: T - (ago + 6) * MIN,
@@ -37,10 +39,10 @@ const ledger = (prefs = []) => ({
     .filter((d) => !prefs.some((p) => p.id === d.id)).concat(prefs),
 });
 const rates = (table = { USD: 1, EGP: 50, EUR: 0.9 }) => JSON.stringify({
-  base: "USD", date: "2026-11-19", fetchedAt: Date.now() - 60_000, rates: table,
+  base: "USD", date: "2026-11-19", fetchedAt: T - 60_000, rates: table,
 });
 
-const STUB = "window.__calls = []; window.fetch = (u) => { window.__calls.push(u); return Promise.reject(new Error('no network in tests')); };";
+const STUB = `${clockAt(T)} window.__calls = []; window.fetch = (u) => { window.__calls.push(u); return Promise.reject(new Error('no network in tests')); };`;
 const bootWith = async (prefs, settings = {}, state = ledger(prefs)) => {
   const dom = await boot(state, { ...ALL_TIME, "meter:rates": rates(), ...settings }, STUB);
   await settle();

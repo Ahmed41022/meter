@@ -33,6 +33,29 @@ export const DIST = new URL("../dist/meter.html", import.meta.url);
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
+ * Noon today, local time. A test that seeds work "minutes ago" and expects it
+ * in Today's figures fails in the minutes after midnight, when that work is
+ * yesterday's. Such a test seeds relative to NOON instead and boots the app
+ * with `clockAt(NOON)`, so the page's clock reads noon too and the work is
+ * today's at whatever hour the test runs.
+ */
+export const NOON = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); return d.getTime(); })();
+
+/**
+ * A script for `boot` that sets the page's clock to `at`, still ticking from
+ * there: `Date.now()` and `new Date()` both read it, and dates built from
+ * values are untouched.
+ */
+export const clockAt = (at) => `(() => {
+  const Real = Date; const shift = ${at} - Real.now();
+  class Clock extends Real {
+    constructor(...args) { if (args.length) super(...args); else super(Real.now() + shift); }
+    static now() { return Real.now() + shift; }
+  }
+  window.Date = Clock;
+})();`;
+
+/**
  * Polls until `cond` returns something truthy, and returns it. Timers and
  * React keep running between polls. On timeout it THROWS, naming `what`, so a
  * thing that never happens fails the test instead of passing quietly.
@@ -146,8 +169,8 @@ export const btn = (d, re) => [...d.querySelectorAll("button")].find((b) => re.t
 export const ALL_TIME = { "meter:period": "all" };
 
 /** Boot, then go to Payments, where Upcoming payments and the history are. */
-export const bootPayments = async (seed, settings = null) => {
-  const dom = await boot(seed, settings);
+export const bootPayments = async (seed, settings = null, script = "") => {
+  const dom = await boot(seed, settings, script);
   await settle();
   await toProjects(dom.window.document, "Payments");
   return dom;

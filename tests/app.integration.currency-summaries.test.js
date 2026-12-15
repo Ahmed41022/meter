@@ -9,19 +9,21 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  ALL_TIME, boot, bootPayments, btn, guardBuiltApp, settle, toProjects,
+  ALL_TIME, boot, bootPayments, btn, guardBuiltApp, NOON, clockAt, settle, toProjects,
 } from "./app.integration.helpers.js";
 
 guardBuiltApp();
 
-const T = Date.now();
+// The app runs on a clock set to noon today (NOON, clockAt), so work seeded
+// minutes before it is today's at any hour, even just after midnight.
+const T = NOON;
 const MIN = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 const pref = (id, value) => ({ id, value, createdAt: 1, updatedAt: 1, deletedAt: null });
-const STUB = "window.__calls = []; window.fetch = (u) => { window.__calls.push(u); return Promise.reject(new Error('no network in tests')); };";
+const STUB = `${clockAt(T)} window.__calls = []; window.fetch = (u) => { window.__calls.push(u); return Promise.reject(new Error('no network in tests')); };`;
 const rates = (table = { USD: 1, EGP: 53.83, EUR: 0.9 }) => JSON.stringify({
-  base: "USD", date: "2026-11-19", fetchedAt: Date.now() - 60_000, rates: table,
+  base: "USD", date: "2026-11-19", fetchedAt: T - 60_000, rates: table,
 });
 const project = (id, name, rate, currency, extra = {}) => ({
   id, name, currentRate: rate, currency, createdAt: T - 30 * DAY,
@@ -256,7 +258,7 @@ describe("Upcoming payments in the display currency", () => {
   const WEEKLY = { kind: "weekly", cutoff: 1, payday: 3, after: 0 };
   /** One payday well in the past and one still to come, both Northwind's, $40 each. */
   const owed = () => {
-    const now = Date.now();
+    const now = T;
     const done = (id, ago) => ({
       id, label: id, createdAt: now - 80 * DAY, state: "accepted", stateAt: now - ago,
       submittedAt: now - ago - HOUR,
@@ -280,7 +282,7 @@ describe("Upcoming payments in the display currency", () => {
   };
   const dash = (choice) => bootPayments(
     withPrefs(owed(), [pref("displayCurrency", choice)]),
-    { ...ASKED, "meter:rates": rates() },
+    { ...ASKED, "meter:rates": rates() }, STUB,
   );
   const head = (d) => [...d.querySelectorAll(".sec-head")].find((h) => /Upcoming payments/.test(h.textContent));
   const rowTotals = (d) => names(d, ".payrow .trow-amt");
