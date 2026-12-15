@@ -9,6 +9,13 @@
  */
 export const RELEASES = [
   {
+    version: "1.17.3",
+    at: "2026-12-16",
+    news: [
+      ["The taskbar menu shows", "Right-click Meter's pinned taskbar button for Switch to, Pause, Resume, Stop and Start: the menu now shows there."],
+    ],
+  },
+  {
     version: "1.17.2",
     at: "2026-12-15",
     news: [
