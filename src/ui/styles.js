@@ -410,6 +410,33 @@ export const CSS = `
 .runbar-stop:hover{background:var(--jade);color:var(--on-jade);}
 .runbar.idling .runbar-stop{border-color:var(--amber);color:var(--amber);}
 .runbar.idling .runbar-stop:hover{background:var(--amber);color:var(--on-jade);}
+/* Switching the running meter to another task: a row of pills on the project
+   page and the Now card, a menu behind one button on the strip. Wraps, so it
+   never runs past a narrow screen. */
+.swrow{display:flex;flex-wrap:wrap;align-items:center;gap:7px 8px;margin-top:16px;min-width:0;}
+.runbar .swrow{flex:1 0 100%;order:6;margin-top:6px;}
+.swrow-label{margin-right:2px;}
+.sw-btn,.sw-trigger{font-family:inherit;font-weight:600;font-size:12.5px;line-height:1.2;padding:6px 12px;
+  border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink-2);
+  cursor:pointer;max-width:100%;min-width:0;display:inline-flex;}
+.sw-btn:hover,.sw-trigger:hover,.sw-trigger[aria-expanded="true"]{border-color:var(--jade);color:var(--jade);}
+.sw-btn.sw-other{border-style:dashed;}
+.sw-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:16em;}
+.sw-hint{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.sw-wrap{position:relative;display:inline-flex;flex:0 0 auto;}
+.sw-trigger{padding:5px 10px;font-size:12px;border-radius:7px;}
+.sw-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:190px;max-width:min(300px,calc(100vw - 32px));
+  display:flex;flex-direction:column;padding:5px;border:1px solid var(--line-hi);border-radius:11px;
+  background:var(--card);color:var(--ink);box-shadow:var(--shadow);}
+.sw-item{display:flex;align-items:baseline;justify-content:space-between;gap:14px;text-align:left;
+  font-family:inherit;font-size:13px;padding:8px 10px;border:0;border-radius:7px;background:none;
+  color:var(--ink);cursor:pointer;}
+.sw-item:hover,.sw-item:focus-visible{background:var(--jade-soft);}
+.sw-item.sw-other{color:var(--muted);}
+.sw-key{font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;}
+.swprompt{margin-bottom:16px;}
+.swprompt-title{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 2px 8px;}
+@media (max-width:600px){.sw-hint{display:none;}}
 @media (max-width:420px){
   .runbar{gap:8px;padding:8px 10px;}
   .runbar-task{display:none;}

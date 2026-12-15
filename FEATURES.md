@@ -93,6 +93,8 @@ src/
       useRelaySync.js      Meter Sync in the app: the engine, the live socket, what triggers a round, presence; does nothing without an account
       backup.js            export, CSV, restore and downloading an unreadable ledger
       sessionActions.js    start, pause, stop, re-file, correct and add time by hand
+      switchActions.js     switchMeter: move a running meter to another task, with its Undo notice
+      useSwitchShortcuts.js  Alt+1 to Alt+4 switch the main running meter
       taskActions.js       edit tasks, and hand in, answer and reopen them
       moneyActions.js      earnings and pay states, and answering paydays
       projectActions.js    a project's schedule, terms, status and deletion
@@ -415,6 +417,12 @@ Any task can be handed in, turned down or reopened, whatever the project pays an
 The time beside the buttons is when it happened, not when you tick the box. Until you type one, **Submit** records when the last sitting on the tasks ended — work is nearly always handed in as it is finished — and **Accepted** and **Rejected** record the minute you press them; type a time and every button records that instead. Both times can be corrected in the task editor afterwards. Which one decides a pay period, to the minute of the cutoff, depends on how the project pays: the answer's where it pays once accepted, the hand-in's where it pays as worked. The hints beside both say which.
 
 ---
+
+## Switching tasks
+
+A running or paused meter has a **Switch to** row: up to four tasks, the one you just left first, then **Other…**, which opens the task picker (and can make a new task on the way). It sits on the project page and on the big timer card on Today in the Pocket and Console styles; on the strip above every other screen it is a small **Switch** button with a menu of the same choices. A switch ends the sitting on the task you leave and starts a new one on the task you go to at the same instant, so not a second is lost or counted twice; idle time stays idle, and the new sitting is this device's even when the meter was started on another. Inside the first minute it re-files the sitting instead, so choosing the task right after starting leaves no 40-second scrap on the wrong one; where tasks run side by side, a task that already has a meter is brought to the front instead of getting a second. A task already handed in is never offered. A notice for ten seconds says what happened with **Undo**, which puts the sitting back as it was unless things have moved on since.
+
+**Alt+1** to **Alt+4** do the same from the keyboard, anywhere in the app but not while typing in a box: they switch the main meter, the one the Today card shows, so Alt+1 is always back to the task just left. The keys are shown on the buttons. The chip under the figure, **Wrong task? Move this sitting**, is the other thing: it re-files the whole sitting under another task, and keeps working as it did.
 
 ---
 

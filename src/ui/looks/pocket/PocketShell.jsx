@@ -206,7 +206,7 @@ export default function PocketShell({ ui }) {
             {nowTab ? (
               <div className="pk-now-top">
                 <div className="pk-hero-wrap">
-                  {ui.meters.length ? ui.runningBars : (
+                  {ui.meters.length ? ui.runningCards : (
                     <div className="pk-hero pk-idle">
                       <span className="pk-label">On the clock</span>
                       <div className="pk-idle-title">Nothing running</div>

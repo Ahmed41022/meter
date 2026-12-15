@@ -6,7 +6,9 @@ import { allowsParallel } from "../../domain/concurrency.js";
 import { priceFor } from "../../domain/earnings.js";
 import { KIND } from "../../domain/sessions.js";
 import { findTask, rateFor, taskLabel } from "../../domain/tasks.js";
+import { switchTargets } from "../../domain/switchTask.js";
 import TaskPrompt from "../TaskPrompt.jsx";
+import { SwitchRow } from "../SwitchRow.jsx";
 import SettlePrompt from "../SettlePrompt.jsx";
 import { time } from "./format.js";
 
@@ -33,7 +35,7 @@ function MeterTime({ project, session, sessions, now }) {
 export default function ProjectFace({
   project, current, running, idling, stopped, offClock, piece, settles, w, currency,
   shownMs, whole, sessions, idleSessions, prompt, setPrompt, settling, setSettling,
-  onStart, onPause, onResume, onStop, onSettle, onAssign, onSetStatus,
+  onStart, onPause, onResume, onStop, onSettle, onAssign, onSetStatus, onSwitch,
   meter = null, openMeters = [], onShowMeter, onMakeMain, takenTasks, takenByOthers, now,
 }) {
   const { head, tail } = moneyParts(current ? whole(current) : 0, currency);
@@ -50,6 +52,10 @@ export default function ProjectFace({
   const least = minimumOf(project, current, sessions, now);
   const toGo = least !== null && least.leftMs > 0;
   const behind = Boolean(running && meter?.background);
+  // Where the running meter can go next. Read over every sitting of the
+  // project, idle ones too, so "the task just left" is right after idling.
+  const targets = current && !stopped
+    ? switchTargets({ sessions: [...sessions, ...idleSessions] }, project, current.taskId ?? null, now) : [];
   const stateWord = running
     ? (idling ? "Idling" : behind ? "Working in background" : "Running")
     : current ? "Paused" : "Stopped";
@@ -118,8 +124,9 @@ export default function ProjectFace({
       {idling && <div className="money-label">Not billed — idle time at this project&apos;s rate</div>}
 
       {current && (
-        <button className="task-chip" onClick={() => setPrompt({ reassign: current.id })}>
-          {w.taskCap} · {current.taskId ? taskLabel(project, current.taskId) : "none"} · change
+        <button className="task-chip" onClick={() => setPrompt({ reassign: current.id })}
+                title={`Moves everything in this sitting to another ${w.task}. To carry on with another ${w.task}, use Switch to.`}>
+          Wrong {w.task}? Move this sitting · {current.taskId ? taskLabel(project, current.taskId) : "none"}
         </button>
       )}
 
@@ -181,16 +188,17 @@ export default function ProjectFace({
 
       {prompt && !settling && (
         <TaskPrompt
-          key={prompt.reassign ? `move:${prompt.reassign}` : `start:${prompt.kind}`}
+          key={prompt.switchFrom ? `switch:${prompt.switchFrom}` : prompt.reassign ? `move:${prompt.reassign}` : `start:${prompt.kind}`}
           project={project} words={w}
-          taken={!allowsParallel(project) ? undefined : prompt.reassign ? takenByOthers : takenTasks}
-          initialTaskId={prompt.reassign ? current?.taskId : null}
+          taken={prompt.switchFrom || !allowsParallel(project) ? undefined : prompt.reassign ? takenByOthers : takenTasks}
+          initialTaskId={prompt.switchFrom ? targets[0]?.id ?? null : prompt.reassign ? current?.taskId : null}
           confirmLabel={
-            prompt.reassign ? "Save" : prompt.kind === KIND.IDLE ? "Start idle" : w.start
+            prompt.switchFrom ? "Switch" : prompt.reassign ? "Save" : prompt.kind === KIND.IDLE ? "Start idle" : w.start
           }
           onCancel={() => setPrompt(null)}
           onConfirm={(pick) => {
-            if (prompt.reassign) onAssign([prompt.reassign], pick);
+            if (prompt.switchFrom) onSwitch(prompt.switchFrom, pick);
+            else if (prompt.reassign) onAssign([prompt.reassign], pick);
             else onStart(prompt.kind, pick);
             setPrompt(null);
           }}
@@ -255,6 +263,12 @@ export default function ProjectFace({
           </>
         )}
       </div>
+
+      {current && !stopped && !prompt && (
+        <SwitchRow targets={targets} w={w} keys={Boolean(meter?.main)}
+                   onPick={(taskId) => onSwitch(current.id, taskId)}
+                   onOther={() => setPrompt({ switchFrom: current.id })} />
+      )}
 
       {stopped && (
         <div className="hint" style={{ marginTop: 14, marginBottom: 0 }}>

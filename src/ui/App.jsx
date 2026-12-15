@@ -56,6 +56,10 @@ import { useAppIcon } from "./app/useAppIcon.js";
 import { IconChoice } from "./looks/MeterMark.jsx";
 import { answerWhileHolding } from "./app/otherTabs.js";
 import { sessionActions } from "./app/sessionActions.js";
+import { switchActions } from "./app/switchActions.js";
+import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
+import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
+import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
 import { boardActions } from "./app/boardActions.js";
 import { moneyActions, paymentActions } from "./app/moneyActions.js";
@@ -177,11 +181,16 @@ export default function App({ store: injectedStore }) {
     if (sync) pushRef.current();
   }, [write]);
 
-  const flash = useCallback((message, action, run) => {
+  const flash = useCallback((message, action, run, ms = TOAST_MS) => {
     clearTimeout(toastTimer.current);
     setToast({ message, action, run });
-    toastTimer.current = setTimeout(() => setToast(null), TOAST_MS);
+    toastTimer.current = setTimeout(() => setToast(null), ms);
   }, []);
+  /** Which running meter the "Other…" task picker is open for, from the bar or
+   *  the Now card (the project page keeps its own prompt). */
+  const [switchPick, setSwitchPick] = useState(null);
+  const { switchMeter } = switchActions({ commit, flash, stateRef, device, showMeter: setShownMeter });
+  useSwitchShortcuts({ stateRef, switchMeter });
 
   const { answerPayment, answerPayments, markPaymentLines } = paymentActions({ commit, flash, stateRef });
 
@@ -298,6 +307,17 @@ export default function App({ store: injectedStore }) {
   // The page around the app, and the desktop window's title bar, in the theme
   // the app is showing rather than the one the system is.
   useShellTheme(theme, ready, lookId);
+  // The desktop app's taskbar menu: switch the main running meter, or stop it,
+  // from the taskbar button (see app/useTaskbarMenu.js).
+  const mainMeter = useMemo(
+    () => runningMeters(state.sessions, liveProjects(state.projects))[0]?.session ?? null,
+    [state.sessions, state.projects],
+  );
+  useTaskbarMenu({
+    state, now, running: mainMeter, ready,
+    onSwitch: switchMeter,
+    onStop: (id) => commit((s) => stopSession(s, id, Date.now())),
+  });
   // The icon on the tab and the window; and on a style's own menu, the one
   // picked, unless it is that style's own mark (drawn there in its colours).
   const markIcon = useAppIcon(iconChoice, lookById(lookId).id);
@@ -379,6 +399,27 @@ export default function App({ store: injectedStore }) {
     onOpenSettings: openSettings,
   };
 
+  /** One strip per running meter. `card` is the big one on Today, which has
+   *  room for the Switch row; elsewhere the strip holds a Switch menu. */
+  const bars = (card) => (
+    <>
+      {meters.map(({ session, project: owner, background, canBeMain, main }) => (
+        <RunningBar
+          key={session.id} sessions={state.sessions} several={meters.length > 1}
+          project={owner} session={session} now={now} price={price} background={background}
+          elsewhere={!ownedBy(session, device)} card={card} main={main}
+          runningOn={relayOn ? relay.runningOn(session.id, now) : null}
+          onOpen={(id) => { openProject(id); setShownMeter(session.id); }}
+          onMakeMain={canBeMain
+            ? () => commit((s) => makeMain(s, session.id, Date.now())) : null}
+          onStop={() => commit((s) => stopSession(s, session.id, Date.now()))}
+          onSwitch={(taskId) => switchMeter(session.id, taskId)}
+          onOther={() => setSwitchPick({ fromId: session.id })}
+        />
+      ))}
+    </>
+  );
+
   const look = lookById(lookId);
   /**
    * Everything a style needs to draw the app, the same for every style: the
@@ -392,24 +433,19 @@ export default function App({ store: injectedStore }) {
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
     // The Tasks tab's moves: hand in, answer, reopen, across projects.
     moveTasks: boardActions({ commit, flash, stateRef }).onMoveTasks,
-    runningBars: (
-      <>
-        {meters.map(({ session, project: owner, background, canBeMain }) => (
-          <RunningBar
-            key={session.id} sessions={state.sessions} several={meters.length > 1}
-            project={owner} session={session} now={now} price={price} background={background}
-            elsewhere={!ownedBy(session, device)}
-            runningOn={relayOn ? relay.runningOn(session.id, now) : null}
-            onOpen={(id) => { openProject(id); setShownMeter(session.id); }}
-            onMakeMain={canBeMain
-              ? () => commit((s) => makeMain(s, session.id, Date.now())) : null}
-            onStop={() => commit((s) => stopSession(s, session.id, Date.now()))}
-          />
-        ))}
-      </>
-    ),
+    runningBars: bars(false),
+    /** The same strips as the big card on Today: with the Switch row in full. */
+    runningCards: bars(true),
+    switchMeter,
     notices: (
       <>
+        {switchPick && (
+          <SwitchPrompt
+            key={switchPick.fromId} state={state} fromId={switchPick.fromId} now={now}
+            onSwitch={(pick) => { switchMeter(switchPick.fromId, pick); setSwitchPick(null); }}
+            onCancel={() => setSwitchPick(null)}
+          />
+        )}
         {/* An update is told about once, on whichever device opens first after
             it: the mark that it was read follows the ledger. */}
         <WhatsNew releases={newsOpen ? RELEASES.filter((r) => r.version === VERSION) : news}
@@ -505,7 +541,7 @@ export default function App({ store: injectedStore }) {
              rate, and Save would write them onto the second. */
           key={project.id}
           project={project} current={current} now={now} endsAt={endsAt} paidTasks={paidTasks}
-          meter={meter} openMeters={openMeters} onShowMeter={setShownMeter}
+          meter={meter} openMeters={openMeters} onShowMeter={setShownMeter} onSwitch={switchMeter}
           takenTasks={tasksGoing(state.sessions, project.id)}
           takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}
           sessions={sessionsFor(state, project.id)}

@@ -120,6 +120,14 @@ ${P} .pk-hero-wrap .runbar.behind .runbar-time{font-size:28px;}
 ${P} .pk-hero-wrap .runbar-limit, ${P} .pk-hero-wrap .runbar-amt, ${P} .pk-hero-wrap .runbar-tag{order:3;
   background:rgba(255,255,255,.18);color:var(--pk-white);border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:600;}
 ${P} .pk-hero-wrap .runbar-main{order:4;color:var(--pk-white);}
+/* The switch row on a coloured card, the Now card's and the project page's alike. */
+${P} .pk-hero-wrap .swrow-label, ${P} .face .swrow-label{color:rgba(255,255,255,.8);}
+${P} .pk-hero-wrap .sw-btn, ${P} .face .sw-btn{background:rgba(255,255,255,.18);border:0;color:var(--pk-white);padding:8px 14px;font-weight:700;}
+${P} .pk-hero-wrap .sw-btn:hover, ${P} .face .sw-btn:hover{background:rgba(255,255,255,.3);color:var(--pk-white);}
+${P} .pk-hero-wrap .sw-btn.sw-other, ${P} .face .sw-btn.sw-other{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5);}
+${P} .pk-hero-wrap .sw-hint, ${P} .face .sw-hint{color:rgba(255,255,255,.7);}
+${P} .sw-btn,${P} .sw-trigger{border-radius:999px;}
+${P} .runbar .sw-trigger{background:var(--line-2);border:0;font-weight:700;}
 ${P} .pk-hero-wrap .runbar-stop{order:5;margin-left:auto;background:var(--pk-white);color:var(--pk-on-white);border:0;border-radius:999px;
   padding:11px 24px;font-weight:800;font-size:14px;}
 

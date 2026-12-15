@@ -24,7 +24,7 @@ export default function ProjectView({
   onStart, onPause, onResume, onStop, onSettle, onDeleteSession, onPatch, onDeleteProject,
   onSetTerms, onSetOwnLimit, onSetOwnMinimum,
   onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
-  projects = [], onSetStatus,
+  projects = [], onSetStatus, onSwitch,
   earnings = [], onAddEarning, onRemoveEarning, onSetPayState, onSetPayStateMany,
   onSetEarningTasks, onSetEarningKind, onSubmitTasks, onAnswerTasks, onReopenTasks, onRewardTasks,
   payPeriod = null, companies = [], onSetPayPeriod, onOpenSettings, bonusMissed, onGiveBonus, paidTasks = null,
@@ -75,7 +75,7 @@ export default function ProjectView({
    * buttons hidden behind a Save with no session to save to.
    */
   useEffect(() => {
-    if (prompt?.reassign && prompt.reassign !== current?.id) setPrompt(null);
+    if ((prompt?.reassign || prompt?.switchFrom) && (prompt.reassign ?? prompt.switchFrom) !== current?.id) setPrompt(null);
   }, [prompt, current]);
   const running = current && isRunning(current);
   const idling = current ? isIdle(current) : false;
@@ -174,7 +174,7 @@ export default function ProjectView({
         currency={currency} shownMs={shownMs} whole={whole} sessions={sessions}
         idleSessions={idleSessions} prompt={prompt} setPrompt={setPrompt} settling={settling}
         setSettling={setSettling} onStart={onStart} onPause={onPause} onResume={onResume}
-        onStop={onStop} onSettle={onSettle} onAssign={onAssign} onSetStatus={onSetStatus}
+        onStop={onStop} onSettle={onSettle} onAssign={onAssign} onSetStatus={onSetStatus} onSwitch={onSwitch}
         meter={meter} openMeters={openMeters} onShowMeter={onShowMeter} onMakeMain={onMakeMain}
         takenTasks={takenTasks} takenByOthers={takenByOthers} now={now}
       />

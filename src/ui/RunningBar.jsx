@@ -1,7 +1,10 @@
 import { elapsedMs } from "../domain/time.js";
 import { formatDuration, formatMoney, formatShortDuration } from "../domain/money.js";
 import { rateFor, taskLabel } from "../domain/tasks.js";
-import { isOffClock } from "../domain/projects.js";
+import { acceptsTime, isOffClock } from "../domain/projects.js";
+import { switchTargets } from "../domain/switchTask.js";
+import { SwitchMenu, SwitchRow } from "./SwitchRow.jsx";
+import { wordsFor } from "./words.js";
 import { isIdle, sessionCents } from "../domain/sessions.js";
 import { isPieceOnly } from "../domain/earnings.js";
 import { countdownMs, hoursText, minimumOf } from "../domain/minimum.js";
@@ -23,6 +26,7 @@ import { countdownMs, hoursText, minimumOf } from "../domain/minimum.js";
 export default function RunningBar({
   project, session, now, elsewhere = false, runningOn = null, onOpen, onStop,
   background = false, several = false, onMakeMain = null, sessions = [],
+  card = false, main = false, onSwitch = null, onOther = null,
   price = (s) => rateFor(project, s),
 }) {
   if (!project || !session) return null;
@@ -42,6 +46,12 @@ export default function RunningBar({
   // once it is past it, what the time now pays.
   const terms = showMoney ? price.terms?.(session) : null;
   // The words in `more` go on a phone, where the strip has no room for them.
+  // Moving the meter to another task: a row in the big card, a menu in the
+  // strip. Not on a project that takes no more time, and the Alt keys are only
+  // for the main meter.
+  const w = wordsFor(off);
+  const canSwitch = Boolean(onSwitch && acceptsTime(project));
+  const targets = canSwitch ? switchTargets({ sessions }, project, session.taskId ?? null, now) : [];
   const more = (text) => <span className="runbar-limit-more">{text}</span>;
   const limitTag = terms?.at == null ? null
     : terms.at > now ? <>{formatShortDuration(terms.at - now)} left{more(" at full pay")}</>
@@ -49,7 +59,7 @@ export default function RunningBar({
 
   return (
     <div className={"runbar" + (idling ? " idling" : "") + (background ? " behind" : "")
-      + (several || least ? " tall" : "")}>
+      + (several || least ? " tall" : "") + (card ? " card" : "")}>
       <span className="runbar-dot" aria-hidden="true" />
       <button className="runbar-what" onClick={() => onOpen(project.id)}>
         <span className="runbar-name">{project.name}</span>
@@ -93,7 +103,13 @@ export default function RunningBar({
       {onMakeMain && (
         <button className="linkish runbar-main" onClick={onMakeMain}>Make main</button>
       )}
+      {canSwitch && !card && (
+        <SwitchMenu targets={targets} w={w} keys={main} onPick={onSwitch} onOther={onOther} />
+      )}
       <button className="runbar-stop" onClick={onStop}>Stop</button>
+      {canSwitch && card && (
+        <SwitchRow targets={targets} w={w} keys={main} onPick={onSwitch} onOther={onOther} />
+      )}
     </div>
   );
 }

@@ -99,7 +99,7 @@ export default function ConsoleShell({ ui }) {
         </header>
 
         <main className="cs-body">
-          {tab === "today" && !project ? <div className="cs-track">{ui.runningBars}</div> : ui.runningBars}
+          {tab === "today" && !project ? <div className="cs-track">{ui.runningCards}</div> : ui.runningBars}
           {ui.notices}
           <div className={"cs-screen cs-" + (project ? "project" : tab)}>{body}</div>
           <div className="cs-foot-m">{ui.foot}</div>

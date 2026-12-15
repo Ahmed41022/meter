@@ -10,6 +10,7 @@ const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = require(".
 const { guardUnsavedSettings } = require("./unsaved.js");
 const { execFile } = require("child_process");
 const { pointShortcuts, tellExplorer } = require("./shortcuts.js");
+const { parseCommand, applyJumpList } = require("./jumpList.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
  *  report, so anything fatal during startup is written down before it goes. */
@@ -50,6 +51,11 @@ let served = null;
  *  would otherwise fire `window-all-closed` and quit the app during startup —
  *  before it had ever shown anything. */
 let starting = true;
+
+/** Taskbar-menu commands (jumpList.js): whether the page is listening for them,
+ *  and the one waiting for it, if any. */
+let listening = false;
+let held = null;
 
 const boundsFile = () => path.join(app.getPath("userData"), "window.json");
 
@@ -233,6 +239,10 @@ function createWindow(useWeb) {
   // put, only until the ledger has been carried across (carryToWeb).
   win.loadURL(useWeb ? APP_URL : `${served.origin}/`);
   win.once("ready-to-show", () => win.show());
+  // A page that loads again has not subscribed yet; commands wait for it.
+  win.webContents.on("did-start-navigation", (_e, _url, inPlace, isMainFrame) => {
+    if (isMainFrame && !inPlace) listening = false;
+  });
 
   // Never been kept for offline use and no connection: say so, with a way to
   // try again, rather than a blank window.
@@ -305,10 +315,56 @@ function createWindow(useWeb) {
 
 // Only in the copy holding the lock: see the note on `primary` above.
 if (primary) {
-  app.on("second-instance", () => {
+  app.on("second-instance", (_event, argv) => {
+    // A taskbar menu item starts Meter again with a flag (jumpList.js). That is
+    // a command for the page, not a request to see the window: it must not pop
+    // up over whatever is being worked in.
+    const command = process.platform === "win32" ? parseCommand(argv) : null;
+    if (command) return deliverCommand(command);
     if (!win) return;
     if (win.isMinimized()) win.restore();
     win.focus();
+  });
+
+  // Commands from the taskbar menu go to the page over `meter:command`, but only
+  // once the page has said it is listening (`meter:command-ready`, sent by
+  // preload.js when onCommand is subscribed). Before that, which is the case on
+  // a cold launch from the menu while the page loads, the latest one is held
+  // and delivered once. A command in this copy's own command line is the cold
+  // launch case. A held command is dropped if the window never comes.
+  held = parseCommand(process.platform === "win32" ? process.argv : []);
+
+  function deliverCommand(command) {
+    if (win && !win.isDestroyed() && listening) {
+      win.webContents.send("meter:command", command);
+    } else {
+      held = command;
+    }
+  }
+
+  ipcMain.on("meter:command-ready", (event) => {
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+    listening = true;
+    if (held) {
+      const command = held;
+      held = null;
+      win.webContents.send("meter:command", command);
+    }
+  });
+
+  ipcMain.on("meter:command-gone", (event) => {
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+    listening = false;
+  });
+
+  // The taskbar button's menu, from the page: the tasks the running meter can
+  // be switched to, and the meter to stop. Only from the main window, and only
+  // ids and short labels: see jumpList.js. An installed copy only, since a
+  // development Electron would start with no app to run.
+  ipcMain.on("meter:jump-list", (event, input) => {
+    if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
+    if (!app.isPackaged) return;
+    applyJumpList(app, input);
   });
 
   // The page's theme, for the title bar's buttons. Only from the main window,
@@ -380,5 +436,10 @@ ${e?.message ?? e}`,
   });
 
   app.on("window-all-closed", () => { if (!starting) app.quit(); });
-  app.on("will-quit", () => { served?.close?.(); });
+  app.on("will-quit", () => {
+    served?.close?.();
+    // The taskbar menu outlives the app on Windows; a closed Meter has no
+    // meter running, so it should offer nothing to switch.
+    if (app.isPackaged) applyJumpList(app, { items: [], stop: null });
+  });
 }

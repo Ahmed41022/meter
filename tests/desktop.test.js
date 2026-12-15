@@ -278,7 +278,9 @@ describe("opening the app while it is already open", () => {
     expect(asked.quit).toBe(0);
     expect(asked.ready).toBe(1);
     expect(asked.on.sort()).toEqual(["second-instance", "will-quit", "window-all-closed"]);
-    expect(asked.ipc).toEqual(["meter:title-bar", "meter:icon"]);
+    expect(asked.ipc.sort()).toEqual([
+      "meter:command-gone", "meter:command-ready", "meter:icon", "meter:jump-list", "meter:title-bar",
+    ]);
   });
 });
 
@@ -450,5 +452,75 @@ describe("the picked app icon on Windows shortcuts", () => {
     expect(opts.env).toMatchObject({ PATH: "p", METER_SHORTCUTS: `C:\\a\\Meter.lnk\n${odd}` });
     expect(args.join(" ")).toContain("SHChangeNotify");
     expect(args.join(" ")).not.toContain("Meter.lnk");
+  });
+});
+
+describe("the taskbar menu's Jump List", () => {
+  const { buildTasks, parseCommand, cleanPayload, applyJumpList } = req("../desktop/jumpList.js");
+  const exe = "C:\\Meter\\Meter.exe";
+  const item = (n) => ({ sessionId: `s1`, taskId: `t${n}`, label: `Task ${n}` });
+
+  it("builds a Switch entry per task and a Stop entry that start Meter with a flag", () => {
+    const tasks = buildTasks({ items: [item(3), item(4)], stop: "s1" }, exe);
+    expect(tasks.map((t) => t.title)).toEqual(["Switch to Task 3", "Switch to Task 4", "Stop the timer"]);
+    expect(tasks.map((t) => t.arguments)).toEqual([
+      "--meter-switch=s1:t3", "--meter-switch=s1:t4", "--meter-stop=s1",
+    ]);
+    expect(tasks.every((t) => t.program === exe && t.iconPath === exe && t.iconIndex === 0)).toBe(true);
+  });
+
+  it("offers at most four switches and cuts a long label short on one line", () => {
+    const many = Array.from({ length: 9 }, (_, i) => item(i));
+    expect(buildTasks({ items: many, stop: null }, exe)).toHaveLength(4);
+    const [long] = buildTasks({ items: [{ ...item(1), label: `${"x".repeat(100)}\nsecond` }], stop: null }, exe);
+    expect(long.title.length).toBeLessThanOrEqual("Switch to ".length + 40);
+    expect(long.title).toMatch(/\u2026$/);
+    expect(long.title).not.toMatch(/\n/);
+  });
+
+  it("is empty when nothing is running, which clears the menu", () => {
+    expect(buildTasks({ items: [], stop: null }, exe)).toEqual([]);
+    expect(buildTasks(undefined, exe)).toEqual([]);
+    const calls = [];
+    const app = { setUserTasks: (t) => calls.push(t) };
+    expect(applyJumpList(app, { items: [], stop: null }, { platform: "win32", exe })).toBe(true);
+    expect(calls).toEqual([[]]);
+  });
+
+  it("drops anything the page sends that is not a plain id", () => {
+    const bad = [
+      { sessionId: "s1 --evil", taskId: "t1", label: "a" },
+      { sessionId: "s1", taskId: "t1:t2", label: "a" },
+      { sessionId: "s1", taskId: "", label: "a" },
+      { sessionId: "s".repeat(65), taskId: "t1", label: "a" },
+      { sessionId: 1, taskId: "t1", label: "a" },
+      null, "text",
+    ];
+    expect(cleanPayload({ items: bad, stop: "a b" })).toEqual({ items: [], stop: null });
+    expect(cleanPayload("nope")).toEqual({ items: [], stop: null });
+  });
+
+  it("does nothing off Windows", () => {
+    const app = { setUserTasks: () => { throw new Error("should not be called"); } };
+    expect(applyJumpList(app, { items: [item(1)], stop: "s1" }, { platform: "darwin", exe })).toBe(false);
+  });
+
+  it("reads a command back out of an argument list", () => {
+    expect(parseCommand(["Meter.exe", "--meter-switch=s_1-a:t-2_b"])).toEqual({ type: "switch", sessionId: "s_1-a", taskId: "t-2_b" });
+    expect(parseCommand(["Meter.exe", "--meter-stop=s1"])).toEqual({ type: "stop", sessionId: "s1" });
+    expect(parseCommand(["Meter.exe", "--flag", "--other=1"])).toBeNull();
+    expect(parseCommand([])).toBeNull();
+    expect(parseCommand(undefined)).toBeNull();
+  });
+
+  it("ignores hostile or malformed arguments, and takes the first good one", () => {
+    const hostile = [
+      "--meter-switch=s1", "--meter-switch=:t1", "--meter-switch=s1:", "--meter-switch=s1:t1:t2",
+      "--meter-switch=../x:t1", "--meter-switch=s1:t1 ", " --meter-stop=s1", "--meter-stop=",
+      "--meter-stop=s1;calc", "--meter-stop=s 1", `--meter-stop=${"a".repeat(65)}`,
+      "--meter-stop=s1\n", "--meter-switch=s\u00e91:t1", 7, null, { a: 1 },
+    ];
+    expect(parseCommand(hostile)).toBeNull();
+    expect(parseCommand([...hostile, "--meter-stop=ok", "--meter-switch=a:b"])).toEqual({ type: "stop", sessionId: "ok" });
   });
 });
