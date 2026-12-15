@@ -2,10 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createElement, act } from "react";
 import { createRoot } from "react-dom/client";
-import { KIND, startSession } from "../src/domain/sessions.js";
+import { KIND, pauseSession, startSession, stopSession } from "../src/domain/sessions.js";
 import { TASK } from "../src/domain/taskState.js";
 import {
-  commandFor, taskbarMenuFor, taskbarMenuKey, useTaskbarMenu,
+  commandFor, recentStarts, taskbarMenuFor, taskbarMenuKey, useTaskbarMenu,
 } from "../src/ui/app/useTaskbarMenu.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -22,8 +22,31 @@ const running = startSession(base, A, { now: T, id: "s1", kind: KIND.BILLED, tas
 const session = running.sessions[0];
 
 describe("what the taskbar menu offers", () => {
-  it("is empty when nothing runs", () => {
-    expect(taskbarMenuFor(base, null, T)).toEqual({ items: [], stop: null });
+  it("offers nothing to switch, pause or stop when nothing is open", () => {
+    expect(taskbarMenuFor(base, null, T)).toMatchObject({ items: [], stop: null, pause: null, resume: null, starts: [] });
+  });
+
+  it("offers to start the tasks worked last when nothing is open, newest first, only where time can go", () => {
+    let s = startSession(base, A, { now: T, id: "a", taskId: "t1" });
+    s = stopSession(s, "a", T + MIN);
+    s = startSession(s, A, { now: T + 2 * MIN, id: "b", taskId: "t6" }); // accepted: refused
+    s = startSession(s, A, { now: T + 3 * MIN, id: "c", taskId: "t2" });
+    s = stopSession(s, "c", T + 4 * MIN);
+    s = startSession(s, A, { now: T + 5 * MIN, id: "d" });
+    s = stopSession(s, "d", T + 6 * MIN);
+    expect(recentStarts(s)).toEqual([
+      { projectId: "A", taskId: null, label: "A" },
+      { projectId: "A", taskId: "t2", label: "two" },
+      { projectId: "A", taskId: "t1", label: "one" },
+    ]);
+    expect(taskbarMenuFor(s, null, T + 7 * MIN).starts).toHaveLength(3);
+  });
+
+  it("offers Pause while running, and Resume (not Pause or Switch) while paused", () => {
+    expect(taskbarMenuFor(running, session, T + MIN)).toMatchObject({ pause: "s1", resume: null, stop: "s1" });
+    const paused = pauseSession(running, "s1", T + MIN);
+    const menu = taskbarMenuFor(paused, paused.sessions[0], T + 2 * MIN);
+    expect(menu).toMatchObject({ pause: null, resume: "s1", resumeLabel: "one", stop: "s1", items: [] });
   });
 
   it("offers at most four other tasks that still take time, and the meter to stop", () => {
@@ -53,6 +76,18 @@ describe("which commands from the taskbar are carried out", () => {
     expect(commandFor({ type: "switch", sessionId: "s1" }, session)).toBeNull();
     expect(commandFor({ type: "other", sessionId: "s1" }, session)).toBeNull();
     expect(commandFor(null, session)).toBeNull();
+  });
+
+  it("pause only a running meter, resume only a paused one, start only when nothing is open", () => {
+    const paused = pauseSession(running, "s1", T + MIN).sessions[0];
+    expect(commandFor({ type: "pause", sessionId: "s1" }, session)).toEqual({ type: "pause" });
+    expect(commandFor({ type: "pause", sessionId: "s1" }, paused)).toBeNull();
+    expect(commandFor({ type: "resume", sessionId: "s1" }, paused)).toEqual({ type: "resume" });
+    expect(commandFor({ type: "resume", sessionId: "s1" }, session)).toBeNull();
+    expect(commandFor({ type: "switch", sessionId: "s1", taskId: "t2" }, paused)).toBeNull();
+    expect(commandFor({ type: "start", projectId: "A", taskId: "t2" }, null)).toEqual({ type: "start", projectId: "A", taskId: "t2" });
+    expect(commandFor({ type: "start", projectId: "A", taskId: null }, null)).toEqual({ type: "start", projectId: "A", taskId: null });
+    expect(commandFor({ type: "start", projectId: "A", taskId: "t2" }, session)).toBeNull();
   });
 });
 
@@ -93,7 +128,7 @@ describe("the hook", () => {
     expect(setJumpList.mock.calls[0][0].stop).toBe("s1");
     render({ ...props, state: base, running: null });
     expect(setJumpList).toHaveBeenCalledTimes(2);
-    expect(setJumpList.mock.calls[1][0]).toEqual({ items: [], stop: null });
+    expect(setJumpList.mock.calls[1][0]).toMatchObject({ items: [], stop: null, pause: null, resume: null });
   });
 
   it("passes on commands for the running meter only, and stops listening on unmount", () => {
@@ -102,7 +137,10 @@ describe("the hook", () => {
     globalThis.meterShell = { setJumpList() {}, onCommand: (cb) => { deliver = cb; return off; } };
     const onSwitch = vi.fn();
     const onStop = vi.fn();
-    mount({ state: running, now: T, running: session, onSwitch, onStop });
+    const onPause = vi.fn();
+    mount({ state: running, now: T, running: session, onSwitch, onStop, onPause });
+    deliver({ type: "pause", sessionId: "s1" });
+    expect(onPause.mock.calls).toEqual([["s1"]]);
     deliver({ type: "switch", sessionId: "s1", taskId: "t3" });
     deliver({ type: "switch", sessionId: "gone", taskId: "t3" });
     deliver({ type: "stop", sessionId: "s1" });

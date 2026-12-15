@@ -496,8 +496,35 @@ describe("the taskbar menu's Jump List", () => {
       { sessionId: 1, taskId: "t1", label: "a" },
       null, "text",
     ];
-    expect(cleanPayload({ items: bad, stop: "a b" })).toEqual({ items: [], stop: null });
-    expect(cleanPayload("nope")).toEqual({ items: [], stop: null });
+    const none = { items: [], stop: null, pause: null, resume: null, resumeLabel: null, starts: [] };
+    expect(cleanPayload({ items: bad, stop: "a b", pause: "x y", resume: 3,
+      starts: [{ projectId: "p 1", taskId: "t1" }, { projectId: "p1", taskId: "-" }, { projectId: "p1", taskId: "a:b" }] }))
+      .toEqual(none);
+    expect(cleanPayload("nope")).toEqual(none);
+  });
+
+  it("offers Pause while running, Resume while paused, and Start for recent tasks when nothing is open", () => {
+    const running = buildTasks({ items: [item(2)], stop: "s1", pause: "s1" }, exe);
+    expect(running.map((t) => [t.title, t.arguments])).toEqual([
+      ["Switch to Task 2", "--meter-switch=s1:t2"], ["Pause the timer", "--meter-pause=s1"], ["Stop the timer", "--meter-stop=s1"],
+    ]);
+    const paused = buildTasks({ items: [], stop: "s1", resume: "s1", resumeLabel: "Task 1" }, exe);
+    expect(paused.map((t) => [t.title, t.arguments])).toEqual([
+      ["Resume Task 1", "--meter-resume=s1"], ["Stop the timer", "--meter-stop=s1"],
+    ]);
+    const starts = Array.from({ length: 5 }, (_, i) => ({ projectId: "p1", taskId: i ? `t${i}` : null, label: i ? `Task ${i}` : "Acme" }));
+    const idle = buildTasks({ items: [], stop: null, starts }, exe);
+    expect(idle.map((t) => [t.title, t.arguments])).toEqual([
+      ["Start Acme", "--meter-start=p1:-"], ["Start Task 1", "--meter-start=p1:t1"], ["Start Task 2", "--meter-start=p1:t2"],
+    ]);
+  });
+
+  it("reads pause, resume and start back", () => {
+    expect(parseCommand(["Meter.exe", "--meter-pause=s1"])).toEqual({ type: "pause", sessionId: "s1" });
+    expect(parseCommand(["Meter.exe", "--meter-resume=s1"])).toEqual({ type: "resume", sessionId: "s1" });
+    expect(parseCommand(["Meter.exe", "--meter-start=p1:t2"])).toEqual({ type: "start", projectId: "p1", taskId: "t2" });
+    expect(parseCommand(["Meter.exe", "--meter-start=p1:-"])).toEqual({ type: "start", projectId: "p1", taskId: null });
+    expect(parseCommand(["Meter.exe", "--meter-start=p1", "--meter-pause=s 1", "--meter-resume="])).toBeNull();
   });
 
   it("does nothing off Windows", () => {

@@ -3,7 +3,8 @@ import { createStore } from "../storage/store.js";
 import { elapsedMs, isOpen, isRunning, startedAt } from "../domain/time.js";
 import { formatShortDuration } from "../domain/money.js";
 import {
-  allSessionsFor, idleSessionsFor, isBilled, isIdle, liveSessions, makeMain, ownedBy, sessionsFor, stopSession,
+  allSessionsFor, idleSessionsFor, isBilled, isIdle, liveSessions, makeMain, ownedBy, pauseSession,
+  resumeSession, sessionsFor, startSession, stopSession,
 } from "../domain/sessions.js";
 import { liveProjects } from "../domain/projects.js";
 import { earningsFor, liveEarnings } from "../domain/earnings.js";
@@ -59,6 +60,7 @@ import { sessionActions } from "./app/sessionActions.js";
 import { switchActions } from "./app/switchActions.js";
 import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
 import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
+import { uid } from "./app/shared.js";
 import { breakMsOf, stopWorkSession, workSession } from "../domain/workSession.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
@@ -313,14 +315,30 @@ export default function App({ store: injectedStore }) {
   useShellTheme(theme, ready, lookId);
   // The desktop app's taskbar menu: switch the main running meter, or stop it,
   // from the taskbar button (see app/useTaskbarMenu.js).
-  const mainMeter = useMemo(
-    () => runningMeters(state.sessions, liveProjects(state.projects))[0]?.session ?? null,
-    [state.sessions, state.projects],
-  );
+  // The meter the menu is about: the main running one, or else the open one
+  // paused last, so a paused meter can be resumed from there.
+  const mainMeter = useMemo(() => {
+    const projects = liveProjects(state.projects);
+    const runningOne = runningMeters(state.sessions, projects)[0]?.session;
+    if (runningOne) return runningOne;
+    const ids = new Set(projects.map((p) => p.id));
+    return liveSessions(state.sessions)
+      .filter((s) => isOpen(s) && ids.has(s.projectId))
+      .sort((a, b) => b.createdAt - a.createdAt)[0] ?? null;
+  }, [state.sessions, state.projects]);
   useTaskbarMenu({
     state, now, running: mainMeter, ready,
     onSwitch: switchMeter,
     onStop: (id) => commit((s) => stopWorkSession(s, id, Date.now())),
+    onPause: (id) => commit((s) => pauseSession(s, id, Date.now())),
+    onResume: (id) => commit((s) => resumeSession(s, id, Date.now(), device)),
+    onStart: (projectId, taskId) => {
+      const project = (stateRef.current.projects ?? []).find((p) => p.id === projectId);
+      if (!project) return;
+      const id = uid();
+      commit((s) => startSession(s, project, { now: Date.now(), id, taskId, device }));
+      setShownMeter(id);
+    },
   });
   // The icon on the tab and the window; and on a style's own menu, the one
   // picked, unless it is that style's own mark (drawn there in its colours).
