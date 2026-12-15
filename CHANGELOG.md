@@ -7,6 +7,14 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.17.2] — 2026-12-15
+
+### Fixed
+
+- The picked app icon looked soft on the taskbar beside other apps' icons: the
+  .ico the desktop app writes held one 256-pixel picture that Windows shrank
+  itself. It now holds one per size Windows draws (16 to 256), each scaled well.
+
 ## [1.17.1] — 2026-12-15
 
 ### Added
@@ -1179,7 +1187,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.1...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.2...HEAD
+[1.17.2]: https://github.com/Ahmed41022/meter/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/Ahmed41022/meter/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Ahmed41022/meter/compare/v1.16.3...v1.17.0
 [1.16.3]: https://github.com/Ahmed41022/meter/compare/v1.16.2...v1.16.3

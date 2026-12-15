@@ -9,6 +9,13 @@
  */
 export const RELEASES = [
   {
+    version: "1.17.2",
+    at: "2026-12-15",
+    news: [
+      ["A sharper taskbar icon", "The Windows app gives the taskbar a picture of your icon made for each size, so it is as crisp as the icons beside it."],
+    ],
+  },
+  {
     version: "1.17.1",
     at: "2026-12-15",
     news: [
