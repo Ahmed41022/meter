@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.17.0",
+    at: "2026-12-15",
+    news: [
+      ["Switch tasks in one tap", "The running timer has Switch to buttons on Now and on the project page, and a Switch menu in the bar. The task you just left is always first, and Undo puts a switch back."],
+      ["Alt+1 to Alt+4", "Switch to the first four tasks from the keyboard; Alt+1 goes back to the task you just left."],
+      ["Switch from the taskbar", "In the Windows app, right-click Meter's taskbar button to switch the running timer to another task or stop it."],
+    ],
+  },
+  {
     version: "1.16.3",
     at: "2026-12-14",
     news: [
