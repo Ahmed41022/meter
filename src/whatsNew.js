@@ -9,6 +9,13 @@
  */
 export const RELEASES = [
   {
+    version: "1.17.4",
+    at: "2026-12-16",
+    news: [
+      ["Your icon in the taskbar menu", "The entries in the taskbar menu show the app icon you picked, like the button itself."],
+    ],
+  },
+  {
     version: "1.17.3",
     at: "2026-12-16",
     news: [

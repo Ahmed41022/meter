@@ -7,6 +7,14 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.17.4] — 2026-12-16
+
+### Fixed
+
+- The taskbar menu's entries showed the program's built-in icon instead of the
+  one picked in Settings; they now use the picked icon, and are redrawn when it
+  changes.
+
 ## [1.17.3] — 2026-12-16
 
 ### Fixed
@@ -1197,7 +1205,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.3...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.4...HEAD
+[1.17.4]: https://github.com/Ahmed41022/meter/compare/v1.17.3...v1.17.4
 [1.17.3]: https://github.com/Ahmed41022/meter/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/Ahmed41022/meter/compare/v1.17.1...v1.17.2
 [1.17.1]: https://github.com/Ahmed41022/meter/compare/v1.17.0...v1.17.1
