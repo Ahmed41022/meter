@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.17.1",
+    at: "2026-12-15",
+    news: [
+      ["One session across switches", "Switching tasks no longer starts the session again: its clock, money and goal carry on until you stop, or until a break longer than the one set in Settings › Defaults (an hour to begin with)."],
+      ["Pause, resume and start from the taskbar", "In the Windows app, right-click Meter's taskbar button to pause or resume the timer, or, with nothing running, start one of the tasks you worked on last."],
+      ["Expand", "Pocket's side menu button is now Expand, and with a mouse the menu also opens while the pointer rests on it."],
+    ],
+  },
+  {
     version: "1.17.0",
     at: "2026-12-15",
     news: [

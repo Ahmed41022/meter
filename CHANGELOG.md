@@ -7,6 +7,29 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.17.1] — 2026-12-15
+
+### Added
+
+- The taskbar menu in the Windows app pauses the timer while it runs, resumes
+  it while it is paused, and with nothing open starts one of the three tasks
+  worked last.
+- **Settings → Defaults → A session ends after a break of**: how long a pause
+  or idle time may last before a session starts again (an hour by default).
+
+### Changed
+
+- A session goes on across task switches: the clock, the session's money, its
+  goal and its start time carry on, idle time keeps it going without counting,
+  and Stop and save ends it, stopping every task in it.
+- Pocket's side menu button reads **Expand**, and with a mouse the menu also
+  opens while the pointer rests on it.
+
+### Fixed
+
+- Pocket: the task picker opened inside the coloured timer card was white on
+  white.
+
 ## [1.17.0] — 2026-12-15
 
 ### Added
@@ -1156,7 +1179,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.1...HEAD
+[1.17.1]: https://github.com/Ahmed41022/meter/compare/v1.17.0...v1.17.1
 [1.17.0]: https://github.com/Ahmed41022/meter/compare/v1.16.3...v1.17.0
 [1.16.3]: https://github.com/Ahmed41022/meter/compare/v1.16.2...v1.16.3
 [1.16.2]: https://github.com/Ahmed41022/meter/compare/v1.16.1...v1.16.2
