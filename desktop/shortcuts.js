@@ -149,4 +149,12 @@ function pointShortcuts({ png, exe, dir, appData, home, fs, shell, notify, resiz
   return changed.length;
 }
 
-module.exports = { icoFromPng, icoFromPngs, ICO_SIZES, shortcutFolders, pointShortcuts, tellExplorer, MINE };
+/** The picked icon's .ico in `dir`, if one has been written. */
+function currentIcon(dir, fs) {
+  try {
+    const name = fs.readdirSync(dir).find((f) => ICON_FILE.test(f));
+    return name ? path.join(dir, name) : null;
+  } catch { return null; }
+}
+
+module.exports = { icoFromPng, icoFromPngs, ICO_SIZES, shortcutFolders, pointShortcuts, tellExplorer, currentIcon, MINE };

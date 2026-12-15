@@ -9,7 +9,7 @@ const {
 const { APP_URL, isAppPage, titleBarColors, iconData, offlinePage } = require("./web.js");
 const { guardUnsavedSettings } = require("./unsaved.js");
 const { execFile } = require("child_process");
-const { pointShortcuts, tellExplorer } = require("./shortcuts.js");
+const { pointShortcuts, tellExplorer, currentIcon } = require("./shortcuts.js");
 const { parseCommand, applyJumpList } = require("./jumpList.js");
 
 /** A desktop app that exits without a window and without a word is impossible to
@@ -372,10 +372,16 @@ if (primary) {
   // be switched to, and the meter to stop. Only from the main window, and only
   // ids and short labels: see jumpList.js. An installed copy only, since a
   // development Electron would start with no app to run.
+  // The menu last asked for, so a newly picked icon can redraw it.
+  let menu = null;
+  const showMenu = () => {
+    if (!menu || !app.isPackaged) return;
+    applyJumpList(app, menu, { icon: currentIcon(app.getPath("userData"), fs) });
+  };
   ipcMain.on("meter:jump-list", (event, input) => {
     if (!win || win.isDestroyed() || event.sender !== win.webContents) return;
-    if (!app.isPackaged) return;
-    applyJumpList(app, input);
+    menu = input;
+    showMenu();
   });
 
   // The page's theme, for the title bar's buttons. Only from the main window,
@@ -413,6 +419,8 @@ if (primary) {
           .resize({ width: size, height: size, quality: "best" }).toPNG(),
       });
     } catch { /* the shortcuts keep the icon they had */ }
+    // The taskbar menu's entries carry the same picture.
+    showMenu();
   });
 
   app.whenReady().then(async () => {

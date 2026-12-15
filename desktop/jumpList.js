@@ -81,9 +81,11 @@ function cleanPayload(input) {
  * The `app.setUserTasks` entries for a cleaned or uncleaned payload. Empty when
  * there is nothing running, which clears the menu.
  */
-function buildTasks(input, exe) {
+function buildTasks(input, exe, icon = null) {
   const { items, stop, pause, resume, resumeLabel, starts } = cleanPayload(input);
-  const base = { program: exe, iconPath: exe, iconIndex: 0 };
+  // The icon picked in Settings (the .ico shortcuts.js writes), as on the
+  // pinned button; the program's own built-in icon only until there is one.
+  const base = { program: exe, iconPath: icon || exe, iconIndex: 0 };
   const tasks = items.map((i) => ({
     ...base,
     arguments: `--meter-switch=${i.sessionId}:${i.taskId}`,
@@ -148,10 +150,10 @@ function parseCommand(argv) {
 }
 
 /** Set the taskbar menu. Windows only; nowhere else does anything. */
-function applyJumpList(app, input, { platform = process.platform, exe = process.execPath } = {}) {
+function applyJumpList(app, input, { platform = process.platform, exe = process.execPath, icon = null } = {}) {
   if (platform !== "win32") return false;
   try {
-    app.setUserTasks(buildTasks(input, exe));
+    app.setUserTasks(buildTasks(input, exe, icon));
     return true;
   } catch {
     return false; // a taskbar that will not take a menu is not worth a crash

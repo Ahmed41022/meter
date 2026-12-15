@@ -380,7 +380,7 @@ describe("closing with settings not saved", () => {
 describe("the picked app icon on Windows shortcuts", () => {
   const nodeFs = req("node:fs");
   const nodePath = req("node:path");
-  const { icoFromPng, icoFromPngs, ICO_SIZES, pointShortcuts, tellExplorer } = req("../desktop/shortcuts.js");
+  const { icoFromPng, icoFromPngs, ICO_SIZES, pointShortcuts, tellExplorer, currentIcon } = req("../desktop/shortcuts.js");
   // The first 24 bytes of a 256 by 256 PNG, then a little picture data.
   const png = Buffer.concat([
     Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"),
@@ -396,6 +396,16 @@ describe("the picked app icon on Windows shortcuts", () => {
     expect(ico.readUInt32LE(14)).toBe(png.length);
     expect(ico.readUInt32LE(18)).toBe(22);
     expect(ico.subarray(22).equals(png)).toBe(true);
+  });
+
+  it("finds the picked icon's file, or says there is none", () => {
+    const root = nodeFs.mkdtempSync(nodePath.join(tmpdir(), "meter-current-"));
+    expect(currentIcon(root, nodeFs)).toBeNull();
+    nodeFs.writeFileSync(nodePath.join(root, "window.json"), "{}");
+    nodeFs.writeFileSync(nodePath.join(root, "app-icon-0123456789ab.ico"), "");
+    expect(currentIcon(root, nodeFs)).toBe(nodePath.join(root, "app-icon-0123456789ab.ico"));
+    expect(currentIcon(nodePath.join(root, "missing"), nodeFs)).toBeNull();
+    nodeFs.rmSync(root, { recursive: true, force: true });
   });
 
   it("holds one picture per size, so Windows never has to shrink the big one", () => {
@@ -587,6 +597,16 @@ describe("the taskbar menu's Jump List", () => {
     expect(parseCommand(["Meter.exe", "--meter-start=p1:t2"])).toEqual({ type: "start", projectId: "p1", taskId: "t2" });
     expect(parseCommand(["Meter.exe", "--meter-start=p1:-"])).toEqual({ type: "start", projectId: "p1", taskId: null });
     expect(parseCommand(["Meter.exe", "--meter-start=p1", "--meter-pause=s 1", "--meter-resume="])).toBeNull();
+  });
+
+  it("draws the entries with the picked icon, and the program's own until there is one", () => {
+    const ico = "C:\\Users\\x\\AppData\\Roaming\\Meter\\app-icon-0123456789ab.ico";
+    const picked = buildTasks({ items: [item(2)], stop: "s1", pause: "s1" }, exe, ico);
+    expect(picked.every((t) => t.iconPath === ico && t.iconIndex === 0 && t.program === exe)).toBe(true);
+    expect(buildTasks({ items: [], stop: "s1" }, exe).every((t) => t.iconPath === exe)).toBe(true);
+    const calls = [];
+    applyJumpList({ setUserTasks: (t) => calls.push(t) }, { items: [], stop: "s1" }, { platform: "win32", exe, icon: ico });
+    expect(calls[0][0].iconPath).toBe(ico);
   });
 
   it("does nothing off Windows", () => {
