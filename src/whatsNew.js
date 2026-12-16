@@ -9,6 +9,16 @@
  */
 export const RELEASES = [
   {
+    version: "1.21.0",
+    at: "2026-12-16",
+    news: [
+      ["Bonuses", "The Campaigns tab is now Bonuses, with a coins icon. A gold dot on it says a rate boost is running, from any screen."],
+      ["A boost on your timer", "While a boost counts, the timer card gets a gold edge, shows what the boost has added, and a bar runs down to its end, coral in the last hour."],
+      ["Your week and your targets", "Bonuses shows the week with each boost's hours, and each target as a ring that says whether you are ahead of pace or behind."],
+      ["A smoother side menu", "Pocket's side menu opens by growing wider with its icons in place, and the strip above it matches its colour."],
+    ],
+  },
+  {
     version: "1.20.0",
     at: "2026-12-16",
     news: [

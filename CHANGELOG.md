@@ -7,6 +7,31 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.21.0] — 2026-12-16
+
+### Added
+
+- While a **rate boost** counts for the running timer: a gold edge round the
+  timer card and the money in gold, "+$X from the boost" on the Now card (what
+  the boost has added to this work session), and a bar under the timer that
+  runs down to the boost's end with its name and the time left, coral in the
+  last hour. The project's timer shows the same edge and bar.
+- A **gold dot** on the Bonuses tab, in every style (on More on a phone),
+  while a rate boost runs; it beats gently in Full motion.
+- **This week** at the top of the Bonuses tab: Monday to Sunday, each rate
+  boost as a band over the hours it runs, a line at now, and ‹ › to step a
+  week back or on.
+- A target is a **ring** with a tick where a steady pace would have it by now,
+  and says "2h ahead of pace", "behind pace" or "on pace".
+
+### Changed
+
+- The Campaigns tab is called **Bonuses**, with a coins icon in Pocket and
+  Console, and the words through the app follow ("Add bonus", "From bonuses").
+- Pocket's side menu opens by **growing wider**, its icons in place and their
+  names fading in beside them; the strip along the top of the desktop window
+  is the menu's colour above the menu.
+
 ## [1.20.0] — 2026-12-16
 
 ### Added
