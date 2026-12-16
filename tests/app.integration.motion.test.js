@@ -66,3 +66,13 @@ describe("Subtle", () => {
     expect(weight(subtle)).toBeGreaterThan(weight(breathe));
   });
 });
+
+describe("Pocket's coloured timer card", () => {
+  it("gives the project's tags (Paused, Done) a see-through white pill, not the pale amber made for white cards", async () => {
+    const { POCKET_LAYOUT } = await import("../src/ui/looks/pocket/layout.js");
+    const rule = POCKET_LAYOUT.match(/\.face \.tag:not\(\.prompt \*\)\{([^}]*)\}/);
+    expect(rule).not.toBeNull();
+    expect(rule[1]).toMatch(/background:rgba\(255,255,255,[.\d]+\)/);
+    expect(rule[1]).toMatch(/color:var\(--pk-white\)/);
+  });
+});

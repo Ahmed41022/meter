@@ -161,6 +161,9 @@ ${P} .face{background:var(--pk-hero);color:var(--pk-white);border:0;box-shadow:0
 ${P} .face *:not(.prompt, .prompt *){color:inherit;}
 ${P} .face .prompt{color:var(--ink);}
 ${P} .face .state, ${P} .face .task-chip, ${P} .face .boost-tag{background:rgba(255,255,255,.18);border:0;}
+/* The project's own tags (Paused, Done) too: their usual pale amber is made
+   for a white card, and on this one the white text would sit on pale yellow. */
+${P} .face .tag:not(.prompt *){background:rgba(255,255,255,.22);color:var(--pk-white);border:0;}
 ${P} .face .tick{background:rgba(255,255,255,.35);}
 ${P} .face .tick.filled{background:rgba(255,255,255,.6);} ${P} .face .tick.head{background:var(--pk-white);}
 ${P} .face .btn.primary:not(.prompt *){background:var(--pk-white);color:var(--pk-on-white);box-shadow:none;}
