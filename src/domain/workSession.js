@@ -1,5 +1,5 @@
 import { isIdle, liveSessions, sessionCents, stopSession } from "./sessions.js";
-import { clockMs, isOpen } from "./time.js";
+import { clockMs, isOpen, isRunning } from "./time.js";
 
 /**
  * A work session: one stretch at the desk on one project, however many tasks
@@ -99,4 +99,24 @@ export const stopWorkSession = (state, sittingId, at) => {
   if (!sitting) return state;
   const open = sittingsOf(state.sessions, sitting).filter(isOpen).map((s) => s.id);
   return open.reduce((s, id) => stopSession(s, id, at), state);
+};
+
+/**
+ * Close every sitting paused for longer than the break (`breakMs`): a pause
+ * that long has ended the session (see above), and a sitting left open for it
+ * only sat there as "paused" for hours. Each closes at the moment it was
+ * paused, so not a second of the pause is counted, and every device that
+ * does this writes the same thing. Running sittings are left alone.
+ */
+export const endLongPauses = (state, now, breakMs) => {
+  let changed = false;
+  const sessions = (state.sessions ?? []).map((s) => {
+    if (s.deletedAt || !isOpen(s) || isRunning(s)) return s;
+    const last = (s.segments ?? []).at(-1);
+    const pausedAt = last?.endedAt;
+    if (!Number.isFinite(pausedAt) || now - pausedAt <= breakMs) return s;
+    changed = true;
+    return { ...s, closedAt: pausedAt };
+  });
+  return changed ? { ...state, sessions } : state;
 };

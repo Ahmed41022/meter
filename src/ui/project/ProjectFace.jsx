@@ -257,9 +257,18 @@ export default function ProjectFace({
         {current && !running && (
           <>
             <button className="btn primary" onClick={onResume}>Resume</button>
+            {/* Ended straight from paused, without resuming first. */}
+            <button className="btn ghost"
+                    onClick={() => {
+                      const id = current?.id ?? null;
+                      onStop();
+                      if (settles && id) setSettling(id);
+                    }}>
+              {w.stop}
+            </button>
             {!stopped && (
               <button className="btn ghost"
-                      onClick={() => onStart(idling ? KIND.IDLE : KIND.BILLED, { taskId: current.taskId })}>
+                      onClick={() => onStart(idling ? KIND.IDLE : KIND.BILLED, { taskId: current.taskId }, { fresh: true })}>
                 {offClock ? "New entry" : "New session"}
               </button>
             )}

@@ -62,7 +62,7 @@ import { switchActions } from "./app/switchActions.js";
 import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
 import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
 import { uid } from "./app/shared.js";
-import { breakMsOf, stopWorkSession, workSession } from "../domain/workSession.js";
+import { breakMsOf, endLongPauses, stopWorkSession, workSession } from "../domain/workSession.js";
 import { liveCampaigns } from "../domain/campaigns.js";
 import { campaignActions } from "./app/campaignActions.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
@@ -279,6 +279,14 @@ export default function App({ store: injectedStore }) {
   // How long a pause may last before a work session starts again (workSession.js).
   const breakMin = prefOf(state, "sessionBreakMin");
   const breakMs = breakMsOf(breakMin);
+  // A sitting paused for longer than the break has ended its session: close it
+  // at the moment it was paused, rather than leave it "paused" for hours.
+  useEffect(() => {
+    if (!ready) return;
+    if (endLongPauses(stateRef.current, now, breakMs) !== stateRef.current) {
+      commit((s) => endLongPauses(s, Date.now(), breakMs));
+    }
+  }, [ready, now, breakMs, commit]);
   const goalCtx = { ...goalSource, source: goalSource, rateOf: price, now, endsAt };
   useGoalMet({
     goals, projects: goalSource.projects, ctx: { ...goalCtx, fxOn, rates: fx.rates }, ready, meterHere, flash,

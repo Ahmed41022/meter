@@ -312,6 +312,42 @@ describe("one session across switches", () => {
     expect(open(dom)).toHaveLength(0);
   });
 
+  it("a paused session can be stopped and saved without resuming, and New session starts a session of its own", async () => {
+    const dom = await boot(seed());
+    const d = dom.window.document;
+    await openProject(d);
+    btn(d, /^Pause$/).click();
+    await settle();
+    btn(d, /^Stop and save$/).click();
+    await settle();
+    expect(open(dom)).toHaveLength(0);
+    expect(live(dom).find((s) => s.id === "run").closedAt).not.toBeNull();
+
+    const again = await boot(seed());
+    const e = again.window.document;
+    await openProject(e);
+    btn(e, /^Pause$/).click();
+    await settle();
+    btn(e, /^New session$/).click();
+    await settle();
+    const [fresh] = open(again);
+    expect(fresh.id).not.toBe("run");
+    expect(fresh.workSession).toBeUndefined();
+  });
+
+  it("a session paused for longer than the break is closed at the moment it was paused", async () => {
+    const pausedAt = Date.now() - 2 * 60 * MIN;
+    const state = seed();
+    const run = state.sessions.find((s) => s.id === "run");
+    run.segments = [{ startedAt: run.createdAt, endedAt: pausedAt, lastTick: pausedAt }];
+    run.createdAt = Math.min(run.createdAt, pausedAt - 10 * MIN);
+    run.segments[0].startedAt = run.createdAt;
+    const dom = await boot(state);
+    await settle();
+    expect(open(dom)).toHaveLength(0);
+    expect(live(dom).find((s) => s.id === "run").closedAt).toBe(pausedAt);
+  });
+
   it("the break is a setting in Defaults, an hour to begin with", async () => {
     const dom = await boot(seed());
     const d = dom.window.document;

@@ -18,13 +18,15 @@ import { payFields, resolveTaskPick, uid } from "./shared.js";
 export function sessionActions({ commit, flash, stateRef, device, project, current, showMeter }) {
   return {
     onMakeMain: () => commit((s) => makeMain(s, current.id, Date.now())),
-    onStart: (kind, pick) => {
+    // `fresh` starts a session of its own even while another sitting of the
+    // project is open (New session), rather than carrying that one's on.
+    onStart: (kind, pick, { fresh = false } = {}) => {
       const taskId = resolveTaskPick(project, pick, (st, id, label, pay, note, minMs) =>
         addTask(st, project.id, { id, label, note, minMs, ...payFields(project, pay) }, Date.now()));
       const id = uid();
       commit((s) => startSession(
         taskId.prepare(s), project,
-        { now: Date.now(), id, kind, taskId: taskId.id, device }));
+        { now: Date.now(), id, kind, taskId: taskId.id, device, ...(fresh ? { workSession: null } : {}) }));
       // With several going on one project, the page follows the one just started.
       showMeter(id);
     },

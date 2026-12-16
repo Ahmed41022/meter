@@ -94,3 +94,19 @@ describe("one work session across switches", () => {
     expect(setPref({}, "sessionBreakMin", 2, T)).toEqual({});
   });
 });
+
+describe("a pause longer than the break", () => {
+  it("closes the sitting at the moment it was paused, and leaves shorter pauses and running ones open", async () => {
+    const { endLongPauses } = await import("../src/domain/workSession.js");
+    let s = startSession(base, A, { now: T, id: "s1", taskId: "t1" });
+    s = pauseSession(s, "s1", T + 20 * MIN);
+    // A task running beside it (a side-by-side project), which no pause touches.
+    s = startSession(s, B, { now: T + 30 * MIN, id: "s2", taskId: "t1" });
+    expect(endLongPauses(s, T + 20 * MIN + HOUR, BREAK)).toBe(s);
+    const later = endLongPauses(s, T + 20 * MIN + HOUR + 1, BREAK);
+    expect(byId(later, "s1").closedAt).toBe(T + 20 * MIN);
+    expect(isOpen(byId(later, "s2"))).toBe(true);
+    // Doing it again, here or on another device, changes nothing.
+    expect(endLongPauses(later, T + 5 * HOUR, BREAK)).toBe(later);
+  });
+});
