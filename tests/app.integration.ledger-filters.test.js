@@ -161,6 +161,24 @@ describe("a project's By task list", () => {
     const again = await open({ "meter:hide-done-by-task": "1" });
     expect(taskNames(again.d)).toEqual(["Open one"]);
   }, 40_000);
+
+  it("lists a task with no time on it, and it can be submitted from there", async () => {
+    const untimed = { id: "t9", label: "Never timed", createdAt: now - DAY };
+    const dom = await boot({ ...seed, projects: [{ ...seed.projects[0], tasks: [...seed.projects[0].tasks, untimed] }] });
+    await settle();
+    const d = dom.window.document;
+    await toProjects(d, "Work");
+    d.querySelector(".card").click();
+    await settle();
+    expect(taskNames(d)).toContain("Never timed");
+    const row = [...sec(d, BY_TASK).querySelectorAll(".trow")].find((r) => r.textContent.includes("Never timed"));
+    expect(row.querySelector(".trow-sub").textContent).toMatch(/^no time yet/);
+    row.querySelector('input[aria-label="Select Never timed"]').click();
+    await settle();
+    [...d.querySelectorAll("button")].find((b) => b.textContent.trim() === "Submit 1").click();
+    await until(() => JSON.parse(dom.window.localStorage.getItem("meter:v1"))
+      .projects[0].tasks.find((t) => t.id === "t9").state === "submitted");
+  }, 40_000);
 });
 
 describe("Pocket's side menu", () => {

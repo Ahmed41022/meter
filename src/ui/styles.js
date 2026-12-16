@@ -639,6 +639,13 @@ export const CSS = `
    the figure rather than squeeze beside it. */
 .payact[aria-label="Selected lines"] .btn{white-space:nowrap;flex:1 0 auto;}
 .payact .hint{flex-basis:100%;grid-column:1/-1;margin:0;}
+/* On a phone four answers in one row squeeze "Cancelled" until it is cut
+   off, so they go two by two, as the other styles have them. */
+@media (max-width:480px){
+  .payact:not([aria-label="Selected lines"]){display:grid;grid-template-columns:1fr 1fr;}
+  .payact:not([aria-label="Selected lines"]) .btn{width:100%;}
+  .payact:not([aria-label="Selected lines"]) .inp{grid-column:1/-1;}
+}
 .payform{display:flex;flex-direction:column;gap:10px;margin-top:10px;font-family:var(--sans);}
 .payform .field{margin:0;}
 .banner .payform{margin-top:12px;}

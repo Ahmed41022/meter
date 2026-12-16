@@ -256,6 +256,22 @@ describe("per-task totals", () => {
     expect(taskTotals(project, [], T)).toEqual([]);
   });
 
+  it("lists a task nobody has timed yet, after the ones with time", () => {
+    // Added ahead, or finished without the clock: it still has to be there to
+    // be handed in or answered.
+    let s = addTask(base, "p1", { id: "t1", label: "timed" }, T);
+    s = addTask(s, "p1", { id: "t2", label: "untimed" }, T);
+    s = startSession(s, proj(s), { now: T, id: "a", taskId: "t1" });
+    const rows = taskTotals(proj(s), allSessionsFor(s, "p1"), T + HOUR);
+    expect(rows.map((r) => r.label)).toEqual(["timed", "untimed"]);
+    expect(rows[1]).toMatchObject({ taskId: "t2", sessions: 0, billedMs: 0, billedCents: 0, lastAt: null });
+  });
+
+  it("leaves out a task marked deleted", () => {
+    const p = { ...project, tasks: [{ id: "t1", label: "gone", deletedAt: T }] };
+    expect(taskTotals(p, [], T)).toEqual([]);
+  });
+
   it("still totals a running session against its task", () => {
     let s = addTask(base, "p1", { id: "t1", label: "1234" }, T);
     s = startSession(s, proj(s), { now: T, id: "s1", taskId: "t1" });

@@ -107,7 +107,7 @@ export default function TaskBreakdown({
               )}
             </div>
             <div className="trow-sub">
-              {offClock
+              {r.sessions === 0 ? "no time yet" : offClock
                 ? `${r.sessions} entr${r.sessions === 1 ? "y" : "ies"}`
                 : `${r.sessions} session${r.sessions === 1 ? "" : "s"}`}
               {!offClock && !r.unpaid && r.rate != null

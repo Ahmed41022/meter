@@ -378,6 +378,9 @@ export const taskTotals = (project, sessions, now, rateOf = (s) => rateFor(proje
       b.idleCents += cents;
     }
   }
+  // A task nobody has timed yet is still a task: added ahead, or finished
+  // without the clock, it has to be here to be handed in or answered.
+  for (const t of tasksFor(project)) if (!t.deletedAt) bucket(t.id);
 
   return [...buckets.values()].sort(
     (a, b) => b.billedCents - a.billedCents || b.billedMs - a.billedMs
