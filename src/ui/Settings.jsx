@@ -23,7 +23,7 @@ export { unsavedSettings };
 export default function Settings({
   project, projects = [], onPatch, onDeleteProject, onSetStatus, hasRunningSession,
   payPeriod = null, companies = [], onSetPayPeriod, now = Date.now(), onSetTerms, onOpenSettings,
-  bonusMissed = null, onGiveBonus = null,
+  bonusMissed = null, onGiveBonus = null, campaigns = [], campaignActions = null, onOpenCampaigns = null,
 }) {
   const [form, setForm] = useState(() => restored(project, payPeriod));
   /**
@@ -237,7 +237,9 @@ export default function Settings({
       {work && (
         <BonusCampaigns bonuses={bonuses} saved={saved.bonuses ?? []} currency={project.currency}
                         onChange={(next) => set({ bonuses: next })} onKey={onKey} newId={uid}
-                        missed={bonusMissed} onGivePast={onGiveBonus} />
+                        missed={bonusMissed} onGivePast={onGiveBonus}
+                        project={project} campaigns={campaigns} campaignActions={campaignActions}
+                        onOpenCampaigns={onOpenCampaigns} now={now} />
       )}
 
       <CompanyPayday project={project} projects={projects} company={company}

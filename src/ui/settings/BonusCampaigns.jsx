@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { formatMoney } from "../../domain/money.js";
 import { BONUS_ON, BONUS_PER, MAX_LATER, bonusName, normaliseBonus } from "../../domain/bonuses.js";
+import { BOOST, CAMPAIGN, appliesTo } from "../../domain/campaigns.js";
+import { companyOf } from "../../domain/projects.js";
 import HelpLabel from "../Help.jsx";
+import {
+  campaignLine, campaignName, instantOf, stampOf, whenWords,
+} from "./campaignWords.js";
 
 /**
  * The bonuses a project pays on top of its prices: none to begin with, and
@@ -19,6 +24,8 @@ const PRESETS = [
   { key: "completed", label: "Flat amount per task handed in", per: BONUS_PER.TASK, on: BONUS_ON.COMPLETION },
   { key: "custom", label: "Custom…", custom: true },
 ];
+// Only offered where campaigns can be kept (a saved project's settings).
+const RATE_PRESET = { key: "rate", label: "Rate boost", rate: true };
 
 const day = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
   timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
@@ -37,42 +44,94 @@ export const bonusWords = (bonus, currency) => {
   return `${what}${when}, ${laterWords(bonus.later)}.`;
 };
 
-const blankDraft = (preset) => ({
+const blankDraft = (preset, now) => ({
   id: null, name: "", amount: "", per: preset.per ?? BONUS_PER.TASK, on: preset.on ?? BONUS_ON.ACCEPTANCE,
   later: "0", from: "", until: "", custom: !!preset.custom,
+  // What a bonus is for: a task bonus (kept with the project, or for the
+  // company) or a rate boost, which is always kept in the campaigns list.
+  type: preset.rate ? CAMPAIGN.RATE : CAMPAIGN.TASK, applies: "project",
+  mode: BOOST.REPLACE, zone: "local", starts: stampOf(now, "local"), ends: "",
 });
+
+/** "This project" or "All <Company> projects" for a new bonus. */
+const AppliesTo = ({ draft, set, company }) => (
+  <label className="field">
+    <span className="eyebrow">Applies to</span>
+    <select className="inp" aria-label="Applies to" value={draft.applies}
+            onChange={(e) => set({ applies: e.target.value })}>
+      <option value="project">This project</option>
+      <option value="company">All {company} projects</option>
+    </select>
+  </label>
+);
 
 export default function BonusCampaigns({
   bonuses = [], onChange, currency, missed = null, onGivePast = null, saved = [], onKey, newId,
+  // Campaigns kept in the ledger's own list (domain/campaigns.js): all rate
+  // boosts, and task bonuses for a whole company. Without `campaignActions`
+  // (the create card) only the project's own bonuses are offered.
+  project = null, campaigns = [], campaignActions = null, onOpenCampaigns = null, now = Date.now(),
 }) {
   const [draft, setDraft] = useState(null);
   const [picker, setPicker] = useState("");
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
+  const company = project ? companyOf(project) : null;
+  const canKeep = Boolean(project && campaignActions);
+  const reaching = canKeep ? campaigns.filter((c) => appliesTo(c, project)) : [];
+
+  const isRate = draft?.type === CAMPAIGN.RATE;
+  const isCampaign = Boolean(draft && !draft.id && canKeep && (isRate || draft.applies === "company"));
+  const scope = draft?.applies === "company" && company ? { company } : { project: project?.id };
 
   const amount = Number(draft?.amount);
+  const from = isRate ? instantOf(draft.starts, draft.zone) : null;
+  const until = isRate && draft.ends ? instantOf(draft.ends, draft.zone) : null;
+  const amountBad = draft && !(draft.amount !== "" && Number.isFinite(amount) && amount > 0);
   const problem = !draft ? null
-    : !(draft.amount !== "" && Number.isFinite(amount) && amount > 0) ? "What does it pay? A number above zero."
-      : draft.from && draft.until && draft.until < draft.from ? "The last day is before the first."
-        : null;
-  const preview = draft && !problem ? normaliseBonus({
+    : amountBad ? (isRate ? "What does it pay an hour? A number above zero." : "What does it pay? A number above zero.")
+      : isRate && from === null ? "When does it start?"
+        : isRate && draft.ends && until === null ? "That end is not a date and time."
+          : isRate && until !== null && until <= from ? "The end is before the start."
+            : !isRate && draft.from && draft.until && draft.until < draft.from ? "The last day is before the first."
+              : null;
+  const preview = draft && !problem && !isRate ? normaliseBonus({
     id: draft.id ?? "draft", name: draft.name, amount, per: draft.per, on: draft.on,
     later: Number(draft.later), from: draft.from || null, until: draft.until || null,
   }) : null;
+  const boost = draft && !problem && isRate ? {
+    kind: CAMPAIGN.RATE, name: draft.name.trim() || "Rate boost", amount, mode: draft.mode,
+    currency: project?.currency ?? currency, from, until, zone: draft.zone, scope,
+  } : null;
+  const ready = Boolean(isRate ? boost : preview);
 
   const keep = () => {
-    if (!preview) return;
+    if (!ready) return;
+    if (isCampaign) {
+      const made = isRate ? boost : {
+        kind: CAMPAIGN.TASK, name: preview.name, amount: preview.amount, per: preview.per, on: preview.on,
+        later: preview.later, from: preview.from, until: preview.until, scope,
+      };
+      if (campaignActions.onAddCampaign(made) !== null) setDraft(null);
+      return;
+    }
     const kept = { ...preview, id: draft.id ?? newId() };
     onChange(draft.id ? bonuses.map((b) => (b.id === draft.id ? kept : b)) : [...bonuses, kept]);
     setDraft(null);
   };
   const pick = (key) => {
     setPicker("");
-    const preset = PRESETS.find((p) => p.key === key);
-    if (preset) setDraft(blankDraft(preset));
+    const preset = [...PRESETS, RATE_PRESET].find((p) => p.key === key);
+    if (preset) setDraft(blankDraft(preset, now));
+  };
+  // The same instants on the other clock.
+  const changeZone = (zone) => {
+    const at = (text) => { const t = instantOf(text, draft.zone); return t === null ? text : stampOf(t, zone); };
+    set({ zone, starts: at(draft.starts), ends: draft.ends ? at(draft.ends) : "" });
   };
   const edit = (bonus) => setDraft({
     id: bonus.id, name: bonus.name, amount: String(bonus.amount), per: bonus.per, on: bonus.on,
     later: String(bonus.later), from: bonus.from ?? "", until: bonus.until ?? "", custom: true,
+    type: CAMPAIGN.TASK, applies: "project",
   });
   const enter = (e) => {
     if (e.key !== "Enter") return;
@@ -134,13 +193,16 @@ export default function BonusCampaigns({
           <select className="inp" aria-label="Add a bonus" value={picker} onKeyDown={onKey}
                   onChange={(e) => pick(e.target.value)}>
             <option value="">{bonuses.length ? "Choose a kind…" : "No bonus"}</option>
-            {PRESETS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            {(canKeep ? [...PRESETS, RATE_PRESET] : PRESETS).map((p) => (
+              <option key={p.key} value={p.key}>{p.label}</option>
+            ))}
           </select>
         </label>
       )}
 
-      {draft && (
+      {draft && !isRate && (
         <div className="bonus-form">
+          {!draft.id && canKeep && company && <AppliesTo draft={draft} set={set} company={company} />}
           <div className="pair">
             <label className="field">
               <span className="eyebrow">
@@ -202,12 +264,105 @@ export default function BonusCampaigns({
           </label>
           {problem && draft.amount !== "" && <div className="hint warn" role="alert">{problem}</div>}
           {preview && <div className="hint">{bonusWords(preview, currency)}</div>}
+          {isCampaign && (
+            <div className="hint">
+              A bonus for all {company} projects is saved the moment you add it, not with Save changes.
+            </div>
+          )}
           <div className="controls">
             <button type="button" className="btn primary" disabled={!preview} onClick={keep}>
-              {draft.id ? "Keep changes" : "Add bonus"}
+              {draft.id ? "Keep changes" : isCampaign ? "Add campaign" : "Add bonus"}
             </button>
             <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Cancel</button>
           </div>
+        </div>
+      )}
+
+      {draft && isRate && (
+        <div className="bonus-form">
+          {company && <AppliesTo draft={draft} set={set} company={company} />}
+          <div className="pair">
+            <label className="field">
+              <span className="eyebrow">Rate</span>
+              <select className="inp" aria-label="Boost rate mode" value={draft.mode}
+                      onChange={(e) => set({ mode: e.target.value })}>
+                <option value={BOOST.REPLACE}>Replace with</option>
+                <option value={BOOST.ADD}>Add per hour</option>
+              </select>
+            </label>
+            <label className="field">
+              <span className="eyebrow">
+                {draft.mode === BOOST.ADD ? "Extra" : "New rate"} per hour ({project?.currency ?? currency})
+              </span>
+              <input className="inp" type="number" min="0" step="any" autoFocus value={draft.amount}
+                     aria-label="Boost amount" onKeyDown={enter}
+                     onChange={(e) => set({ amount: e.target.value })} />
+            </label>
+          </div>
+          <div className="pair">
+            <label className="field">
+              <span className="eyebrow">Starts</span>
+              <input className="inp" type="datetime-local" aria-label="Boost starts" value={draft.starts}
+                     onChange={(e) => set({ starts: e.target.value })} />
+            </label>
+            <label className="field">
+              <span className="eyebrow">Ends (optional)</span>
+              <input className="inp" type="datetime-local" aria-label="Boost ends" value={draft.ends}
+                     onChange={(e) => set({ ends: e.target.value })} />
+            </label>
+          </div>
+          <label className="field">
+            <span className="eyebrow">Times are in</span>
+            <select className="inp" aria-label="Boost time zone" value={draft.zone}
+                    onChange={(e) => changeZone(e.target.value)}>
+              <option value="local">My time</option>
+              <option value="UTC">UTC</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="eyebrow">Name</span>
+            <input className="inp" placeholder="optional, defaults to Rate boost" value={draft.name}
+                   aria-label="Boost name" onKeyDown={enter}
+                   onChange={(e) => set({ name: e.target.value })} />
+          </label>
+          {problem && draft.amount !== "" && <div className="hint warn" role="alert">{problem}</div>}
+          {boost && (
+            <div className="hint" aria-live="polite">
+              {campaignLine({ ...boost, offDays: [] }, boost.currency)}.
+              {boost.until !== null && ` Ends ${whenWords(boost.until).replace(/ (\d\d:\d\d)$/, " at $1")} your time.`}
+              {" "}It pays for the hours worked inside it; a sitting that crosses the start or end is split there.
+            </div>
+          )}
+          <div className="hint">
+            A rate boost is saved the moment you add it, not with Save changes.
+          </div>
+          <div className="controls">
+            <button type="button" className="btn primary" disabled={!boost} onClick={keep}>Add campaign</button>
+            <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {canKeep && (reaching.length > 0 || onOpenCampaigns) && (
+        <div className="camp-list">
+          {reaching.length > 0 && <div className="eyebrow" style={{ marginTop: 16 }}>Campaigns for this project</div>}
+          {reaching.map((c) => (
+            <div className="camp-row" key={c.id}>
+              <div className="bonus-what">
+                <div className="bonus-name">{campaignName(c)}</div>
+                <div className="bonus-sub">{campaignLine(c, project.currency)}</div>
+              </div>
+              <div className="bonus-acts">
+                <button type="button" className="linkbtn" aria-label={`Delete ${campaignName(c)}`}
+                        onClick={() => campaignActions.onRemoveCampaign(c.id)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+          {onOpenCampaigns && (
+            <button type="button" className="linkbtn" onClick={onOpenCampaigns}>Manage in Campaigns</button>
+          )}
         </div>
       )}
     </div>

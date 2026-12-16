@@ -10,6 +10,7 @@ import { switchTargets } from "../../domain/switchTask.js";
 import TaskPrompt from "../TaskPrompt.jsx";
 import { SwitchRow } from "../SwitchRow.jsx";
 import SettlePrompt from "../SettlePrompt.jsx";
+import BoostBadge from "../BoostBadge.jsx";
 import { time } from "./format.js";
 
 const MS_PER_HOUR = 3_600_000;
@@ -36,7 +37,7 @@ export default function ProjectFace({
   project, current, running, idling, stopped, offClock, piece, settles, w, currency,
   shownMs, whole, sessions, idleSessions, sessionMoney = null, sessionFrom = null, prompt, setPrompt, settling, setSettling,
   onStart, onPause, onResume, onStop, onSettle, onAssign, onSetStatus, onSwitch,
-  meter = null, openMeters = [], onShowMeter, onMakeMain, takenTasks, takenByOthers, now,
+  meter = null, openMeters = [], onShowMeter, onMakeMain, takenTasks, takenByOthers, now, boost = null,
 }) {
   // The work session's money, every task since it started (workSession.js).
   const { head, tail } = moneyParts(current ? (sessionMoney ?? whole(current)) : 0, currency);
@@ -84,6 +85,7 @@ export default function ProjectFace({
                 && current.rate !== project.currentRate && " · rate locked for this session"}
             </>}
           </div>
+          {boost && <div className="boost-line"><BoostBadge boost={boost} currency={currency} /></div>}
         </div>
         {!bare && (
           <span className={`state${running && !behind ? (idling ? " idling" : " on") : ""}`}>

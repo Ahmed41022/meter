@@ -118,7 +118,7 @@ describe("bonus campaigns", () => {
     expect(picker.value).toBe("");
     expect([...picker.options].map((o) => o.textContent)).toEqual([
       "No bonus", "Flat amount per accepted task", "Extra per hour once accepted",
-      "Flat amount per task handed in", "Custom…",
+      "Flat amount per task handed in", "Custom…", "Rate boost",
     ]);
     await addBonus(dom, d, "accepted", { amount: "250", later: "1", name: "December" });
     expect(section(d).querySelector(".bonus-row").textContent)

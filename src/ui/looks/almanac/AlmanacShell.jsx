@@ -12,7 +12,7 @@ import Tasks from "./Tasks.jsx";
  * the shared ones (see App.jsx), dressed by almanac/css.js.
  */
 const TABS = [
-  ["today", "Today"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["life", "Life"],
+  ["today", "Today"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Campaigns"], ["life", "Life"],
   ["overview", "Insights"], ["settings", "Settings"],
 ];
 
@@ -20,6 +20,7 @@ const HEAD = {
   work: ["Work", "Every project, what it has earned and where it stands."],
   tasks: ["Tasks", "Every task, by where it stands: open, in review, done, rejected."],
   payments: ["The money pages", "What is coming, what came, and what is still owed."],
+  campaigns: ["Campaigns", "Rate boosts and task bonuses: what is running and what each has paid."],
   life: ["Life", "The time that is yours: tracked, never billed."],
   overview: ["Insights", "How the weeks and months are going."],
   settings: ["Settings", "How the paper is printed, and where it is kept."],
@@ -74,6 +75,7 @@ export default function AlmanacShell({ ui }) {
       <div className={"al-screen al-" + tab}>
         {tab === "overview" ? screen.overview()
           : tab === "payments" ? screen.payments()
+          : tab === "campaigns" ? screen.campaigns()
           : tab === "settings" ? screen.settings()
           : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} onMove={ui.moveTasks} />
           : screen.projects(tab)}

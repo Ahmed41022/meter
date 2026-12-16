@@ -160,7 +160,7 @@ ${P} .face{background:var(--pk-hero);color:var(--pk-white);border:0;box-shadow:0
    colours: none of the white-on-colour rules reach into it. */
 ${P} .face *:not(.prompt, .prompt *){color:inherit;}
 ${P} .face .prompt{color:var(--ink);}
-${P} .face .state, ${P} .face .task-chip{background:rgba(255,255,255,.18);border:0;}
+${P} .face .state, ${P} .face .task-chip, ${P} .face .boost-tag{background:rgba(255,255,255,.18);border:0;}
 ${P} .face .tick{background:rgba(255,255,255,.35);}
 ${P} .face .tick.filled{background:rgba(255,255,255,.6);} ${P} .face .tick.head{background:var(--pk-white);}
 ${P} .face .btn.primary:not(.prompt *){background:var(--pk-white);color:var(--pk-on-white);box-shadow:none;}

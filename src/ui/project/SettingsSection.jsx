@@ -9,6 +9,7 @@ import Settings, { unsavedSettings } from "../Settings.jsx";
 export default function SettingsSection({
   project, projects, onPatch, onSetTerms, onDeleteProject, onSetStatus, payPeriod, companies,
   onSetPayPeriod, now, running, onOpenSettings, bonusMissed, onGiveBonus,
+  campaigns = [], campaignActions = null, onOpenCampaigns = null,
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -30,7 +31,9 @@ export default function SettingsSection({
                   onDeleteProject={onDeleteProject} onSetStatus={onSetStatus}
                   payPeriod={payPeriod} companies={companies}
                   onSetPayPeriod={onSetPayPeriod} now={now} onOpenSettings={onOpenSettings}
-                  hasRunningSession={!!running} bonusMissed={bonusMissed} onGiveBonus={onGiveBonus} />
+                  hasRunningSession={!!running} bonusMissed={bonusMissed} onGiveBonus={onGiveBonus}
+                  campaigns={campaigns} campaignActions={campaignActions}
+                  onOpenCampaigns={onOpenCampaigns} />
       )}
     </div>
   );

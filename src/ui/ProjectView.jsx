@@ -7,6 +7,7 @@ import { goalValue } from "../domain/performance.js";
 import { isCancelled, isPerTask, isPieceOnly } from "../domain/earnings.js";
 import { isIdle, sessionCents, utilisation } from "../domain/sessions.js";
 import { pricer } from "../domain/terms.js";
+import { boostNow } from "../domain/campaigns.js";
 import { ORDER, findTask, taskTotals } from "../domain/tasks.js";
 import { minimumFor } from "../domain/minimum.js";
 import { breakMsOf, workSession } from "../domain/workSession.js";
@@ -22,6 +23,7 @@ import Earnings from "./Earnings.jsx";
 
 export default function ProjectView({
   project, sessions, idleSessions, current, now, endsAt = 0, breakMs = breakMsOf(), campaigns = [],
+  campaignActions = null, onOpenCampaigns = null,
   onStart, onPause, onResume, onStop, onSettle, onDeleteSession, onPatch, onDeleteProject,
   onSetTerms, onSetOwnLimit, onSetOwnMinimum,
   onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
@@ -190,6 +192,8 @@ export default function ProjectView({
         onStop={onStop} onSettle={onSettle} onAssign={onAssign} onSetStatus={onSetStatus} onSwitch={onSwitch}
         meter={meter} openMeters={openMeters} onShowMeter={onShowMeter} onMakeMain={onMakeMain}
         takenTasks={takenTasks} takenByOthers={takenByOthers} now={now}
+        boost={running && !idling && !offClock && !piece && current
+          ? boostNow(campaigns, project, current, price(current), now) : null}
       />
 
       {/* What it came to. A finished project is no longer a thing to pace, so
@@ -274,6 +278,7 @@ export default function ProjectView({
         companies={companies} onSetPayPeriod={onSetPayPeriod} now={now}
         running={openMeters.some((m) => isRunning(m.session))}
         onOpenSettings={onOpenSettings}
+        campaigns={campaigns} campaignActions={campaignActions} onOpenCampaigns={onOpenCampaigns}
       />
     </>
   );

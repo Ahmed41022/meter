@@ -1,0 +1,184 @@
+/**
+ * Making bonus campaigns inside a project, and the badge on a running timer
+ * that says a rate boost is counting. Drives the built artifact.
+ */
+import { describe, it, expect } from "vitest";
+import { NOON, boot, btn, clockAt, guardBuiltApp, setValue, settle, toProjects } from "./app.integration.helpers.js";
+
+guardBuiltApp();
+
+const H = 3_600_000;
+const pad = (n) => String(n).padStart(2, "0");
+const stamp = (at) => {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const dayOf = (at) => stamp(at).slice(0, 10);
+
+const seed = ({ company = "Alignerr", running = false, campaigns = [] } = {}) => ({
+  projects: [{
+    id: "p", name: "Code Behavior", company, currentRate: 100, currency: "USD", createdAt: 1,
+    sessionGoal: null, overallGoal: null,
+  }],
+  sessions: running ? [{
+    id: "s", projectId: "p", kind: "billed", rate: 100, currency: "USD", createdAt: NOON - H,
+    segments: [{ startedAt: NOON - H, endedAt: null, lastTick: NOON }], closedAt: null, deletedAt: null,
+  }] : [],
+  campaigns,
+  prefs: [{ id: "newsSeen", value: "9.9.9", createdAt: 1, deletedAt: null }],
+});
+const boost = (extra = {}) => ({
+  id: "c1", kind: "rate", name: "Weekend boost", amount: 150, mode: "replace", currency: "USD",
+  from: NOON - 24 * H, until: NOON + 49 * H + 10 * 60_000, zone: "local", scope: { project: "p" },
+  offDays: [], offTasks: [], offProjects: [], createdAt: 1, deletedAt: null, ...extra,
+});
+
+const stored = (dom) => JSON.parse(dom.window.localStorage.getItem("meter:v1"));
+const section = (d) => [...d.querySelectorAll(".sec")].find((x) => /^Settings/.test(x.querySelector(".sec-head")?.textContent ?? ""));
+const open = async (state) => {
+  const dom = await boot(state, null, clockAt(NOON));
+  const d = dom.window.document;
+  await toProjects(d, "Work");
+  [...d.querySelectorAll(".card")].find((c) => !c.classList.contains("runbar")).click();
+  await settle();
+  section(d).querySelector(".sec-head button").click();
+  await settle();
+  return { dom, d };
+};
+const type = async (dom, el, v) => { setValue(dom.window, el, v); await settle(); };
+const aria = (d, label) => d.querySelector(`[aria-label="${label}"]`);
+
+describe("making campaigns in a project's settings", () => {
+  it("adds a rate boost for the project, lists it, and a running sitting earns more", async () => {
+    const { dom, d } = await open(seed({ running: true }));
+    const money = () => Number(`${d.querySelector(".face .money-head").textContent.replace(/[^0-9]/g, "")}.${
+      d.querySelector(".face .money-tail")?.textContent.replace(/[^0-9]/g, "") ?? "0"}`);
+    expect(money()).toBeLessThan(105);
+    const picker = aria(d, "Add a bonus");
+    expect([...picker.options].map((o) => o.textContent)).toContain("Rate boost");
+    await type(dom, picker, "rate");
+    expect(aria(d, "Applies to").value).toBe("project");
+    await type(dom, aria(d, "Boost amount"), "150");
+    await type(dom, aria(d, "Boost starts"), stamp(NOON - 2 * H));
+    await type(dom, aria(d, "Boost ends"), stamp(NOON + 2 * H));
+    expect(section(d).textContent).toMatch(/saved the moment you add it/);
+    expect(section(d).textContent).toMatch(/Ends \w{3} \d+ \w{3} at \d\d:\d\d your time\./);
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns).toEqual([expect.objectContaining({
+      kind: "rate", name: "Rate boost", amount: 150, mode: "replace", currency: "USD",
+      zone: "local", scope: { project: "p" },
+    })]);
+    const row = section(d).querySelector(".camp-row");
+    expect(row.textContent).toMatch(/Rate boost\$150\/h instead of the rate · ends .* · this project/);
+    // The hour already worked is paid at 150, not 100.
+    expect(money()).toBeGreaterThan(149);
+    expect(money()).toBeLessThan(152);
+    // Deleting takes it away again.
+    row.querySelector("button").click();
+    await settle();
+    expect(section(d).querySelector(".camp-row")).toBeNull();
+    expect(money()).toBeLessThan(105);
+  }, 30_000);
+
+  it("reads the times on UTC's clock when asked", async () => {
+    const { dom, d } = await open(seed());
+    await type(dom, aria(d, "Add a bonus"), "rate");
+    await type(dom, aria(d, "Boost amount"), "20");
+    await type(dom, aria(d, "Boost rate mode"), "add");
+    await type(dom, aria(d, "Boost time zone"), "UTC");
+    await type(dom, aria(d, "Boost starts"), "2030-01-01T10:00");
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({
+      mode: "add", zone: "UTC", from: Date.UTC(2030, 0, 1, 10, 0), until: null,
+    });
+    expect(section(d).querySelector(".camp-row").textContent).toMatch(/\+\$20\/h on top of the rate · no end/);
+  }, 30_000);
+
+  it("adds a task bonus for the whole company, apart from the project's own bonuses", async () => {
+    const { dom, d } = await open(seed());
+    await type(dom, aria(d, "Add a bonus"), "accepted");
+    expect([...aria(d, "Applies to").options].map((o) => o.textContent))
+      .toEqual(["This project", "All Alignerr projects"]);
+    await type(dom, aria(d, "Applies to"), "company");
+    await type(dom, aria(d, "Bonus amount"), "50");
+    expect(section(d).textContent).toMatch(/saved the moment you add it/);
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns).toEqual([expect.objectContaining({
+      kind: "task", amount: 50, per: "task", on: "acceptance", later: 0, from: null, until: null,
+      scope: { company: "Alignerr" },
+    })]);
+    expect(stored(dom).projects[0].bonuses ?? []).toEqual([]);
+    expect(section(d).querySelector(".camp-row").textContent).toMatch(/\+\$50 per accepted task · all Alignerr projects/);
+    // The project's own kind is untouched: it still waits for Save.
+    await type(dom, aria(d, "Add a bonus"), "accepted");
+    await type(dom, aria(d, "Bonus amount"), "25");
+    btn(d, /^Add bonus$/).click();
+    await settle();
+    expect(section(d).textContent).toMatch(/Unsaved changes/);
+    expect(stored(dom).projects[0].bonuses ?? []).toEqual([]);
+  }, 30_000);
+
+  it("offers no company choice on a project without a company", async () => {
+    const { dom, d } = await open(seed({ company: "" }));
+    await type(dom, aria(d, "Add a bonus"), "accepted");
+    expect(aria(d, "Applies to")).toBeNull();
+    btn(d, /^Cancel$/).click();
+    await settle();
+    await type(dom, aria(d, "Add a bonus"), "rate");
+    expect(aria(d, "Applies to")).toBeNull();
+    await type(dom, aria(d, "Boost amount"), "130");
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0].scope).toEqual({ project: "p" });
+  }, 30_000);
+
+  it("lists a company's campaign in each of its projects", async () => {
+    const co = { id: "k", kind: "task", name: "Winter", amount: 40, per: "task", on: "acceptance", later: 0,
+      from: null, until: null, scope: { company: "alignerr" }, offDays: [], offTasks: [], offProjects: [],
+      createdAt: 1, deletedAt: null };
+    const { d } = await open(seed({ campaigns: [co] }));
+    expect(section(d).querySelector(".camp-row").textContent).toMatch(/Winter\+\$40 per accepted task · all alignerr projects/);
+  }, 30_000);
+});
+
+describe("the badge for a rate boost on a running timer", () => {
+  // The strip above each screen shows only the rate, the rest on hover, so the
+  // project's name keeps its room; the timer itself says it all.
+  const runBadge = (d) => d.querySelector(".runbar-boost")?.getAttribute("title") ?? null;
+  const runRate = (d) => d.querySelector(".runbar-boost")?.textContent ?? null;
+
+  it("shows on the running strip and the project's timer, with what is left", async () => {
+    const dom = await boot(seed({ running: true, campaigns: [boost()] }), null, clockAt(NOON));
+    await settle();
+    const d = dom.window.document;
+    expect(runRate(d)).toBe("$150/h");
+    expect(runBadge(d)).toBe("Weekend boost: $150/h while this rate boost runs, 2d 1h left");
+    d.querySelector(".runbar-what").click();
+    await settle();
+    expect(d.querySelector(".face .boost-tag").textContent).toBe("Bonus rate $150/h · 2d 1h left");
+  }, 30_000);
+
+  it("says no end where the boost has none, and counts minutes", async () => {
+    let dom = await boot(seed({ running: true, campaigns: [boost({ until: null })] }), null, clockAt(NOON));
+    await settle();
+    expect(runBadge(dom.window.document)).toBe("Weekend boost: $150/h while this rate boost runs, no end");
+    dom = await boot(seed({ running: true, campaigns: [boost({ until: NOON + 45 * 60_000 + 20_000 })] }), null, clockAt(NOON));
+    await settle();
+    expect(runBadge(dom.window.document)).toMatch(/^Weekend boost: \$150\/h while this rate boost runs, (45|44)m left$/);
+  }, 30_000);
+
+  it("is not there when today is left out, or the boost is over", async () => {
+    let dom = await boot(seed({ running: true, campaigns: [boost({ offDays: [dayOf(NOON)] })] }), null, clockAt(NOON));
+    await settle();
+    expect(runBadge(dom.window.document)).toBeNull();
+    dom = await boot(seed({ running: true, campaigns: [boost({ until: NOON - H })] }), null, clockAt(NOON));
+    await settle();
+    expect(runBadge(dom.window.document)).toBeNull();
+    dom.window.document.querySelector(".runbar-what").click();
+    await settle();
+    expect(dom.window.document.querySelector(".face .boost-tag")).toBeNull();
+  }, 30_000);
+});

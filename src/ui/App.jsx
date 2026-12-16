@@ -37,6 +37,7 @@ import { Notice, Toast } from "./parts.jsx";
 import ProjectsView from "./ProjectsView.jsx";
 import ProjectView from "./ProjectView.jsx";
 import DashboardView from "./DashboardView.jsx";
+import CampaignsView from "./CampaignsView.jsx";
 import TodayView from "./TodayView.jsx";
 import SettingsTab from "./SettingsTab.jsx";
 import PaymentsView from "./payments/PaymentsView.jsx";
@@ -388,6 +389,9 @@ export default function App({ store: injectedStore }) {
     stateRef, setOpenProjectId, setFocusSession, setTab,
   });
 
+  /** Switches to the Campaigns tab, leaving any open project. */
+  const openCampaigns = () => { setOpenProjectId(null); setFocusSession(null); setTab("campaigns"); };
+
   if (!ready) {
     return <div className="mtr"><style>{CSS}</style><div className="wrap empty">Loading your ledger…</div></div>;
   }
@@ -435,7 +439,7 @@ export default function App({ store: injectedStore }) {
         <RunningBar
           key={session.id} sessions={state.sessions} several={meters.length > 1}
           project={owner} session={session} now={now} price={price} background={background}
-          breakMs={breakMs}
+          breakMs={breakMs} campaigns={campaigns}
           elsewhere={!ownedBy(session, device)} card={card} main={main}
           runningOn={relayOn ? relay.runningOn(session.id, now) : null}
           onOpen={(id) => { openProject(id); setShownMeter(session.id); }}
@@ -604,6 +608,7 @@ export default function App({ store: injectedStore }) {
              typed into it already has one that saving would replace. */
           companies={state.companies ?? []}
           onOpenSettings={openSettings}
+          onOpenCampaigns={openCampaigns}
         />
       ),
       today: () => (
@@ -638,8 +643,15 @@ export default function App({ store: injectedStore }) {
           today={dayKey(now)}
           pastUnanswered={!payoutsAsked && pay.overdue.length > 0}
           onOpenPayments={() => setTab("payments")}
+          onOpenCampaigns={openCampaigns}
           onOpenProject={openProject}
           onToggleObjective={(id) => commit((s) => toggleObjective(s, id, Date.now()))}
+        />
+      ),
+      campaigns: () => (
+        <CampaignsView
+          campaigns={campaigns} state={state} projects={projects} price={price} now={now}
+          actions={campaignActs} onOpenProject={openProject} onOpenWork={() => setTab("work")}
         />
       ),
       payments: () => (

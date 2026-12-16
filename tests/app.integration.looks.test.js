@@ -18,10 +18,10 @@ const seed = {
 
 /** Each style's tabs, by the names it shows, and the one that lists projects. */
 const STYLES = {
-  classic: { tabs: ["Today", "Overview", "Payments", "Work", "Tasks", "Life", "Settings"], work: "Work" },
-  pocket: { tabs: ["Now", "Work", "Tasks", "Money", "Insights", "Life", "Settings"], work: "Work" },
-  console: { tabs: ["Track", "Tasks", "Projects", "Pay", "Stats", "Life", "Setup"], work: "Projects" },
-  almanac: { tabs: ["Today", "Work", "Tasks", "Money", "Life", "Insights", "Settings"], work: "Work" },
+  classic: { tabs: ["Today", "Overview", "Payments", "Campaigns", "Work", "Tasks", "Life", "Settings"], work: "Work" },
+  pocket: { tabs: ["Now", "Work", "Tasks", "Money", "Campaigns", "Insights", "Life", "Settings"], work: "Work" },
+  console: { tabs: ["Track", "Tasks", "Projects", "Pay", "Bonus", "Stats", "Life", "Setup"], work: "Projects" },
+  almanac: { tabs: ["Today", "Work", "Tasks", "Money", "Campaigns", "Life", "Insights", "Settings"], work: "Work" },
 };
 
 const tabs = (d) => [...d.querySelectorAll("[role=tab]")].filter((t) => !t.closest(".settings-sec"));

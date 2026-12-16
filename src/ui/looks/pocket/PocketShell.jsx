@@ -24,6 +24,7 @@ const ICON = {
   tasks: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" /></>,
   payments: <><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2M3 10h18" /></>,
   overview: <path d="M3 12h4l3-8 4 16 3-8h4" />,
+  campaigns: <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></>,
   life: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>,
   more: <><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>,
@@ -41,7 +42,7 @@ const HOVER_OPEN_MS = 180;
 const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>;
 
 const TABS = [
-  ["today", "Now"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["overview", "Insights"],
+  ["today", "Now"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Campaigns"], ["overview", "Insights"],
   ["life", "Life"], ["settings", "Settings"],
 ];
 /** On a phone the rest sit behind More. */
@@ -127,6 +128,7 @@ const HELLO = {
   tasks: ["Tasks", "Where each one stands"],
   life: ["Life", "Time just for you"],
   payments: ["Money", "Coming your way"],
+  campaigns: ["Campaigns", "Boosts and bonuses"],
   overview: ["Insights", "How it's going"],
   settings: ["Settings", "Make it yours"],
 };
@@ -181,6 +183,7 @@ export default function PocketShell({ ui }) {
     : tab === "today" ? screen.today()
     : tab === "overview" ? screen.overview()
     : tab === "payments" ? screen.payments()
+    : tab === "campaigns" ? screen.campaigns()
     : tab === "settings" ? screen.settings()
     : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} onMove={ui.moveTasks} />
     : screen.projects(tab);

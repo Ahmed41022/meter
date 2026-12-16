@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { utilisation } from "../domain/sessions.js";
 import { offClockProjects, workProjects } from "../domain/projects.js";
 import { pricer } from "../domain/terms.js";
+import { campaignCentsIn } from "../domain/campaigns.js";
 import {
   PERIODS, activeBuckets, byProject, currenciesByValue, deltaRatio, performanceIn, periodRange,
   splitByClock, trendFor, byCompany, comparisonRanges, concentration, currenciesByWork,
@@ -17,6 +18,7 @@ import { SETTING, loadSetting } from "../storage/settings.js";
 import { useMoney } from "./useMoney.js";
 import PeriodHeader from "./dashboard/PeriodHeader.jsx";
 import Headline from "./dashboard/Headline.jsx";
+import CampaignLine from "./dashboard/CampaignLine.jsx";
 import TodayFocus from "./dashboard/TodayFocus.jsx";
 import StatTiles from "./dashboard/StatTiles.jsx";
 import Trend from "./dashboard/Trend.jsx";
@@ -24,9 +26,16 @@ import DeskTime from "./dashboard/DeskTime.jsx";
 import OffClockList from "./dashboard/OffClockList.jsx";
 import Activity from "./dashboard/Activity.jsx";
 import WhenYouWork from "./dashboard/WhenYouWork.jsx";
-import { BEFORE, SO_FAR } from "./dashboard/labels.js";
+import { BEFORE, SO_FAR, periodLabel } from "./dashboard/labels.js";
 import { coverWords, goalStanding, isGoing } from "../domain/workGoals.js";
 import { calendarFor, earliestOf, targetsFor } from "./dashboard/model.js";
+
+/** Two sets of per-currency figures added together. */
+const sumFigures = (a, b) => {
+  const out = { ...a };
+  for (const [cur, c] of Object.entries(b ?? {})) out[cur] = (out[cur] ?? 0) + c;
+  return out;
+};
 
 /**
  * The overall view: what a chosen day, week or month was worth across every
@@ -39,7 +48,7 @@ import { calendarFor, earliestOf, targetsFor } from "./dashboard/model.js";
  */
 export default function DashboardView({
   projects, sessions, campaigns = [], earnings = [], objectives = [], defaultPeriod = "last", defaultProjectSort = "time", defaultCompanySort = "earned", now, today,
-  onOpenProject, onToggleObjective, pastUnanswered = false, onOpenPayments, goals = [], goalCtx = null, endsAt = 0,
+  onOpenProject, onToggleObjective, pastUnanswered = false, onOpenPayments, onOpenCampaigns = null, goals = [], goalCtx = null, endsAt = 0,
 }) {
   const fx = useMoney();
   // Remembered, because reopening the app to a span you did not choose is a
@@ -86,6 +95,9 @@ export default function DashboardView({
     return {
       from, to,
       current: performanceIn(work, from, to, now, rateOf, workEarnings),
+      // What campaigns (rate boosts, task bonuses) brought in over the period.
+      campaignCents: campaigns.length || workEarnings.some((e) => e.bonusId)
+        ? campaignCentsIn({ sessions: work, earnings: workEarnings }, from, to, now, rateOf) : {},
       previous: compare
         ? performanceIn(work, compare.previous.from, compare.previous.to, now, rateOf, workEarnings)
         : null,
@@ -120,7 +132,7 @@ export default function DashboardView({
       },
       hasOffClock: offClock.length > 0,
     };
-  }, [projects, sessions, earnings, now, period, offset, rateOf, heatBack, endsAt]);
+  }, [projects, sessions, earnings, now, period, offset, rateOf, heatBack, endsAt, campaigns]);
 
   const { from, to, current, previous, trend, rows, offRows, companies } = view;
   // The goals for work first, in their own order, then each project's own.
@@ -218,6 +230,10 @@ export default function DashboardView({
         period={period} offset={offset} from={from} to={to} earned={earned}
         moneyDeltas={moneyDeltas} vs={vs} pending={pending}
       />
+
+      <CampaignLine period={period} offset={offset} label={periodLabel(period, offset, from, to)}
+                    bonus={view.campaignCents} earned={sumFigures(current.billedCents, current.pendingCents)}
+                    onOpenCampaigns={onOpenCampaigns} />
 
       {(focus.length > 0 || finished.length > 0) && (
         <TodayFocus

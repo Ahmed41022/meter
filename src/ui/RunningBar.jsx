@@ -8,6 +8,8 @@ import { wordsFor } from "./words.js";
 import { isIdle } from "../domain/sessions.js";
 import { isCancelled, isPieceOnly } from "../domain/earnings.js";
 import { breakMsOf, workSession } from "../domain/workSession.js";
+import BoostBadge from "./BoostBadge.jsx";
+import { boostNow } from "../domain/campaigns.js";
 import { countdownMs, hoursText, minimumOf } from "../domain/minimum.js";
 
 /**
@@ -28,7 +30,7 @@ export default function RunningBar({
   project, session, now, elsewhere = false, runningOn = null, onOpen, onStop,
   background = false, several = false, onMakeMain = null, sessions = [],
   card = false, main = false, onSwitch = null, onOther = null,
-  price = (s) => rateFor(project, s), breakMs = breakMsOf(),
+  price = (s) => rateFor(project, s), breakMs = breakMsOf(), campaigns = [],
 }) {
   if (!project || !session) return null;
 
@@ -50,6 +52,8 @@ export default function RunningBar({
   // A task held to a time limit says how much of it is left at full pay, and
   // once it is past it, what the time now pays.
   const terms = showMoney ? price.terms?.(session) : null;
+  // A rate boost counting for this sitting right now (campaigns.js).
+  const boost = showMoney ? boostNow(campaigns, project, session, price(session), now) : null;
   // The words in `more` go on a phone, where the strip has no room for them.
   // Moving the meter to another task: a row in the big card, a menu in the
   // strip. Not on a project that takes no more time, and the Alt keys are only
@@ -89,6 +93,7 @@ export default function RunningBar({
       {limitTag && (
         <span className={"runbar-limit" + (terms.at > now ? "" : " over")}>{limitTag}</span>
       )}
+      {boost && <BoostBadge boost={boost} currency={session.currency} className="runbar-tag runbar-boost" compact={!card} />}
       {idling && <span className="runbar-tag">idle</span>}
       {/* A task whose clock ticks beside the one being worked. */}
       {background && (

@@ -205,6 +205,9 @@ export const CSS = `
 .bonus-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
 .bonus-sub{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:2px;overflow-wrap:anywhere;}
 .bonus-acts{display:flex;gap:4px;flex:none;}
+.camp-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;
+  padding:10px 0;border-top:1px solid var(--line-2);}
+.camp-list{margin-top:6px;}
 .bonus-past{font-size:12.5px;color:var(--ink-2);margin-top:6px;}
 .bonus-form{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--raise);}
 .bonus-form .controls{margin-top:6px;}
@@ -401,6 +404,12 @@ export const CSS = `
   max-width:14em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* How much of a task's time limit is left, then what the time over it pays.
    Muted until the line is crossed, then the colour that flags a cost. */
+/* The rate boost counting for the running sitting: a jade pill, whose "left"
+   part gives way on a phone. */
+.runbar-tag.runbar-boost{color:var(--jade);background:var(--jade-soft);text-transform:none;letter-spacing:.01em;
+  font-weight:600;max-width:none;flex:none;padding:2px 8px;border-radius:6px;}
+.tag.boost-tag{background:var(--jade-soft);color:var(--jade);text-transform:none;letter-spacing:.01em;margin-left:0;}
+.boost-line{margin-top:8px;}
 .runbar-limit{font-size:11.5px;color:var(--muted);white-space:nowrap;}
 .runbar-limit.over{color:var(--flag);font-weight:600;}
 .trow-sub.over{color:var(--flag);}
@@ -452,6 +461,7 @@ export const CSS = `
   .meter-pick{flex-wrap:wrap;}
   .runbar .runbar-main{display:none;}
   .runbar-limit-more{display:none;}
+  .runbar-boost .boost-left{display:none;}
 }
 
 .foot{margin-top:34px;display:flex;flex-direction:column;align-items:center;gap:9px;}
@@ -1280,6 +1290,45 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .help-panel li + li{margin-top:5px;}
 .payline-tag{font-size:10.5px;color:var(--jade);white-space:nowrap;}
 .print-sheet{display:none;}
+
+/* campaigns tab (CampaignsView.jsx) */
+.cmp-list{display:grid;gap:12px;}
+.cmp-count{font-family:var(--mono);font-size:11.5px;color:var(--muted);}
+.cmp-card{display:grid;gap:8px;min-width:0;}
+.cmp-card.is-ended{opacity:.78;}
+.cmp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px 14px;flex-wrap:wrap;}
+.cmp-id{min-width:0;flex:1 1 200px;}
+.cmp-name{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-weight:700;font-size:16.5px;letter-spacing:-.01em;overflow-wrap:anywhere;}
+.cmp-ico{width:20px;height:20px;flex:none;color:var(--jade);}
+.cmp-cover{margin-top:3px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;}
+.cmp-terms{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;}
+.cmp-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-family:var(--mono);font-size:11.5px;color:var(--muted);}
+.cmp-left{color:var(--jade);font-weight:600;}
+.cmp-earned{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.cmp-quiet{font-size:12px;color:var(--muted);}
+.cmp-empty{display:grid;gap:8px;justify-items:start;}
+.cmp-empty p{margin:0;color:var(--ink-2);}
+.cmp-empty-title{font-weight:700;font-size:16px;color:var(--ink) !important;}
+.cmp-manage{margin-top:6px;padding-top:14px;border-top:1px solid var(--line-2);display:grid;gap:16px;min-width:0;}
+.cmp-actions{display:flex;flex-wrap:wrap;gap:8px;}
+.cmp-block{display:grid;min-width:0;}
+.cmp-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line-2);min-width:0;}
+.cmp-row:last-child{border-bottom:0;}
+.cmp-row.is-off .cmp-check-label{color:var(--muted);}
+.cmp-check{display:flex;align-items:center;gap:10px;flex:1 1 170px;min-width:0;cursor:pointer;}
+.cmp-check input{width:18px;height:18px;flex:none;accent-color:var(--jade);}
+.cmp-check-text{display:grid;min-width:0;}
+.cmp-check-label{font-size:14px;font-weight:500;overflow-wrap:anywhere;}
+.cmp-sub{font-size:12px;color:var(--muted);font-family:var(--mono);margin:2px 0 0;}
+.cmp-note{font-size:11.5px;color:var(--amber);font-weight:600;}
+.cmp-amt{font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right;}
+.cmp-foot{margin:0;font-size:12px;color:var(--muted);line-height:1.5;}
+.cmp-edit{display:grid;gap:12px;}
+.cmp-field{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--ink-2);}
+.cmp-field input{font:inherit;font-weight:400;padding:9px 11px;border-radius:10px;border:1px solid var(--line-hi);
+  background:var(--card);color:var(--ink);min-width:0;width:100%;box-sizing:border-box;}
+.cmp-line{margin-top:14px;font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;}
+.cmp-line strong{font-family:var(--mono);font-weight:600;color:var(--jade);}
 
 /* Printing: only the statement, black on white whatever the theme. The screen
    part of the Payments tab, the tabs, the footer, the notices and the running

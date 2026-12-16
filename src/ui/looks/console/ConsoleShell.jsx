@@ -19,6 +19,7 @@ const ICON = {
   tasks: <><rect x="3" y="4" width="5" height="16" rx="1.5" /><rect x="10" y="4" width="5" height="11" rx="1.5" /><rect x="17" y="4" width="4" height="7" rx="1.5" /></>,
   work: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   payments: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></>,
+  campaigns: <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></>,
   overview: <path d="M4 20V10M10 20V4M16 20v-7M21 20H3" />,
   life: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>,
@@ -28,7 +29,7 @@ const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</s
 
 const TABS = [
   ["today", "Track"], ["tasks", "Tasks"], ["work", "Projects"], ["payments", "Pay"],
-  ["overview", "Stats"], ["life", "Life"], ["settings", "Setup"],
+  ["campaigns", "Bonus"], ["overview", "Stats"], ["life", "Life"], ["settings", "Setup"],
 ];
 const labelOf = (key) => TABS.find(([k]) => k === key)?.[1] ?? "";
 
@@ -65,6 +66,7 @@ export default function ConsoleShell({ ui }) {
     : tab === "tasks" ? <TaskBoard projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={now} onOpen={ui.openProject} onMove={ui.moveTasks} />
     : tab === "overview" ? screen.overview()
     : tab === "payments" ? screen.payments()
+    : tab === "campaigns" ? screen.campaigns()
     : tab === "settings" ? screen.settings()
     : screen.projects(tab);
 

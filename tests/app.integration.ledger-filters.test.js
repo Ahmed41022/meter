@@ -169,7 +169,7 @@ describe("Pocket's side menu", () => {
     await settle();
     const d = dom.window.document;
     expect([...d.querySelectorAll(".pk-navbtn .pk-navword")].map((n) => n.textContent))
-      .toEqual(["Now", "Work", "Tasks", "Money", "Insights", "Life", "Settings"]);
+      .toEqual(["Now", "Work", "Tasks", "Money", "Campaigns", "Insights", "Life", "Settings"]);
     const toggle = d.querySelector(".pk-sidetoggle");
     expect(toggle.textContent).toBe("Expand");
     toggle.click();
