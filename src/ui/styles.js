@@ -1325,7 +1325,7 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .cmp-foot{margin:0;font-size:12px;color:var(--muted);line-height:1.5;}
 .cmp-edit{display:grid;gap:12px;}
 .cmp-field{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--ink-2);}
-.cmp-field input{font:inherit;font-weight:400;padding:9px 11px;border-radius:10px;border:1px solid var(--line-hi);
+.cmp-field input,.cmp-field select{font:inherit;font-weight:400;padding:9px 11px;border-radius:10px;border:1px solid var(--line-hi);
   background:var(--card);color:var(--ink);min-width:0;width:100%;box-sizing:border-box;}
 .cmp-line{margin-top:14px;font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;}
 .cmp-line strong{font-family:var(--mono);font-weight:600;color:var(--jade);}

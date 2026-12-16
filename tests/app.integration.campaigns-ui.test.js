@@ -75,7 +75,7 @@ describe("making campaigns in a project's settings", () => {
     expect(money()).toBeGreaterThan(149);
     expect(money()).toBeLessThan(152);
     // Deleting takes it away again.
-    row.querySelector("button").click();
+    row.querySelector('[aria-label="Delete Rate boost"]').click();
     await settle();
     expect(section(d).querySelector(".camp-row")).toBeNull();
     expect(money()).toBeLessThan(105);
@@ -107,6 +107,23 @@ describe("making campaigns in a project's settings", () => {
     await settle();
     expect(stored(dom).campaigns[0]).toMatchObject({ basis: "submitted", amount: 150 });
     expect(section(d).querySelector(".camp-row").textContent).toMatch(/\$150\/h instead of the rate for tasks handed in/);
+  }, 30_000);
+
+  it("edits a campaign from the project's settings", async () => {
+    const { dom, d } = await open(seed());
+    await type(dom, aria(d, "Add a bonus"), "rate");
+    await type(dom, aria(d, "Boost amount"), "150");
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    aria(d, "Edit Rate boost").click();
+    await settle();
+    const amount = section(d).querySelector('.cmp-edit input[type="number"]');
+    await type(dom, amount, "175");
+    await type(dom, aria(d, "Campaign counts"), "submitted");
+    btn(section(d), /^Save$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({ amount: 175, basis: "submitted" });
+    expect(section(d).querySelector(".camp-row").textContent).toMatch(/\$175\/h instead of the rate for tasks handed in/);
   }, 30_000);
 
   it("adds a task bonus for the whole company, apart from the project's own bonuses", async () => {

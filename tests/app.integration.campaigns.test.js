@@ -229,6 +229,31 @@ describe("Campaigns tab", () => {
     expect(stored(dom).campaigns[0]).toMatchObject({ name: "Renamed", amount: 160 });
     expect(text(d, ".cmp-card")).toContain("$160/h instead of the rate");
   }, 30_000);
+
+  it("edits everything it was made with: what it counts, Replace or Add, and the projects it is for", async () => {
+    const dom = await open(ledger());
+    const d = dom.window.document;
+    const win = dom.window;
+    await manage(d, "December boost");
+    btn(d.querySelector(".cmp-manage"), /^Edit$/).click();
+    await settle();
+    const pick = async (label, value) => {
+      const el = d.querySelector(`select[aria-label="${label}"]`);
+      Object.getOwnPropertyDescriptor(win.HTMLSelectElement.prototype, "value").set.call(el, value);
+      el.dispatchEvent(new win.Event("change", { bubbles: true }));
+      await settle();
+    };
+    await pick("Campaign counts", "submitted");
+    await pick("Campaign rate mode", "add");
+    await pick("Campaign applies to", "company");
+    btn(d.querySelector(".cmp-edit"), /^Save$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({
+      basis: "submitted", mode: "add", scope: { company: "Alignerr" }, from: at(-2, 12), until: at(2, 12),
+    });
+    expect(text(d, ".cmp-card")).toContain("+$150/h on top for tasks handed in");
+    expect(text(d, ".cmp-card")).toContain("All Alignerr projects");
+  }, 30_000);
 });
 
 describe("Insights line", () => {

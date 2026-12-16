@@ -3,9 +3,10 @@ import { formatMoney } from "../../domain/money.js";
 import { BONUS_ON, BONUS_PER, MAX_LATER, bonusName, normaliseBonus } from "../../domain/bonuses.js";
 import { BASIS, BOOST, CAMPAIGN, appliesTo } from "../../domain/campaigns.js";
 import { companyOf } from "../../domain/projects.js";
+import { EditForm } from "../campaigns/Manage.jsx";
 import HelpLabel from "../Help.jsx";
 import {
-  campaignLine, campaignName, instantOf, stampOf, whenWords,
+  ZONES, campaignLine, campaignName, instantOf, stampOf, whenWords,
 } from "./campaignWords.js";
 
 /**
@@ -70,10 +71,12 @@ export default function BonusCampaigns({
   // Campaigns kept in the ledger's own list (domain/campaigns.js): all rate
   // boosts, and task bonuses for a whole company. Without `campaignActions`
   // (the create card) only the project's own bonuses are offered.
-  project = null, campaigns = [], campaignActions = null, onOpenCampaigns = null, now = Date.now(),
+  project = null, campaigns = [], campaignActions = null, onOpenCampaigns = null, now = Date.now(), projects = [],
 }) {
   const [draft, setDraft] = useState(null);
   const [picker, setPicker] = useState("");
+  // The campaign being changed in place, by id.
+  const [editingId, setEditingId] = useState(null);
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
   const company = project ? companyOf(project) : null;
   const canKeep = Boolean(project && campaignActions);
@@ -328,8 +331,7 @@ export default function BonusCampaigns({
             <span className="eyebrow">Times are in</span>
             <select className="inp" aria-label="Boost time zone" value={draft.zone}
                     onChange={(e) => changeZone(e.target.value)}>
-              <option value="local">My time</option>
-              <option value="UTC">UTC</option>
+              {ZONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
           <label className="field">
@@ -359,13 +361,22 @@ export default function BonusCampaigns({
       {canKeep && (reaching.length > 0 || onOpenCampaigns) && (
         <div className="camp-list">
           {reaching.length > 0 && <div className="eyebrow" style={{ marginTop: 16 }}>Campaigns for this project</div>}
-          {reaching.map((c) => (
+          {reaching.map((c) => editingId === c.id ? (
+            <EditForm key={c.id} item={c} cur={c.currency ?? project.currency}
+                      projects={projects.length ? projects : [project]}
+                      onSave={(patch) => { campaignActions.onUpdateCampaign(c.id, patch); setEditingId(null); }}
+                      onCancel={() => setEditingId(null)} />
+          ) : (
             <div className="camp-row" key={c.id}>
               <div className="bonus-what">
                 <div className="bonus-name">{campaignName(c)}</div>
                 <div className="bonus-sub">{campaignLine(c, project.currency)}</div>
               </div>
               <div className="bonus-acts">
+                <button type="button" className="linkbtn" aria-label={`Edit ${campaignName(c)}`}
+                        onClick={() => setEditingId(c.id)}>
+                  Edit
+                </button>
                 <button type="button" className="linkbtn" aria-label={`Delete ${campaignName(c)}`}
                         onClick={() => campaignActions.onRemoveCampaign(c.id)}>
                   Delete

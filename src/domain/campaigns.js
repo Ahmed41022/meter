@@ -93,7 +93,9 @@ export const normaliseCampaign = (c) => {
       currency: typeof c.currency === "string" ? c.currency : null,
       from, until,
       // Which clock the window was entered on, to show it back the same way.
-      zone: c.zone === "UTC" ? "UTC" : "local",
+      // "local", "UTC", or a named zone such as "America/Los_Angeles": only
+      // how the times are typed and read back; `from` and `until` are instants.
+      zone: typeof c.zone === "string" && c.zone ? c.zone : "local",
     };
   }
   if (c.kind === CAMPAIGN.TASK) {
@@ -155,10 +157,18 @@ export const boostExtra = (campaign, rate) =>
 const msIn = (session, from, to, now) =>
   (session.segments ?? []).reduce((total, s) => total + overlapMs(s, from, to, now), 0);
 
-/** When a sitting's task was handed in, or null while it has not been. */
-const handedInAt = (session, project) => {
+/**
+ * When a sitting's task counts as handed in, for a boost counting hand-ins:
+ * when it was, or, while it is still open, `now`. An open task is shown at
+ * what it would earn if it were handed in this instant, so its money does not
+ * jump at the hand-in; once the boost is over it is back to its normal rate
+ * until it is handed in. Null for a sitting with no task, which can never be
+ * handed in.
+ */
+const handedInAt = (session, project, now) => {
   const task = (project?.tasks ?? []).find((t) => t.id === session.taskId);
-  if (!task || task.state == null) return null;
+  if (!task) return null;
+  if (task.state == null) return now;
   const at = task.submittedAt ?? task.stateAt;
   return Number.isFinite(at) ? at : null;
 };
@@ -173,12 +183,12 @@ const handedInWithin = (campaign, at) =>
  * worked: its time inside the window, less the days left out, the window cut
  * to [from, to) so a figure for a period only counts that period's share.
  * Counting hand-ins: all of its time in [from, to), where its task was handed
- * in inside the window on a day not left out, and none otherwise. `project`
- * is the sitting's, for its task.
+ * in inside the window on a day not left out (or, still open, would be if
+ * handed in now), and none otherwise. `project` is the sitting's, for its task.
  */
 export const boostedMs = (campaign, session, from, to, now, project = null) => {
   if (campaign.basis === BASIS.SUBMITTED) {
-    return handedInWithin(campaign, handedInAt(session, project)) ? msIn(session, from, to, now) : 0;
+    return handedInWithin(campaign, handedInAt(session, project, now)) ? msIn(session, from, to, now) : 0;
   }
   const lo = Math.max(from, campaign.from);
   const hi = Math.min(to, campaign.until ?? Infinity);
@@ -268,7 +278,7 @@ export const boostBreakdown = (state, campaign, now, price) => {
     const projectOff = campaign.offProjects.includes(project.id);
     // Counting hand-ins, a sitting belongs to the day its task was handed in,
     // all of it; counting hours, to each day it ran on, that day's share.
-    const handIn = campaign.basis === BASIS.SUBMITTED ? handedInAt(s, project) : null;
+    const handIn = campaign.basis === BASIS.SUBMITTED ? handedInAt(s, project, now) : null;
     for (const [day, row] of days) {
       if (campaign.basis === BASIS.SUBMITTED && (handIn === null || localDay(handIn) !== day)) continue;
       const [a, b] = campaign.basis === BASIS.SUBMITTED ? [-Infinity, Infinity] : daySpan(day);

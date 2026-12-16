@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { formatMoney } from "../../domain/money.js";
-import { CAMPAIGN, STATUS, boostBreakdown, localDay, statusOf, taskKey } from "../../domain/campaigns.js";
+import { BASIS, BOOST, CAMPAIGN, STATUS, boostBreakdown, statusOf, taskKey } from "../../domain/campaigns.js";
+import { BONUS_ON, BONUS_PER, MAX_LATER } from "../../domain/bonuses.js";
+import { companyOf } from "../../domain/projects.js";
+import { ZONES, instantOf, stampOf } from "../settings/campaignWords.js";
 import { dayText, hoursText } from "../../domain/campaignView.js";
 import { taskLabel } from "../../domain/tasks.js";
 import { CheckRow } from "./parts.jsx";
@@ -11,35 +14,129 @@ import { CheckRow } from "./parts.jsx";
  * their ordinary pay; only the bonus is taken off.
  */
 
-const pad = (n) => String(n).padStart(2, "0");
-const toInput = (at) => { const d = new Date(at); return `${localDay(at)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-
-function EditForm({ item, cur, onSave, onCancel }) {
+/**
+ * Everything a campaign was made with, to change after the fact: its name and
+ * amount; for a rate boost, Replace or Add, what it counts, its start and end
+ * and the clock they are typed on; for a task bonus, per task or per hour, on
+ * acceptance or hand-in, when it pays and its days; and for either, whether it
+ * is for one project or the whole company. What is left out stays left out.
+ */
+export function EditForm({ item, cur, projects, onSave, onCancel }) {
   const isRate = item.kind === CAMPAIGN.RATE;
-  const [name, setName] = useState(item.name);
-  const [amount, setAmount] = useState(String(item.amount));
-  const [end, setEnd] = useState(isRate ? (item.until === null ? "" : toInput(item.until)) : item.until ?? "");
-  const value = Number(amount);
-  const until = !end ? null : isRate ? new Date(end).getTime() : end;
-  const problem = !(amount !== "" && Number.isFinite(value) && value > 0) ? "What does it pay? A number above zero."
-    : isRate && until !== null && !(until > item.from) ? "The end is before the start."
-      : !isRate && until && item.from && until < item.from ? "The last day is before the first."
-        : null;
+  // The projects it could be for: the one it is for, or its company's.
+  const own = item.scope.project ? projects.find((p) => p.id === item.scope.project) : null;
+  const company = item.scope.company ?? (own ? companyOf(own) : null);
+  const choices = company
+    ? projects.filter((p) => companyOf(p) && companyOf(p).toLowerCase() === company.toLowerCase())
+    : own ? [own] : [];
+  const [d, setD] = useState(() => ({
+    name: item.name, amount: String(item.amount),
+    scope: item.scope.company ? "company" : item.scope.project,
+    mode: item.mode ?? BOOST.REPLACE, basis: item.basis ?? BASIS.WORKED, zone: item.zone ?? "local",
+    starts: isRate ? stampOf(item.from, item.zone ?? "local") : item.from ?? "",
+    ends: isRate ? (item.until === null ? "" : stampOf(item.until, item.zone ?? "local")) : item.until ?? "",
+    per: item.per ?? BONUS_PER.TASK, on: item.on ?? BONUS_ON.ACCEPTANCE, later: String(item.later ?? 0),
+  }));
+  const set = (patch) => setD((x) => ({ ...x, ...patch }));
+  const value = Number(d.amount);
+  const from = isRate ? instantOf(d.starts, d.zone) : (d.starts || null);
+  const until = !d.ends ? null : isRate ? instantOf(d.ends, d.zone) : d.ends;
+  const problem = !(d.amount !== "" && Number.isFinite(value) && value > 0) ? "What does it pay? A number above zero."
+    : isRate && from === null ? "When does it start?"
+      : isRate && until !== null && !(until > from) ? "The end is before the start."
+        : !isRate && until && from && until < from ? "The last day is before the first."
+          : null;
+  // The same instants on the other clock, so switching it moves nothing.
+  const changeZone = (zone) => {
+    const at = (text) => { const t = instantOf(text, d.zone); return t === null ? text : stampOf(t, zone); };
+    set({ zone, starts: at(d.starts), ends: d.ends ? at(d.ends) : "" });
+  };
   const save = (e) => {
     e.preventDefault();
-    if (!problem) onSave({ name: name.trim(), amount: value, until });
+    if (problem) return;
+    const scope = d.scope === "company" ? { company } : { project: d.scope };
+    const common = { name: d.name.trim(), amount: value, scope, from, until };
+    onSave(isRate
+      ? { ...common, mode: d.mode, basis: d.basis, zone: d.zone }
+      : { ...common, per: d.per, on: d.on, later: Number(d.later) || 0 });
   };
   return (
     <form className="cmp-edit" onSubmit={save}>
       <label className="cmp-field">Name
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Campaign name" />
+        <input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Campaign name" />
       </label>
-      <label className="cmp-field">{isRate ? `Amount per hour (${cur})` : `Amount (${cur})`}
-        <input type="number" step="any" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
-      <label className="cmp-field">{isRate ? "Ends (your time, empty for no end)" : "Last day (empty for no end)"}
-        <input type={isRate ? "datetime-local" : "date"} value={end} onChange={(e) => setEnd(e.target.value)} />
-      </label>
+      {(company || choices.length > 1) && (
+        <label className="cmp-field">Applies to
+          <select aria-label="Campaign applies to" value={d.scope} onChange={(e) => set({ scope: e.target.value })}>
+            {company && <option value="company">All {company} projects</option>}
+            {choices.map((p) => <option key={p.id} value={p.id}>{p.name} only</option>)}
+          </select>
+        </label>
+      )}
+      {isRate ? (
+        <>
+          <label className="cmp-field">Counts
+            <select aria-label="Campaign counts" value={d.basis} onChange={(e) => set({ basis: e.target.value })}>
+              <option value={BASIS.WORKED}>Hours worked while it runs</option>
+              <option value={BASIS.SUBMITTED}>Tasks handed in while it runs</option>
+            </select>
+          </label>
+          <label className="cmp-field">Rate
+            <select aria-label="Campaign rate mode" value={d.mode} onChange={(e) => set({ mode: e.target.value })}>
+              <option value={BOOST.REPLACE}>Replace with</option>
+              <option value={BOOST.ADD}>Add per hour</option>
+            </select>
+          </label>
+          <label className="cmp-field">{d.mode === BOOST.ADD ? "Extra" : "New rate"} per hour ({cur})
+            <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
+          </label>
+          <label className="cmp-field">Times are in
+            <select aria-label="Campaign time zone" value={d.zone} onChange={(e) => changeZone(e.target.value)}>
+              {ZONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+          <label className="cmp-field">Starts
+            <input type="datetime-local" value={d.starts} onChange={(e) => set({ starts: e.target.value })} />
+          </label>
+          <label className="cmp-field">Ends (empty for no end)
+            <input type="datetime-local" value={d.ends} onChange={(e) => set({ ends: e.target.value })} />
+          </label>
+        </>
+      ) : (
+        <>
+          <label className="cmp-field">Pays
+            <select aria-label="Campaign pays per" value={d.per} onChange={(e) => set({ per: e.target.value })}>
+              <option value={BONUS_PER.TASK}>Each task</option>
+              <option value={BONUS_PER.HOUR}>Each hour of the task</option>
+            </select>
+          </label>
+          <label className="cmp-field">When
+            <select aria-label="Campaign pays when" value={d.on} onChange={(e) => set({ on: e.target.value })}>
+              <option value={BONUS_ON.ACCEPTANCE}>Once accepted</option>
+              <option value={BONUS_ON.COMPLETION}>Once handed in</option>
+            </select>
+          </label>
+          <label className="cmp-field">Amount ({cur})
+            <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
+          </label>
+          <label className="cmp-field">Arrives
+            <select aria-label="Campaign arrives" value={d.later} onChange={(e) => set({ later: e.target.value })}>
+              {Array.from({ length: MAX_LATER + 1 }, (_, n) => (
+                <option key={n} value={String(n)}>{n === 0 ? "On the task's payday" : `${n} payday${n === 1 ? "" : "s"} later`}</option>
+              ))}
+            </select>
+          </label>
+          <label className="cmp-field">First day (empty for none)
+            <input type="date" value={d.starts} onChange={(e) => set({ starts: e.target.value })} />
+          </label>
+          <label className="cmp-field">Last day (empty for no end)
+            <input type="date" value={d.ends} onChange={(e) => set({ ends: e.target.value })} />
+          </label>
+        </>
+      )}
+      {!isRate && (
+        <p className="hint">Bonuses already written keep their amount. To pay one again at the new terms, untick its task in Manage and tick it back.</p>
+      )}
       {problem && <p className="hint warn" role="alert">{problem}</p>}
       <div className="cmp-actions">
         <button type="submit" className="btn primary" disabled={Boolean(problem)}>Save</button>
@@ -134,8 +231,8 @@ function TaskLists({ item, state, acts }) {
   );
 }
 
-export default function Manage({ item, state, now, price, acts, cur, fmt, onOpenProject, onClose }) {
-  const [editing, setEditing] = useState(false);
+export default function Manage({ item, state, now, price, acts, cur, fmt, onOpenProject, onClose, startEditing = false }) {
+  const [editing, setEditing] = useState(startEditing);
   const isRate = item.kind === CAMPAIGN.RATE;
   const status = statusOf(item, now);
   return (
@@ -148,7 +245,7 @@ export default function Manage({ item, state, now, price, acts, cur, fmt, onOpen
           </button>
         </p>
       ) : editing ? (
-        <EditForm item={item} cur={cur}
+        <EditForm item={item} cur={cur} projects={state.projects ?? []}
                   onSave={(patch) => { acts.onUpdateCampaign(item.id, patch); setEditing(false); }}
                   onCancel={() => setEditing(false)} />
       ) : (

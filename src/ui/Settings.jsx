@@ -239,7 +239,7 @@ export default function Settings({
                         onChange={(next) => set({ bonuses: next })} onKey={onKey} newId={uid}
                         missed={bonusMissed} onGivePast={onGiveBonus}
                         project={project} campaigns={campaigns} campaignActions={campaignActions}
-                        onOpenCampaigns={onOpenCampaigns} now={now} />
+                        onOpenCampaigns={onOpenCampaigns} now={now} projects={projects} />
       )}
 
       <CompanyPayday project={project} projects={projects} company={company}

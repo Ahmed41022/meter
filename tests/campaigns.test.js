@@ -232,9 +232,18 @@ describe("rate boosts counting hand-ins", () => {
     expect(cents(state, s)).toBe(2 * 150_00);
   });
 
-  it("pay nothing extra for a task not handed in yet, or handed in outside the window or on a day left out", () => {
+  it("show a task not handed in yet at what it would earn if handed in now, and the normal rate once the boost is over", () => {
     const s = sitting("s1", "A", "t1", T, T + H, 120);
-    expect(cents(withCampaigns({ projects: [A], sessions: [s] }, [byHandIn()]), s)).toBe(120_00);
+    const state = withCampaigns({ projects: [A], sessions: [s] }, [byHandIn()]);
+    expect(cents(state, s, T + 2 * H)).toBe(150_00);
+    expect(cents(state, s, T + 4 * DAY)).toBe(120_00);
+    // A sitting with no task can never be handed in.
+    const loose = sitting("s2", "A", null, T, T + H, 120);
+    expect(cents(withCampaigns({ projects: [A], sessions: [loose] }, [byHandIn()]), loose, T + 2 * H)).toBe(120_00);
+  });
+
+  it("pay nothing extra for a task handed in outside the window or on a day left out", () => {
+    const s = sitting("s1", "A", "t1", T, T + H, 120);
     expect(cents(withCampaigns({ projects: [submittedOn(T + 4 * DAY)], sessions: [s] }, [byHandIn()]), s)).toBe(120_00);
     let state = withCampaigns({ projects: [submittedOn(T + H)], sessions: [s] }, [byHandIn()]);
     state = setDayCounted(state, "c1", localDay(T + H), false);
@@ -250,5 +259,24 @@ describe("rate boosts counting hand-ins", () => {
     expect(out.days.filter((d) => d.ms).map((d) => [d.day, d.ms / H, d.cents])).toEqual([[localDay(T + DAY), 1, 30_00]]);
     const running = sitting("s2", "A", "t2", T, null, 120);
     expect(boostNow([c], A, running, 120, T + H)).toMatchObject({ rate: 150, onHandIn: true });
+  });
+});
+
+describe("typing a campaign's times on a named clock", () => {
+  it("reads Pacific and Eastern times with their summer time, and writes them back", async () => {
+    const { instantOf, stampOf } = await import("../src/ui/settings/campaignWords.js");
+    // Winter: PST is UTC-8, EST is UTC-5.
+    expect(instantOf("2026-12-18T15:59", "America/Los_Angeles")).toBe(Date.UTC(2026, 11, 18, 23, 59));
+    expect(instantOf("2026-12-18T18:59", "America/New_York")).toBe(Date.UTC(2026, 11, 18, 23, 59));
+    // Summer: PDT is UTC-7.
+    expect(instantOf("2026-07-01T09:00", "America/Los_Angeles")).toBe(Date.UTC(2026, 6, 1, 16, 0));
+    expect(stampOf(Date.UTC(2026, 11, 18, 23, 59), "America/Los_Angeles")).toBe("2026-12-18T15:59");
+    expect(stampOf(Date.UTC(2026, 6, 1, 16, 0), "America/New_York")).toBe("2026-07-01T12:00");
+    expect(instantOf("2026-12-18T23:59", "UTC")).toBe(Date.UTC(2026, 11, 18, 23, 59));
+  });
+
+  it("keeps a campaign's named clock", () => {
+    const state = withCampaigns({ projects: [A], sessions: [] }, [boost({ zone: "America/New_York" })]);
+    expect(liveCampaigns(state)[0].zone).toBe("America/New_York");
   });
 });
