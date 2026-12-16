@@ -9,6 +9,16 @@
  */
 export const RELEASES = [
   {
+    version: "1.22.0",
+    at: "2026-12-16",
+    news: [
+      ["Targets on Now", "Each target that is running shows on Now as a small ring, with how far you have got and whether you are ahead of pace."],
+      ["Bonuses by week", "Insights draws the last eight weeks of bonus money, with rate boosts, task bonuses and targets stacked."],
+      ["A boost about to start", "Meter tells you an hour before a rate boost starts, so you can plan your work into it."],
+      ["Easier to read", "Pocket's Stop button and late amounts use a deeper coral."],
+    ],
+  },
+  {
     version: "1.21.0",
     at: "2026-12-16",
     news: [

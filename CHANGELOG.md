@@ -7,6 +7,23 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.22.0] — 2026-12-16
+
+### Added
+
+- **Targets on Now**: each target running, as a small ring with its name, how
+  far it has got and its pace, with a way to Bonuses.
+- **Bonuses by week** in Insights: the last eight weeks, Monday to Sunday,
+  rate boosts, task bonuses and targets stacked, in the display currency.
+- A reminder an hour before a **rate boost starts**, in the app and as a
+  notification, once per device.
+
+### Fixed
+
+- Pocket's Stop button and late amounts were coral too light to read against
+  white; both use a deeper coral now.
+- The edit form of a bonus named its fields "Campaign …" to screen readers.
+
 ## [1.21.0] — 2026-12-16
 
 ### Added
