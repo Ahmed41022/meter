@@ -55,7 +55,8 @@ export const termsText = (item, currency) => {
   if (item.kind === CAMPAIGN.TARGET) {
     const n = item.goal;
     const goal = item.measure === "hours" ? `${n} hour${n === 1 ? "" : "s"} worked`
-      : `${n} task${n === 1 ? "" : "s"} ${item.measure === "accepted" ? "accepted" : "handed in"}`;
+      : `${n} task${n === 1 ? "" : "s"} ${item.measure === "accepted" ? "accepted"
+        : item.countRejected ? "handed in, rejected ones too" : "handed in"}`;
     return `+${amount} at ${goal}`;
   }
   const when = item.on === BONUS_ON.COMPLETION ? "handed in" : "accepted";

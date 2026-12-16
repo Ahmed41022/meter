@@ -39,7 +39,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
     starts: isRate ? stampOf(item.from, item.zone ?? "local") : item.from ?? "",
     ends: isRate ? (item.until === null ? "" : stampOf(item.until, item.zone ?? "local")) : item.until ?? "",
     per: item.per ?? BONUS_PER.TASK, on: item.on ?? BONUS_ON.ACCEPTANCE, later: String(item.later ?? 0),
-    goal: String(item.goal ?? ""), measure: item.measure ?? MEASURE.HOURS,
+    goal: String(item.goal ?? ""), measure: item.measure ?? MEASURE.HOURS, countRejected: Boolean(item.countRejected),
   }));
   const set = (patch) => setD((x) => ({ ...x, ...patch }));
   const value = Number(d.amount);
@@ -66,7 +66,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
     const common = { name: d.name.trim(), amount: value, scope, from, until };
     onSave(isRate
       ? { ...common, mode: d.mode, basis: d.basis, zone: d.zone }
-      : isTarget ? { ...common, goal, measure: d.measure }
+      : isTarget ? { ...common, goal, measure: d.measure, countRejected: d.measure === MEASURE.HANDED_IN && d.countRejected }
         : { ...common, per: d.per, on: d.on, later: Number(d.later) || 0 });
   };
   return (
@@ -93,6 +93,13 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
               {MEASURES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
+          {d.measure === MEASURE.HANDED_IN && (
+            <label className="check-line">
+              <input type="checkbox" aria-label="Count rejected tasks too" checked={d.countRejected}
+                     onChange={(e) => set({ countRejected: e.target.checked })} />
+              <span>Count rejected tasks too</span>
+            </label>
+          )}
           <label className="cmp-field">Pays once reached ({cur})
             <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
           </label>

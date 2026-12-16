@@ -1302,6 +1302,8 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .cmp-ico{width:20px;height:20px;flex:none;color:var(--jade);}
 .cmp-cover{margin-top:3px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;}
 .cmp-terms{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;}
+.check-line{display:flex;align-items:center;gap:8px;margin:8px 0 16px;font-size:13px;color:var(--ink-2);cursor:pointer;}
+.check-line input{width:16px;height:16px;accent-color:var(--jade);margin:0;}
 .cmp-target{display:grid;gap:6px;margin:2px 0;}
 .cmp-target-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);}
 .cmp-target-pct{color:var(--muted);}

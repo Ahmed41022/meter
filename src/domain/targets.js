@@ -11,8 +11,9 @@ import { isUnpaidSession, isUnpaidTask } from "./taskState.js";
  * projects (one, or a company's less those left out):
  *  - HOURS: time worked, not idle, on paid sittings of paid tasks;
  *  - ACCEPTED: tasks accepted, dated when they were;
- *  - HANDED_IN: tasks handed in, dated when they were, whatever the answer
- *    later is (as a task bonus paying on hand-in counts them).
+ *  - HANDED_IN: tasks handed in, dated when they were; one rejected does not
+ *    count, unless the target says it does (`countRejected`), as some
+ *    platforms count every hand-in whatever its answer.
  * A day left out (`offDays`) or a task left out (`offTasks`) does not count.
  *
  * Its money is one line (`lineId`), written by `settleTargets` the moment the
@@ -68,6 +69,7 @@ const taskEvents = (campaign, projects) => {
   for (const project of projects) {
     for (const task of project.tasks ?? []) {
       if (task.deletedAt || isUnpaidTask(task)) continue;
+      if (campaign.measure === MEASURE.HANDED_IN && task.state === "rejected" && !campaign.countRejected) continue;
       if (campaign.offTasks.includes(taskKey(project.id, task.id))) continue;
       const at = campaign.measure === MEASURE.ACCEPTED
         ? (task.state === "accepted" ? task.stateAt : null)

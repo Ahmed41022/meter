@@ -91,12 +91,24 @@ describe("tasks targets", () => {
     expect(p.reachedAt).toBe(T);
   });
 
-  it("count tasks handed in when they were, whatever the answer", () => {
-    const state = withTarget({ projects: [project("A", null, tasks)], sessions: [], earnings: [] },
-      { measure: "handedIn", goal: 4 });
-    const p = progress(state, T + DAY);
-    expect(p.done).toBe(4);
-    expect(p.reachedAt).toBe(T + H);
+  it("count tasks handed in when they were, leaving rejected ones out unless asked to count them", () => {
+    const base = { projects: [project("A", null, tasks)], sessions: [], earnings: [] };
+    const plain = progress(withTarget(base, { measure: "handedIn", goal: 3 }), T + DAY);
+    expect(plain.done).toBe(3);
+    expect(plain.reachedAt).toBe(T + H);
+    const all = withTarget(base, { measure: "handedIn", goal: 4, countRejected: true });
+    expect(liveCampaigns(all)[0].countRejected).toBe(true);
+    expect(progress(all, T + DAY)).toMatchObject({ done: 4, reachedAt: T + H });
+  });
+
+  it("take a target's bonus back when a task that reached it is rejected", () => {
+    const one = [task("a1", { state: "submitted", stateAt: T, submittedAt: T })];
+    let state = withTarget({ projects: [project("A", null, one)], sessions: [], earnings: [] }, { measure: "handedIn", goal: 1 });
+    state = settleTargets(state, T + H);
+    expect(line(state).deletedAt).toBeNull();
+    const rejected = [task("a1", { state: "rejected", stateAt: T + H, submittedAt: T })];
+    state = settleTargets({ ...state, projects: [project("A", null, rejected)] }, T + 2 * H);
+    expect(line(state).deletedAt).toBe(T + 2 * H);
   });
 
   it("count every project of a company but the ones left out", () => {

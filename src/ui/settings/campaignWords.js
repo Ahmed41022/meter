@@ -100,7 +100,8 @@ export const scopeWords = (campaign) =>
 export const goalWords = (campaign) => {
   const n = campaign.goal;
   if (campaign.measure === "hours") return `${n} hour${n === 1 ? "" : "s"} worked`;
-  return `${n} task${n === 1 ? "" : "s"} ${campaign.measure === "accepted" ? "accepted" : "handed in"}`;
+  return `${n} task${n === 1 ? "" : "s"} ${campaign.measure === "accepted" ? "accepted"
+    : campaign.countRejected ? "handed in, rejected ones too" : "handed in"}`;
 };
 
 /** A target bonus in a phrase: "+$500 at 40 hours worked, 14 Dec to 20 Dec · this project". */

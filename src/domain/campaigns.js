@@ -115,6 +115,9 @@ export const normaliseCampaign = (c) => {
       ...common, kind: CAMPAIGN.TARGET, measure,
       // Hours are kept as hours ("40"), tasks as a whole count.
       goal: measure === MEASURE.HOURS ? goal : Math.max(1, Math.round(goal)),
+      // Counting tasks handed in: whether one later rejected still counts.
+      // Platforms differ; most do not count it, so it is off unless asked for.
+      countRejected: measure === MEASURE.HANDED_IN && c.countRejected === true,
       currency: typeof c.currency === "string" ? c.currency : null,
       // The project its money is booked to: the one it was made in. For a
       // project's own target that is the project itself.

@@ -31,7 +31,7 @@ export const MEASURES = [
 export default function TargetForm({ project, company, currency, now, onAdd, onCancel }) {
   const [week0, week1] = periodDays("week", now);
   const [d, setD] = useState({
-    name: "", amount: "", goal: "", measure: MEASURE.HOURS, period: "week",
+    name: "", amount: "", goal: "", measure: MEASURE.HOURS, period: "week", countRejected: false,
     from: week0, until: week1, applies: "project",
   });
   const set = (patch) => setD((x) => ({ ...x, ...patch }));
@@ -50,6 +50,7 @@ export default function TargetForm({ project, company, currency, now, onAdd, onC
             : null;
   const campaign = problem ? null : {
     kind: CAMPAIGN.TARGET, name: d.name.trim() || "Target bonus", amount, goal, measure: d.measure,
+    countRejected: d.measure === MEASURE.HANDED_IN && d.countRejected,
     currency: project.currency ?? currency, projectId: project.id,
     scope: d.applies === "company" && company ? { company } : { project: project.id },
     from: d.from, until: d.until,
@@ -84,6 +85,13 @@ export default function TargetForm({ project, company, currency, now, onAdd, onC
           </select>
         </label>
       </div>
+      {d.measure === MEASURE.HANDED_IN && (
+        <label className="check-line">
+          <input type="checkbox" aria-label="Count rejected tasks too" checked={d.countRejected}
+                 onChange={(e) => set({ countRejected: e.target.checked })} />
+          <span>Count rejected tasks too</span>
+        </label>
+      )}
       <div className="pair">
         <label className="field">
           <span className="eyebrow">Pays once reached ({project.currency ?? currency})</span>

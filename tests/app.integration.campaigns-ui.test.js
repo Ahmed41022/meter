@@ -241,6 +241,22 @@ describe("target bonuses", () => {
     expect(line).toMatchObject({ cents: 500_00, at: NOON - H, bonusId: stored(dom).campaigns[0].id, deletedAt: null });
   }, 30_000);
 
+  it("counting tasks handed in, leave rejected ones out unless the box is ticked", async () => {
+    const { dom, d } = await open(worked());
+    await type(dom, aria(d, "Add a bonus"), "target");
+    expect(aria(d, "Count rejected tasks too")).toBeNull();
+    await type(dom, aria(d, "Target counts"), "handedIn");
+    expect(aria(d, "Count rejected tasks too").checked).toBe(false);
+    aria(d, "Count rejected tasks too").click();
+    await settle();
+    await type(dom, aria(d, "Target goal"), "5");
+    await type(dom, aria(d, "Target amount"), "100");
+    expect(section(d).textContent).toMatch(/\+\$100 at 5 tasks handed in, rejected ones too/);
+    btn(section(d), /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({ measure: "handedIn", countRejected: true });
+  }, 30_000);
+
   it("show their progress in the Campaigns tab, and Manage can leave a day out", async () => {
     const target = {
       id: "g", kind: "target", name: "Ten hours", amount: 300, goal: 10, measure: "hours", currency: "USD",
