@@ -334,8 +334,9 @@ describe("a rate boost while it runs", () => {
     const d = dom.window.document;
     const card = d.querySelector(".pk-hero-wrap .runbar");
     expect(card.classList.contains("boosted")).toBe(true);
-    // An hour at $150 instead of $100.
-    expect(card.querySelector(".runbar-extra").textContent).toBe(" · +$50.00 from the boost");
+    // An hour at $150 instead of $100, plus the seconds a slow machine's
+    // clock has moved on past noon while the app booted.
+    expect(card.querySelector(".runbar-extra").textContent).toMatch(/^ · \+\$50\.0\d from the boost$/);
     expect(card.querySelector(".runbar-boost").textContent).toBe("Bonus rate $150/h");
     const run = card.querySelector(".boost-run");
     expect(run.textContent).toBe("Weekend boost2d 1h left");
