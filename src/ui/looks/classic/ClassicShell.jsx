@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import TopBar from "../../app/TopBar.jsx";
 import Tasks from "./Tasks.jsx";
 
@@ -22,6 +23,7 @@ export default function ClassicShell({ ui }) {
           setFocusSession={ui.setFocusSession}
         />
         {ui.notices}
+        <Fragment key={ui.screenKey}>
         {project ? screen.project()
           : tab === "today" ? screen.today()
           : tab === "overview" ? screen.overview()
@@ -30,6 +32,7 @@ export default function ClassicShell({ ui }) {
           : tab === "settings" ? screen.settings()
           : tab === "tasks" ? <Tasks projects={ui.projects} state={ui.state} paid={ui.paidTasks} sessions={ui.state.sessions} now={ui.now} onOpen={ui.openProject} onMove={ui.moveTasks} />
           : screen.projects(tab === "life" ? "life" : "work")}
+        </Fragment>
       </div>
       {ui.foot}
       {ui.toast}

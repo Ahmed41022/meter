@@ -21,7 +21,7 @@ export const TargetBar = ({ p, measure, reached }) => {
   const doneText = p.hours ? `${hm(p.done)} of ${hm(p.goal)}`
     : `${p.done} of ${p.goal} tasks ${measure === "accepted" ? "accepted" : "handed in"}`;
   return (
-    <div className="cmp-target">
+    <div className={"cmp-target" + (p.reachedAt !== null ? " is-reached" : "")}>
       <div className="cmp-target-top">
         <span>{doneText}</span>
         <span className="cmp-target-pct">{reached ? `Reached ${reached}` : `${Math.floor(p.share * 100)}%`}</span>

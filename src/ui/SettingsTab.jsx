@@ -12,13 +12,13 @@ import SyncBackupSection from "./settingsTab/SyncBackupSection.jsx";
  * Not to be confused with settings/, which is a single PROJECT's settings.
  */
 export default function SettingsTab({
-  theme, onTheme, looks, look, onLook, icon, onIcon, overviewPeriod, onOverviewPeriod, sorts, onSort, companies, now, onSaveCompanyPayday,
+  theme, onTheme, motion, onMotion, looks, look, onLook, icon, onIcon, overviewPeriod, onOverviewPeriod, sorts, onSort, companies, now, onSaveCompanyPayday,
   backupProps, sync, currency, dayEndsAt, onDayEndsAt, sessionBreakMin, onSessionBreakMin,
 }) {
   return (
     <>
       <AppearanceSection theme={theme} onTheme={onTheme} looks={looks} look={look} onLook={onLook}
-                         icon={icon} onIcon={onIcon} />
+                         icon={icon} onIcon={onIcon} motion={motion} onMotion={onMotion} />
       <DefaultsSection overviewPeriod={overviewPeriod} onOverviewPeriod={onOverviewPeriod}
                        sorts={sorts} onSort={onSort} dayEndsAt={dayEndsAt} onDayEndsAt={onDayEndsAt}
                        sessionBreakMin={sessionBreakMin} onSessionBreakMin={onSessionBreakMin} />

@@ -495,6 +495,8 @@ export const CSS = `
 .settings-sec .segmented.theme{display:inline-flex;}
 /* The style picker: one card per style, the chosen one marked. */
 .look-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:14px;}
+.motion-pick{display:grid;gap:8px;justify-items:start;margin-top:18px;}
+.motion-pick .hint{margin:0;}
 .look-opt{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;
   padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);
   color:var(--ink);font:inherit;cursor:pointer;}

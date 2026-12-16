@@ -57,6 +57,11 @@ export const SETTING = {
   /** The last good exchange rates (see fx/rates.js). Public data fetched for
    *  this device, so it is a cache, not work, and stays out of the ledger. */
   RATES: "meter:rates",
+  /** How much the app moves: "full" (unset), "subtle" or "off" (ui/motion.js).
+   *  Per device: a fast desk and a slow old phone want different answers, and
+   *  whoever finds movement tiring on one screen should not have to say so on
+   *  every device. The system's own "less motion" wins whatever this says. */
+  MOTION: "meter:motion",
 };
 
 export const THEME = { SYSTEM: "system", LIGHT: "light", DARK: "dark" };

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { PaydayBox, PaydayStrip } from "./Paydays.jsx";
 import MeterMark from "../MeterMark.jsx";
 import Tasks from "./Tasks.jsx";
@@ -107,7 +108,7 @@ export default function AlmanacShell({ ui }) {
         </header>
         <main className="al-main">
           {ui.notices}
-          {page}
+          <Fragment key={ui.screenKey}>{page}</Fragment>
           {ui.foot}
         </main>
       </div>

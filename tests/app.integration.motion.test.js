@@ -1,0 +1,68 @@
+/**
+ * How much the app moves: the Motion setting in Settings › Appearance, kept
+ * on this device, and the rules that honour it (ui/motion.js).
+ */
+import { describe, it, expect } from "vitest";
+import { boot, guardBuiltApp, settle, toProjects } from "./app.integration.helpers.js";
+import { MOTION_CSS, motionOf } from "../src/ui/motion.js";
+
+guardBuiltApp();
+
+const seed = () => ({ projects: [], sessions: [], prefs: [{ id: "newsSeen", value: "9.9.9", createdAt: 1, deletedAt: null }] });
+const root = (d) => d.querySelector(".mtr");
+const choice = (d, name) => [...d.querySelectorAll('.motion-pick [role="radio"]')].find((b) => b.textContent === name);
+
+describe("the Motion setting", () => {
+  it("starts on Full, and Subtle or Off is kept on this device", async () => {
+    const dom = await boot(seed());
+    const d = dom.window.document;
+    await toProjects(d, "Settings");
+    expect(root(d).dataset.motion).toBe("full");
+    expect(choice(d, "Full").getAttribute("aria-checked")).toBe("true");
+    choice(d, "Subtle").click();
+    await settle();
+    expect(root(d).dataset.motion).toBe("subtle");
+    expect(d.documentElement.dataset.motion).toBe("subtle");
+    expect(dom.window.localStorage.getItem("meter:motion")).toBe("subtle");
+    choice(d, "Off").click();
+    await settle();
+    expect(root(d).dataset.motion).toBe("off");
+    expect(d.querySelector(".motion-pick").textContent).toMatch(/Nothing moves\./);
+    choice(d, "Full").click();
+    await settle();
+    expect(dom.window.localStorage.getItem("meter:motion")).toBeNull();
+  }, 30_000);
+
+  it("opens as it was left", async () => {
+    const dom = await boot(seed(), { "meter:motion": "off" });
+    expect(root(dom.window.document).dataset.motion).toBe("off");
+  }, 30_000);
+});
+
+describe("the rules", () => {
+  it("read an unknown value as Full", () => {
+    expect(motionOf("off")).toBe("off");
+    expect(motionOf("bouncy")).toBe("full");
+    expect(motionOf(null)).toBe("full");
+  });
+
+  it("stop everything when off or when the system asks for less motion", () => {
+    expect(MOTION_CSS).toMatch(/\[data-motion="off"\] \*[^{]*\{\s*animation:none !important;transition:none !important;/);
+    expect(MOTION_CSS).toMatch(/@media \(prefers-reduced-motion: reduce\)\{\s*\.mtr \*[^{]*\{animation:none !important;transition:none !important;/);
+  });
+
+  it("move nothing with transform, so an element's own position is never overwritten", () => {
+    const keyframes = MOTION_CSS.match(/@keyframes[^{]+\{[\s\S]*?\}\}/g);
+    expect(keyframes.length).toBeGreaterThan(8);
+    for (const k of keyframes) expect(k).not.toMatch(/transform:/);
+  });
+});
+
+describe("Subtle", () => {
+  it("stops Pocket's running card breathing: its rule outranks the breathing one", () => {
+    const breathe = MOTION_CSS.match(/\n([^\n{]*)\{[^}]*m-breathe 4\.5s/)[1].trim();
+    const subtle = MOTION_CSS.match(/\n([^\n{]*data-motion="subtle"\][^\n{]*\.runbar[^\n{]*)\{/)[1].trim();
+    const weight = (sel) => (sel.match(/\.[a-z-]+|\[[^\]]+\]/g) ?? []).length;
+    expect(weight(subtle)).toBeGreaterThan(weight(breathe));
+  });
+});

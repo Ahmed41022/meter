@@ -446,6 +446,19 @@ In the Campaigns tab a target shows a progress bar, "8h of 40h" or "7 of 10 task
 
 Meter says, once, when a rate boost has an hour or less left ("December rate boost ends in 40 min, at 01:59. $150/h until then."), also when it is opened in that last hour, and when a target is reached while it is open. Each shows in the app, and as a system notification from the device running the timer, or from every open device when no timer is running. Each device remembers what it has said, so a reload does not repeat it. A browser asks for permission the first time a campaign is added.
 
+## Motion
+
+Every style moves, in its own way, only when something happens: a screen fades in, cards and panels rise in one after another, what opens (Manage, a section, a menu, the Switch list, What's new, a form) unfolds, the toast slides up, buttons press in, the chosen pill pops into place, a timer that starts drops in, a switched task slides across, progress bars fill from empty, and a goal or target met glows once. The running clock and its money never animate. Under the mouse, a project card lifts a little.
+
+- **Pocket** is soft and springy, with a little overshoot. Its running timer card breathes slowly, and its side menu slides out.
+- **Classic** is calm: short fades and rises, no bounce.
+- **Console** moves in quick terminal steps, lines arrive one after another, and the path in its bar is typed.
+- **Almanac** is paper and ink: a slow, gentle rise, the headline set in, and the tab's underline drawn across.
+
+Switching theme or style cross-fades the page where the browser can.
+
+**Settings › Appearance › Motion** is kept on each device: **Full** (each style's own movement), **Subtle** (gentle fades only: nothing travels, bounces or breathes) or **Off**. If the system is set to reduce motion, nothing moves whatever it says. Nothing waits for an animation: every click acts at once.
+
 ## Switching tasks
 
 A running or paused meter has a **Switch to** row: up to four tasks, the one you just left first, then **Other…**, which opens the task picker (and can make a new task on the way). It sits on the project page and on the big timer card on Today in the Pocket and Console styles; on the strip above every other screen it is a small **Switch** button with a menu of the same choices. A switch ends the sitting on the task you leave and starts a new one on the task you go to at the same instant, so not a second is lost or counted twice; idle time stays idle, and the new sitting is this device's even when the meter was started on another. Inside the first minute it re-files the sitting instead, so choosing the task right after starting leaves no 40-second scrap on the wrong one; where tasks run side by side, a task that already has a meter is brought to the front instead of getting a second. A task already handed in is never offered. A notice for ten seconds says what happened with **Undo**, which puts the sitting back as it was unless things have moved on since.

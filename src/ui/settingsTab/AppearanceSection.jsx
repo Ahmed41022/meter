@@ -1,5 +1,6 @@
 import ThemeSwitch from "../ThemeSwitch.jsx";
 import AppIconPick from "./AppIconPick.jsx";
+import { MOTION_CHOICES } from "../motion.js";
 
 /**
  * How the app looks on THIS device.
@@ -14,7 +15,7 @@ import AppIconPick from "./AppIconPick.jsx";
  * choice: per device, and each style has its own light and dark. So is the
  * app icon, which can follow the style.
  */
-export default function AppearanceSection({ theme, onTheme, looks = [], look, onLook, icon, onIcon }) {
+export default function AppearanceSection({ theme, onTheme, looks = [], look, onLook, icon, onIcon, motion, onMotion }) {
   return (
     <section className="settings-sec" aria-labelledby="settings-appearance">
       <h2 className="settings-title" id="settings-appearance">Appearance</h2>
@@ -32,6 +33,23 @@ export default function AppearanceSection({ theme, onTheme, looks = [], look, on
         </div>
       )}
       {onIcon && <AppIconPick icon={icon} look={look} onIcon={onIcon} />}
+      {onMotion && (
+        <div className="motion-pick">
+          <span className="eyebrow" id="motion-label">Motion</span>
+          <div className="segmented" role="radiogroup" aria-labelledby="motion-label">
+            {MOTION_CHOICES.map(([id, label, hint]) => (
+              <button key={id} type="button" role="radio" aria-checked={motion === id} title={hint}
+                      className={"seg" + (motion === id ? " on" : "")} onClick={() => onMotion(id)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="hint">
+            {MOTION_CHOICES.find(([id]) => id === motion)?.[2]} On this device only. If your system is
+            set to reduce motion, nothing moves whatever this says.
+          </p>
+        </div>
+      )}
     </section>
   );
 }

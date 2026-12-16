@@ -87,7 +87,7 @@ export default function ConsoleShell({ ui }) {
         </nav>
 
         <header className="cs-top print-hide">
-          <span className="cs-crumb">
+          <span className="cs-crumb" key={ui.screenKey}>
             {project ? (
               <>
                 <button className="cs-crumb-back" onClick={() => ui.closeProject()}>{labelOf(tab)}</button>
@@ -103,7 +103,7 @@ export default function ConsoleShell({ ui }) {
         <main className="cs-body">
           {tab === "today" && !project ? <div className="cs-track">{ui.runningCards}</div> : ui.runningBars}
           {ui.notices}
-          <div className={"cs-screen cs-" + (project ? "project" : tab)}>{body}</div>
+          <div className={"cs-screen cs-" + (project ? "project" : tab)} key={ui.screenKey}>{body}</div>
           <div className="cs-foot-m">{ui.foot}</div>
         </main>
 

@@ -127,7 +127,7 @@ export default function ProjectFace({
       {idling && <div className="money-label">Not billed — idle time at this project&apos;s rate</div>}
 
       {current && (
-        <button className="task-chip" onClick={() => setPrompt({ reassign: current.id })}
+        <button className="task-chip" key={current.taskId ?? ""} onClick={() => setPrompt({ reassign: current.id })}
                 title={`Moves everything in this sitting to another ${w.task}. To carry on with another ${w.task}, use Switch to.`}>
           Wrong {w.task}? Move this sitting · {current.taskId ? taskLabel(project, current.taskId) : "none"}
         </button>

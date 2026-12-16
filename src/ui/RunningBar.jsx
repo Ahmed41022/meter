@@ -73,7 +73,7 @@ export default function RunningBar({
       <button className="runbar-what" onClick={() => onOpen(project.id)}>
         <span className="runbar-name">{project.name}</span>
         {session.taskId && (
-          <span className="runbar-task">{taskLabel(project, session.taskId)}</span>
+          <span className="runbar-task" key={session.taskId}>{taskLabel(project, session.taskId)}</span>
         )}
       </button>
       <span className="runbar-time"

@@ -32,6 +32,7 @@ import { offClockProjects, workProjects } from "../domain/projects.js";
 import { dayKey, liveObjectives, objectivesFor, toggleObjective } from "../domain/objectives.js";
 import { liveTodos } from "../domain/todos.js";
 import { CSS } from "./styles.js";
+import { MOTION, MOTION_CSS, motionOf, withViewTransition } from "./motion.js";
 import { ledgerWords } from "./words.js";
 import { Notice, Toast } from "./parts.jsx";
 import ProjectsView from "./ProjectsView.jsx";
@@ -313,6 +314,10 @@ export default function App({ store: injectedStore }) {
   const [theme, setTheme] = useState(() => loadSetting(SETTING.THEME, THEME.SYSTEM));
   /** Which style this device draws the app in; see looks/. */
   const [lookId, setLookId] = useState(() => loadSetting(SETTING.LOOK, DEFAULT_LOOK));
+  // How much the app moves, on this device (motion.js).
+  const [motion, setMotion] = useState(() => motionOf(loadSetting(SETTING.MOTION, MOTION.FULL)));
+  // The page itself carries it too, for the cross-fade of a theme or style change.
+  useEffect(() => { document.documentElement.dataset.motion = motion; }, [motion]);
   /** The app icon picked on this device, "" for the usual one; see appIcon.js. */
   const [iconChoice, setIconChoice] = useState(() => loadSetting(SETTING.ICON, ""));
   const [merged, setMerged] = useState(null);
@@ -481,6 +486,8 @@ export default function App({ store: injectedStore }) {
    * arranges these (see looks/); it never re-implements what they do.
    */
   const ui = {
+    // Which screen is showing: a new one is drawn afresh, so it comes in (motion.js).
+    screenKey: project ? `project:${project.id}` : tab,
     state, projects, project, tab, setTab, now, pay, paidTasks, goals, goalCtx, price, meters, theme,
     // Bonus campaigns, live, and what can be done to them (app/campaignActions.js).
     campaigns, campaignActions: campaignActs,
@@ -701,20 +708,27 @@ export default function App({ store: injectedStore }) {
           sorts={Object.fromEntries(SORT_PREFS.map((key) => [key, prefOf(state, key)]))}
           onSort={(key, value) => commit((s) => setPref(s, key, value, Date.now()))}
           onTheme={(key) => {
-            setTheme(key);
+            withViewTransition(() => setTheme(key));
             saveSetting(SETTING.THEME, key === THEME.SYSTEM ? null : key);
+          }}
+          motion={motion}
+          onMotion={(value) => {
+            setMotion(value);
+            saveSetting(SETTING.MOTION, value === MOTION.FULL ? null : value);
           }}
           looks={LOOKS} look={look.id}
           icon={iconChoice}
           onIcon={(id) => { setIconChoice(id); saveSetting(SETTING.ICON, id); }}
           onLook={(id) => {
-            setLookId(id);
+            withViewTransition(() => {
+              setLookId(id);
+              // Each style has tabs of its own; Settings is one every style has,
+              // so the switch stays where it was made.
+              setOpenProjectId(null);
+              setFocusSession(null);
+              setTab("settings");
+            });
             saveSetting(SETTING.LOOK, id === DEFAULT_LOOK ? null : id);
-            // Each style has tabs of its own; Settings is one every style has,
-            // so the switch stays where it was made.
-            setOpenProjectId(null);
-            setFocusSession(null);
-            setTab("settings");
           }}
           currency={{
             fxOn, onFxOn: (on) => commit((s) => setPref(s, "fxOn", on, Date.now())),
@@ -797,9 +811,11 @@ export default function App({ store: injectedStore }) {
     <CurrencyContext.Provider value={currency}>
     {/* The attribute the palette already keys off: absent means follow the
         system, and "light" is what overrides a system set to dark. */}
-    <div className="mtr" data-look={look.id} data-theme={theme === THEME.SYSTEM ? undefined : theme}>
+    <div className="mtr" data-look={look.id} data-theme={theme === THEME.SYSTEM ? undefined : theme} data-motion={motion}>
       <style>{CSS}</style>
       {look.css && <style>{look.css}</style>}
+      {/* After every style's own rules, so the movement sits on top of them. */}
+      <style>{MOTION_CSS}</style>
       <IconChoice.Provider value={markIcon}>
         <Shell ui={ui} />
       </IconChoice.Provider>

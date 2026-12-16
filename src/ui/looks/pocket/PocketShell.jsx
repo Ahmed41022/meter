@@ -240,7 +240,7 @@ export default function PocketShell({ ui }) {
             ) : ui.runningBars}
 
             {ui.notices}
-            <div className={"pk-screen pk-" + (project ? "project" : tab)}>{body}</div>
+            <div className={"pk-screen pk-" + (project ? "project" : tab)} key={ui.screenKey}>{body}</div>
             {ui.foot}
           </div>
         </main>
