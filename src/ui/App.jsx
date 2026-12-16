@@ -51,6 +51,7 @@ import UnreadableBanner from "./app/UnreadableBanner.jsx";
 import AlreadyRunning from "./app/AlreadyRunning.jsx";
 import { useAutoUpdate } from "./app/useAutoUpdate.js";
 import { useGoalMet } from "./app/useGoalMet.js";
+import { useCampaignReminders } from "./app/useCampaignReminders.js";
 import { goalActions } from "./app/goalActions.js";
 import WhatsNew from "./app/WhatsNew.jsx";
 import { useShellTheme } from "./app/useShellTheme.js";
@@ -63,6 +64,7 @@ import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
 import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
 import { uid } from "./app/shared.js";
 import { breakMsOf, endLongPauses, stopWorkSession, workSession } from "../domain/workSession.js";
+import { settleTargets } from "../domain/targets.js";
 import { liveCampaigns } from "../domain/campaigns.js";
 import { campaignActions } from "./app/campaignActions.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
@@ -286,8 +288,16 @@ export default function App({ store: injectedStore }) {
     if (endLongPauses(stateRef.current, now, breakMs) !== stateRef.current) {
       commit((s) => endLongPauses(s, Date.now(), breakMs));
     }
-  }, [ready, now, breakMs, commit]);
+    // A target bonus's line, written the moment it is reached, taken back if
+    // it stops being reached (domain/targets.js). Asked again each tick and
+    // after each change; it writes only when something moved.
+    if (settleTargets(stateRef.current, now) !== stateRef.current) {
+      commit((s) => settleTargets(s, Date.now()));
+    }
+  }, [ready, now, breakMs, commit, state]);
   const goalCtx = { ...goalSource, source: goalSource, rateOf: price, now, endsAt };
+  // A rate boost about to end, a target just reached (useCampaignReminders.js).
+  useCampaignReminders({ campaigns, state, now, ready, meterHere, flash });
   useGoalMet({
     goals, projects: goalSource.projects, ctx: { ...goalCtx, fxOn, rates: fx.rates }, ready, meterHere, flash,
   });

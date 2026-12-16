@@ -4,6 +4,7 @@ import { BONUS_ON, BONUS_PER, MAX_LATER, bonusName, normaliseBonus } from "../..
 import { BASIS, BOOST, CAMPAIGN, appliesTo } from "../../domain/campaigns.js";
 import { companyOf } from "../../domain/projects.js";
 import { EditForm } from "../campaigns/Manage.jsx";
+import TargetForm from "./TargetForm.jsx";
 import HelpLabel from "../Help.jsx";
 import {
   ZONES, campaignLine, campaignName, instantOf, stampOf, whenWords,
@@ -27,6 +28,7 @@ const PRESETS = [
 ];
 // Only offered where campaigns can be kept (a saved project's settings).
 const RATE_PRESET = { key: "rate", label: "Rate boost", rate: true };
+const TARGET_PRESET = { key: "target", label: "Target bonus", target: true };
 
 const day = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
   timeZone: "UTC", day: "numeric", month: "short", year: "numeric",
@@ -50,7 +52,7 @@ const blankDraft = (preset, now) => ({
   later: "0", from: "", until: "", custom: !!preset.custom,
   // What a bonus is for: a task bonus (kept with the project, or for the
   // company) or a rate boost, which is always kept in the campaigns list.
-  type: preset.rate ? CAMPAIGN.RATE : CAMPAIGN.TASK, applies: "project",
+  type: preset.rate ? CAMPAIGN.RATE : preset.target ? CAMPAIGN.TARGET : CAMPAIGN.TASK, applies: "project",
   mode: BOOST.REPLACE, basis: BASIS.WORKED, zone: "local", starts: stampOf(now, "local"), ends: "",
 });
 
@@ -83,6 +85,7 @@ export default function BonusCampaigns({
   const reaching = canKeep ? campaigns.filter((c) => appliesTo(c, project)) : [];
 
   const isRate = draft?.type === CAMPAIGN.RATE;
+  const isTarget = draft?.type === CAMPAIGN.TARGET;
   const isCampaign = Boolean(draft && !draft.id && canKeep && (isRate || draft.applies === "company"));
   const scope = draft?.applies === "company" && company ? { company } : { project: project?.id };
 
@@ -123,7 +126,7 @@ export default function BonusCampaigns({
   };
   const pick = (key) => {
     setPicker("");
-    const preset = [...PRESETS, RATE_PRESET].find((p) => p.key === key);
+    const preset = [...PRESETS, RATE_PRESET, TARGET_PRESET].find((p) => p.key === key);
     if (preset) setDraft(blankDraft(preset, now));
   };
   // The same instants on the other clock.
@@ -196,14 +199,19 @@ export default function BonusCampaigns({
           <select className="inp" aria-label="Add a bonus" value={picker} onKeyDown={onKey}
                   onChange={(e) => pick(e.target.value)}>
             <option value="">{bonuses.length ? "Choose a kind…" : "No bonus"}</option>
-            {(canKeep ? [...PRESETS, RATE_PRESET] : PRESETS).map((p) => (
+            {(canKeep ? [...PRESETS, RATE_PRESET, TARGET_PRESET] : PRESETS).map((p) => (
               <option key={p.key} value={p.key}>{p.label}</option>
             ))}
           </select>
         </label>
       )}
 
-      {draft && !isRate && (
+      {draft && isTarget && (
+        <TargetForm project={project} company={company} currency={currency} now={now}
+                    onAdd={campaignActions.onAddCampaign} onCancel={() => setDraft(null)} />
+      )}
+
+      {draft && !isRate && !isTarget && (
         <div className="bonus-form">
           {!draft.id && canKeep && company && <AppliesTo draft={draft} set={set} company={company} />}
           <div className="pair">
@@ -295,7 +303,7 @@ export default function BonusCampaigns({
             </select>
           </label>
           {draft.basis === BASIS.SUBMITTED && (
-            <div className="hint">Every hour of a task handed in while it runs gets the boost, whenever it was worked. Until it is handed in, a task is paid its normal rate.</div>
+            <div className="hint">Every hour of a task handed in while it runs gets the boost, whenever it was worked. Until it is handed in, a task shows what it would earn if handed in now; if the boost ends first, it is back to its normal rate.</div>
           )}
           <div className="pair">
             <label className="field">

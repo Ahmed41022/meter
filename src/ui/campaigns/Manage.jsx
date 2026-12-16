@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { formatMoney } from "../../domain/money.js";
-import { BASIS, BOOST, CAMPAIGN, STATUS, boostBreakdown, statusOf, taskKey } from "../../domain/campaigns.js";
+import { BASIS, BOOST, CAMPAIGN, MEASURE, STATUS, boostBreakdown, statusOf, taskKey } from "../../domain/campaigns.js";
 import { BONUS_ON, BONUS_PER, MAX_LATER } from "../../domain/bonuses.js";
 import { companyOf } from "../../domain/projects.js";
 import { ZONES, instantOf, stampOf } from "../settings/campaignWords.js";
 import { dayText, hoursText } from "../../domain/campaignView.js";
 import { taskLabel } from "../../domain/tasks.js";
 import { CheckRow } from "./parts.jsx";
+import { targetProgress } from "../../domain/targets.js";
+import { MEASURES } from "../settings/TargetForm.jsx";
 
 /**
  * A campaign opened up: its terms to edit, end or delete, and what is counted
@@ -23,6 +25,7 @@ import { CheckRow } from "./parts.jsx";
  */
 export function EditForm({ item, cur, projects, onSave, onCancel }) {
   const isRate = item.kind === CAMPAIGN.RATE;
+  const isTarget = item.kind === CAMPAIGN.TARGET;
   // The projects it could be for: the one it is for, or its company's.
   const own = item.scope.project ? projects.find((p) => p.id === item.scope.project) : null;
   const company = item.scope.company ?? (own ? companyOf(own) : null);
@@ -36,12 +39,17 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
     starts: isRate ? stampOf(item.from, item.zone ?? "local") : item.from ?? "",
     ends: isRate ? (item.until === null ? "" : stampOf(item.until, item.zone ?? "local")) : item.until ?? "",
     per: item.per ?? BONUS_PER.TASK, on: item.on ?? BONUS_ON.ACCEPTANCE, later: String(item.later ?? 0),
+    goal: String(item.goal ?? ""), measure: item.measure ?? MEASURE.HOURS,
   }));
   const set = (patch) => setD((x) => ({ ...x, ...patch }));
   const value = Number(d.amount);
   const from = isRate ? instantOf(d.starts, d.zone) : (d.starts || null);
   const until = !d.ends ? null : isRate ? instantOf(d.ends, d.zone) : d.ends;
-  const problem = !(d.amount !== "" && Number.isFinite(value) && value > 0) ? "What does it pay? A number above zero."
+  const goal = Number(d.goal);
+  const problem = isTarget && !(d.goal !== "" && Number.isFinite(goal) && goal > 0) ? "What is the target? A number above zero."
+    : isTarget && d.measure !== MEASURE.HOURS && !Number.isInteger(goal) ? "A target of tasks is a whole number."
+    : isTarget && (!from || !until) ? "Which days does it run?"
+    : !(d.amount !== "" && Number.isFinite(value) && value > 0) ? "What does it pay? A number above zero."
     : isRate && from === null ? "When does it start?"
       : isRate && until !== null && !(until > from) ? "The end is before the start."
         : !isRate && until && from && until < from ? "The last day is before the first."
@@ -58,7 +66,8 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
     const common = { name: d.name.trim(), amount: value, scope, from, until };
     onSave(isRate
       ? { ...common, mode: d.mode, basis: d.basis, zone: d.zone }
-      : { ...common, per: d.per, on: d.on, later: Number(d.later) || 0 });
+      : isTarget ? { ...common, goal, measure: d.measure }
+        : { ...common, per: d.per, on: d.on, later: Number(d.later) || 0 });
   };
   return (
     <form className="cmp-edit" onSubmit={save}>
@@ -73,7 +82,28 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
           </select>
         </label>
       )}
-      {isRate ? (
+      {isTarget ? (
+        <>
+          <label className="cmp-field">Target
+            <input type="number" min="0" step="any" aria-label="Campaign goal" value={d.goal}
+                   onChange={(e) => set({ goal: e.target.value })} />
+          </label>
+          <label className="cmp-field">Of
+            <select aria-label="Campaign target counts" value={d.measure} onChange={(e) => set({ measure: e.target.value })}>
+              {MEASURES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>
+          <label className="cmp-field">Pays once reached ({cur})
+            <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
+          </label>
+          <label className="cmp-field">First day
+            <input type="date" value={d.starts} onChange={(e) => set({ starts: e.target.value })} />
+          </label>
+          <label className="cmp-field">Last day
+            <input type="date" value={d.ends} onChange={(e) => set({ ends: e.target.value })} />
+          </label>
+        </>
+      ) : isRate ? (
         <>
           <label className="cmp-field">Counts
             <select aria-label="Campaign counts" value={d.basis} onChange={(e) => set({ basis: e.target.value })}>
@@ -134,7 +164,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
           </label>
         </>
       )}
-      {!isRate && (
+      {!isRate && !isTarget && (
         <p className="hint">Bonuses already written keep their amount. To pay one again at the new terms, untick its task in Manage and tick it back.</p>
       )}
       {problem && <p className="hint warn" role="alert">{problem}</p>}
@@ -191,6 +221,63 @@ function BoostLists({ item, state, now, price, acts, cur, fmt }) {
   );
 }
 
+/**
+ * A target opened up: the days and tasks that counted toward it, each to
+ * leave out or count again, the tasks already left out, and for a company's
+ * its projects. A day's figure is its hours, or the tasks it counted.
+ */
+function TargetLists({ item, state, now, acts }) {
+  const minute = Math.floor(now / 60_000);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `now` as the minute.
+  const p = useMemo(() => targetProgress(state, item, now), [state.sessions, state.projects, item, minute]);
+  const figure = (amount) => (p.hours ? hoursText(amount) : `${amount} task${amount === 1 ? "" : "s"}`);
+  const nameOf = (id) => state.projects.find((x) => x.id === id);
+  const company = Boolean(item.scope.company);
+  // Days left out count nothing, so they are listed from the campaign itself.
+  const days = [...p.days.map((d) => ({ ...d, off: false })),
+    ...item.offDays.map((day) => ({ day, amount: 0, off: true }))].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const tasks = [...p.tasks.map((t) => ({ ...t, off: false })),
+    ...item.offTasks.map((key) => {
+      const at = key.indexOf("|");
+      return { key, projectId: key.slice(0, at), taskId: key.slice(at + 1) || null, amount: 0, off: true };
+    })];
+  return (
+    <>
+      <div className="cmp-block">
+        <span className="eyebrow">Days</span>
+        {days.length === 0 && <p className="cmp-sub">Nothing has counted toward it yet.</p>}
+        {days.map((d) => (
+          <CheckRow key={d.day} checked={!d.off} onChange={(on) => acts.onSetDayCounted(item.id, d.day, on)}
+                    label={dayText(d.day)} note={d.off ? "left out" : null} amount={d.off ? "" : figure(d.amount)} />
+        ))}
+      </div>
+      <div className="cmp-block">
+        <span className="eyebrow">Tasks</span>
+        {tasks.length === 0 && <p className="cmp-sub">No task has counted toward it yet.</p>}
+        {tasks.map((t) => {
+          const project = nameOf(t.projectId);
+          return (
+            <CheckRow key={t.key} checked={!t.off}
+                      onChange={(on) => acts.onSetTaskCounted(item.id, t.projectId, t.taskId, on)}
+                      label={t.taskId ? taskLabel(project, t.taskId) : "No task"}
+                      sub={company && project ? project.name : null}
+                      note={t.off ? "left out" : null} amount={t.off ? "" : figure(t.amount)} />
+          );
+        })}
+      </div>
+      {company && (
+        <div className="cmp-block">
+          <span className="eyebrow">Projects</span>
+          {p.projects.map((x) => (
+            <CheckRow key={x.id} checked={!x.off} onChange={(on) => acts.onSetProjectCounted(item.id, x.id, on)}
+                      label={x.name} note={x.off ? "left out" : null} amount="" />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function TaskLists({ item, state, acts }) {
   // What the campaign paid, task by task, then the tasks left out of it.
   const rows = useMemo(() => {
@@ -234,6 +321,7 @@ function TaskLists({ item, state, acts }) {
 export default function Manage({ item, state, now, price, acts, cur, fmt, onOpenProject, onClose, startEditing = false }) {
   const [editing, setEditing] = useState(startEditing);
   const isRate = item.kind === CAMPAIGN.RATE;
+  const isTarget = item.kind === CAMPAIGN.TARGET;
   const status = statusOf(item, now);
   return (
     <div className="cmp-manage" role="region" aria-label={`Manage ${item.name}`}>
@@ -262,12 +350,15 @@ export default function Manage({ item, state, now, price, acts, cur, fmt, onOpen
 
       {isRate
         ? <BoostLists item={item} state={state} now={now} price={price} acts={acts} cur={cur} fmt={fmt} />
-        : <TaskLists item={item} state={state} acts={acts} />}
+        : isTarget ? <TargetLists item={item} state={state} now={now} acts={acts} />
+          : <TaskLists item={item} state={state} acts={acts} />}
 
       <p className="cmp-foot">
         {isRate
           ? "Left-out days and tasks keep their hours and their normal pay; only the bonus is taken off. New tasks are counted unless you untick them."
-          : "Unticking a task takes its bonus away and ticking it again pays it back. The task keeps its normal pay. New tasks are counted unless you untick them."}
+          : isTarget
+            ? "Left-out days, tasks and projects don't count toward the target; their own pay is untouched. Its bonus is paid on the day the target is reached, and taken back if it stops being reached."
+            : "Unticking a task takes its bonus away and ticking it again pays it back. The task keeps its normal pay. New tasks are counted unless you untick them."}
       </p>
     </div>
   );

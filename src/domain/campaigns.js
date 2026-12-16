@@ -16,6 +16,10 @@ import { BONUS_ON, BONUS_PER, MAX_LATER } from "./bonuses.js";
  *    `rateOf.boost` and `sessionCents`. A sitting that crosses the window's
  *    start or end is split there, so nobody has to stop the meter at the
  *    cutoff.
+ *  - A TARGET BONUS pays one sum once a target is reached over a stretch of
+ *    days: hours worked, tasks accepted or tasks handed in ("+$500 at 40
+ *    hours this week"). Its money is one line, written the moment the target
+ *    is reached and taken back if it stops being reached (targets.js).
  *  - A TASK BONUS for a whole company: the same as a project's own campaign
  *    (bonuses.js, settle.js) — per task or per hour of the task, on acceptance
  *    or on completion — but for every project of that company. A project's
@@ -34,7 +38,7 @@ import { BONUS_ON, BONUS_PER, MAX_LATER } from "./bonuses.js";
  * in a project's `bonuses` would be paid as a bonus per task.
  */
 
-export const CAMPAIGN = { RATE: "rate", TASK: "task" };
+export const CAMPAIGN = { RATE: "rate", TASK: "task", TARGET: "target" };
 export const BOOST = { REPLACE: "replace", ADD: "add" };
 /**
  * What a rate boost counts. WORKED: the hours worked while it runs, wherever
@@ -43,6 +47,8 @@ export const BOOST = { REPLACE: "replace", ADD: "add" };
  * ordinary rate until it is. Platforms announce both kinds.
  */
 export const BASIS = { WORKED: "worked", SUBMITTED: "submitted" };
+/** What a target bonus counts: hours worked, tasks accepted, tasks handed in. */
+export const MEASURE = { HOURS: "hours", ACCEPTED: "accepted", HANDED_IN: "handedIn" };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ids = (list) => (Array.isArray(list) ? [...new Set(list.map(String))] : []);
@@ -96,6 +102,24 @@ export const normaliseCampaign = (c) => {
       // "local", "UTC", or a named zone such as "America/Los_Angeles": only
       // how the times are typed and read back; `from` and `until` are instants.
       zone: typeof c.zone === "string" && c.zone ? c.zone : "local",
+    };
+  }
+  if (c.kind === CAMPAIGN.TARGET) {
+    const day = (v) => (typeof v === "string" && DAY.test(v) ? v : null);
+    const from = day(c.from);
+    const until = day(c.until);
+    const goal = Number(c.goal);
+    if (!from || !until || until < from || !Number.isFinite(goal) || goal <= 0) return null;
+    const measure = Object.values(MEASURE).includes(c.measure) ? c.measure : MEASURE.HOURS;
+    return {
+      ...common, kind: CAMPAIGN.TARGET, measure,
+      // Hours are kept as hours ("40"), tasks as a whole count.
+      goal: measure === MEASURE.HOURS ? goal : Math.max(1, Math.round(goal)),
+      currency: typeof c.currency === "string" ? c.currency : null,
+      // The project its money is booked to: the one it was made in. For a
+      // project's own target that is the project itself.
+      projectId: String(c.projectId ?? c.scope?.project ?? ""),
+      from, until,
     };
   }
   if (c.kind === CAMPAIGN.TASK) {

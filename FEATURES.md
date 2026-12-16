@@ -434,6 +434,18 @@ Campaigns have a tab of their own in every look (Pocket's rail, and under **More
 
 **Manage** opens on the card. A rate boost has **Edit** (name, amount, end), **End now** and **Delete** (with Undo), then one row per **Day** of its window, per **Task** worked in it and, for a company's, per **Project**, each with a checkbox, its time and its bonus. Untick a day (a day off, say), a task or a project and it reads "left out" at $0.00: the hours and their normal pay stay, only the bonus is taken off, and new tasks count unless unticked. A task bonus lists the tasks it paid, each with what it paid; unticking one takes its line away and ticking it again pays it back. **Insights** has one line under its headline, "From campaigns this week: $486.00 · 12% of earnings · View campaigns", for the period on show; it is left out when campaigns brought in nothing.
 
+### Target bonuses
+
+A project's **Settings → Bonuses → Add a bonus** also offers a **Target bonus**: one sum once a target is reached over a stretch of days. The target is a number of **Hours worked**, **Tasks accepted** or **Tasks handed in**, over **This week** (Monday to Sunday), **This month** or **Days I choose**, for this project or all of its company's projects. It is saved the moment you press **Add campaign**.
+
+What counts follows the rest of the app: no idle time, no unpaid work or tasks, and a handed-in task counts when it was handed in, whatever its answer. Its bonus is one line, written the moment the target is reached (an hours target to the minute it crossed), so it lands on that day's payday, and taken back if the target stops being reached, such as a task rejected after all or a sitting deleted. A company's target is booked to the project it was made in. Each device writes the same line, so syncing keeps one.
+
+In the Campaigns tab a target shows a progress bar, "8h of 40h" or "7 of 10 tasks accepted", then "Reached Wed 16 Dec". **Manage** lists the days and tasks that counted, each with a tick box to leave it out, and a company's projects; **Edit** changes every term.
+
+### Campaign reminders
+
+Meter says, once, when a rate boost has an hour or less left ("December rate boost ends in 40 min, at 01:59. $150/h until then."), also when it is opened in that last hour, and when a target is reached while it is open. Each shows in the app, and as a system notification from the device running the timer, or from every open device when no timer is running. Each device remembers what it has said, so a reload does not repeat it. A browser asks for permission the first time a campaign is added.
+
 ## Switching tasks
 
 A running or paused meter has a **Switch to** row: up to four tasks, the one you just left first, then **Other…**, which opens the task picker (and can make a new task on the way). It sits on the project page and on the big timer card on Today in the Pocket and Console styles; on the strip above every other screen it is a small **Switch** button with a menu of the same choices. A switch ends the sitting on the task you leave and starts a new one on the task you go to at the same instant, so not a second is lost or counted twice; idle time stays idle, and the new sitting is this device's even when the meter was started on another. Inside the first minute it re-files the sitting instead, so choosing the task right after starting leaves no 40-second scrap on the wrong one; where tasks run side by side, a task that already has a meter is brought to the front instead of getting a second. A task already handed in is never offered. A notice for ten seconds says what happened with **Undo**, which puts the sitting back as it was unless things have moved on since.

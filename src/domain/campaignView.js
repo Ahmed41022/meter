@@ -21,7 +21,7 @@ export const campaignItems = (campaigns, projects) => {
   })));
   const listed = (campaigns ?? []).map((c) => ({
     ...c, own: false,
-    name: c.name || (c.kind === CAMPAIGN.RATE ? "Rate boost" : "Task bonus"),
+    name: c.name || (c.kind === CAMPAIGN.RATE ? "Rate boost" : c.kind === CAMPAIGN.TARGET ? "Target bonus" : "Task bonus"),
   }));
   return [...listed, ...own];
 };
@@ -51,6 +51,12 @@ export const termsText = (item, currency) => {
   if (item.kind === CAMPAIGN.RATE) {
     return (item.mode === BOOST.ADD ? `+${amount}/h on top` : `${amount}/h instead of the rate`)
       + (item.basis === "submitted" ? " for tasks handed in" : "");
+  }
+  if (item.kind === CAMPAIGN.TARGET) {
+    const n = item.goal;
+    const goal = item.measure === "hours" ? `${n} hour${n === 1 ? "" : "s"} worked`
+      : `${n} task${n === 1 ? "" : "s"} ${item.measure === "accepted" ? "accepted" : "handed in"}`;
+    return `+${amount} at ${goal}`;
   }
   const when = item.on === BONUS_ON.COMPLETION ? "handed in" : "accepted";
   return item.per === BONUS_PER.HOUR
@@ -118,7 +124,7 @@ export const leftOutText = (item) => {
  * project's money is in its own currency.
  */
 export const earnedBy = (state, item, now, price) => {
-  if (item.kind === CAMPAIGN.TASK) return { figures: taskCampaignPaid(state, item), ms: 0 };
+  if (item.kind !== CAMPAIGN.RATE) return { figures: taskCampaignPaid(state, item), ms: 0 };
   const figures = {};
   let ms = 0;
   const projects = projectsOf(item, state.projects);

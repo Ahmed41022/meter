@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CAMPAIGN, STATUS, campaignCentsIn, statusOf, timeLeft } from "../domain/campaigns.js";
+import { CAMPAIGN, STATUS, campaignCentsIn, localDay, statusOf, timeLeft } from "../domain/campaigns.js";
 import {
   campaignItems, coverText, currencyOf, earnedBy, hoursText, leftOutText, leftText, plusMoney, sortedSection,
   termsText, windowText,
@@ -8,7 +8,9 @@ import { StatTile } from "./charts.jsx";
 import { useMoney } from "./useMoney.js";
 import { moneyText } from "./fxMoney.js";
 import Manage from "./campaigns/Manage.jsx";
-import { KindIcon } from "./campaigns/parts.jsx";
+import { KindIcon, TargetBar } from "./campaigns/parts.jsx";
+import { targetProgress } from "../domain/targets.js";
+import { dayText } from "../domain/campaignView.js";
 
 /**
  * The Campaigns tab: every bonus campaign, a rate boost or a task bonus, in
@@ -40,6 +42,11 @@ function Card({ item, status, earned, open, onToggle, ctx }) {
         </button>
       </div>
       <div className="cmp-terms">{termsText(item, cur)}</div>
+      {item.kind === CAMPAIGN.TARGET && (() => {
+        const p = targetProgress(ctx.live, item, now);
+        return <TargetBar p={p} measure={item.measure}
+                          reached={p.reachedAt === null ? null : dayText(localDay(p.reachedAt))} />;
+      })()}
       <div className="cmp-meta">
         <span>{when.line}</span>
         {when.left && <span className="cmp-left">{when.left}</span>}

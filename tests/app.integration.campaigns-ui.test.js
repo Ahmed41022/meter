@@ -3,7 +3,7 @@
  * that says a rate boost is counting. Drives the built artifact.
  */
 import { describe, it, expect } from "vitest";
-import { NOON, boot, btn, clockAt, guardBuiltApp, setValue, settle, toProjects } from "./app.integration.helpers.js";
+import { NOON, boot, btn, clockAt, guardBuiltApp, setValue, settle, toProjects, until } from "./app.integration.helpers.js";
 
 guardBuiltApp();
 
@@ -101,7 +101,7 @@ describe("making campaigns in a project's settings", () => {
     await type(dom, aria(d, "Add a bonus"), "rate");
     expect(aria(d, "Boost counts").value).toBe("worked");
     await type(dom, aria(d, "Boost counts"), "submitted");
-    expect(d.body.textContent).toMatch(/Until it is handed in, a task is paid its normal rate/);
+    expect(d.body.textContent).toMatch(/Until it is handed in, a task shows what it would earn if handed in now/);
     await type(dom, aria(d, "Boost amount"), "150");
     btn(d, /^Add campaign$/).click();
     await settle();
@@ -210,5 +210,98 @@ describe("the badge for a rate boost on a running timer", () => {
     dom.window.document.querySelector(".runbar-what").click();
     await settle();
     expect(dom.window.document.querySelector(".face .boost-tag")).toBeNull();
+  }, 30_000);
+});
+
+describe("target bonuses", () => {
+  // Three hours worked today, before noon.
+  const worked = () => ({
+    ...seed(),
+    projects: [{ ...seed().projects[0], tasks: [{ id: "t1", label: "First task", createdAt: 1 }] }],
+    sessions: [{
+      id: "w", projectId: "p", taskId: "t1", kind: "billed", rate: 100, currency: "USD", createdAt: NOON - 3 * H,
+      segments: [{ startedAt: NOON - 3 * H, endedAt: NOON }], closedAt: NOON, deletedAt: null,
+    }],
+    earnings: [],
+  });
+
+  it("are made in a project's settings for this week, and pay once reached, on the day they were", async () => {
+    const { dom, d } = await open(worked());
+    await type(dom, aria(d, "Add a bonus"), "target");
+    expect(aria(d, "Target period").value).toBe("week");
+    expect(aria(d, "Target first day").value <= dayOf(NOON)).toBe(true);
+    await type(dom, aria(d, "Target goal"), "2");
+    await type(dom, aria(d, "Target amount"), "500");
+    expect(section(d).textContent).toMatch(/\+\$500 at 2 hours worked/);
+    btn(section(d), /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({ kind: "target", goal: 2, measure: "hours", amount: 500, projectId: "p" });
+    // Already three hours in: reached an hour before noon.
+    const line = stored(dom).earnings.find((e) => e.target);
+    expect(line).toMatchObject({ cents: 500_00, at: NOON - H, bonusId: stored(dom).campaigns[0].id, deletedAt: null });
+  }, 30_000);
+
+  it("show their progress in the Campaigns tab, and Manage can leave a day out", async () => {
+    const target = {
+      id: "g", kind: "target", name: "Ten hours", amount: 300, goal: 10, measure: "hours", currency: "USD",
+      scope: { project: "p" }, projectId: "p", from: dayOf(NOON - 24 * H), until: dayOf(NOON + 5 * 24 * H),
+      offDays: [], offTasks: [], offProjects: [], createdAt: 1, deletedAt: null,
+    };
+    const dom = await boot({ ...worked(), campaigns: [target] }, { "meter:look": "classic" }, clockAt(NOON));
+    const d = dom.window.document;
+    await settle();
+    await toProjects(d, "Campaigns");
+    const card = [...d.querySelectorAll(".cmp-card")].find((c) => c.textContent.includes("Ten hours"));
+    expect(card.textContent).toMatch(/\+\$300 at 10 hours worked/);
+    expect(card.textContent).toMatch(/3h of 10h/);
+    expect(card.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("30");
+    btn(card, /^Manage$/).click();
+    await settle();
+    const day = [...card.querySelectorAll(".cmp-row")].find((r) => r.textContent.includes("3h"));
+    day.querySelector('input[type="checkbox"]').click();
+    await settle();
+    expect(stored(dom).campaigns[0].offDays).toEqual([dayOf(NOON)]);
+    expect(card.textContent).toMatch(/0m of 10h/);
+  }, 30_000);
+});
+
+describe("campaign reminders", () => {
+  const ending = (extra = {}) => boost({ until: NOON + 30 * 60_000 + 20_000, ...extra });
+
+  it("say a rate boost is ending within the hour, once, and not again after a reload", async () => {
+    const dom = await boot(seed({ campaigns: [ending()] }), null, clockAt(NOON));
+    await until(() => /Weekend boost ends in 31 min, at [^.]+\. \$150\/h until then\./.test(dom.window.document.querySelector(".mtr").textContent),
+      { what: "the ending reminder" });
+    const said = dom.window.localStorage.getItem("meter:reminded");
+    expect(JSON.parse(said)).toEqual([`ending|c1|${NOON + 30 * 60_000 + 20_000}`]);
+    const again = await boot(seed({ campaigns: [ending()] }), { "meter:reminded": said }, clockAt(NOON));
+    await settle();
+    expect(again.window.document.querySelector(".mtr").textContent).not.toMatch(/Weekend boost ends in/);
+  }, 30_000);
+
+  it("say nothing of a boost with more than an hour left", async () => {
+    const dom = await boot(seed({ campaigns: [ending({ until: NOON + 2 * H })] }), null, clockAt(NOON));
+    await settle();
+    expect(dom.window.document.querySelector(".mtr").textContent).not.toMatch(/ends in \d+ min/);
+  }, 30_000);
+
+  it("say a target was reached as it is reached, and write its bonus", async () => {
+    const target = {
+      id: "g", kind: "target", name: "Three hours", amount: 300, goal: 3, measure: "hours", currency: "USD",
+      scope: { project: "p" }, projectId: "p", from: dayOf(NOON), until: dayOf(NOON),
+      offDays: [], offTasks: [], offProjects: [], createdAt: 1, deletedAt: null,
+    };
+    const state = {
+      ...seed({ campaigns: [target] }),
+      sessions: [{
+        id: "s", projectId: "p", kind: "billed", rate: 100, currency: "USD", createdAt: NOON - 3 * H,
+        segments: [{ startedAt: NOON - 3 * H + 2_000, endedAt: null, lastTick: NOON }], closedAt: null, deletedAt: null,
+      }],
+      earnings: [],
+    };
+    const dom = await boot(state, null, clockAt(NOON));
+    await until(() => /Three hours: target reached, \+\$300\./.test(dom.window.document.querySelector(".mtr").textContent),
+      { what: "the target reminder", timeout: 8000 });
+    expect(stored(dom).earnings.find((e) => e.target)).toMatchObject({ cents: 300_00, bonusId: "g", deletedAt: null });
   }, 30_000);
 });

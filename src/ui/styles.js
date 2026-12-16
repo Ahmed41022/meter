@@ -1302,6 +1302,9 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .cmp-ico{width:20px;height:20px;flex:none;color:var(--jade);}
 .cmp-cover{margin-top:3px;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;}
 .cmp-terms{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;}
+.cmp-target{display:grid;gap:6px;margin:2px 0;}
+.cmp-target-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);}
+.cmp-target-pct{color:var(--muted);}
 .cmp-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-family:var(--mono);font-size:11.5px;color:var(--muted);}
 .cmp-left{color:var(--jade);font-weight:600;}
 .cmp-earned{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}

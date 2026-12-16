@@ -96,9 +96,25 @@ export const instantOf = (stamp, zone) => {
 export const scopeWords = (campaign) =>
   (campaign.scope?.company ? `all ${campaign.scope.company} projects` : "this project");
 
+/** What a target asks for, in a phrase: "40 hours worked", "10 tasks accepted". */
+export const goalWords = (campaign) => {
+  const n = campaign.goal;
+  if (campaign.measure === "hours") return `${n} hour${n === 1 ? "" : "s"} worked`;
+  return `${n} task${n === 1 ? "" : "s"} ${campaign.measure === "accepted" ? "accepted" : "handed in"}`;
+};
+
+/** A target bonus in a phrase: "+$500 at 40 hours worked, 14 Dec to 20 Dec · this project". */
+const dayWords = (day) => {
+  const [y, m, d] = String(day).split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+};
+export const targetWords = (campaign, currency) =>
+  `+${plainMoney(campaign.amount, campaign.currency ?? currency)} at ${goalWords(campaign)}, ${dayWords(campaign.from)} to ${dayWords(campaign.until)} · ${scopeWords(campaign)}`;
+
 /** A campaign in one line. */
 export const campaignLine = (campaign, currency) => {
   const money = campaign.currency ?? currency;
+  if (campaign.kind === CAMPAIGN.TARGET) return targetWords(campaign, currency);
   if (campaign.kind === CAMPAIGN.RATE) {
     const amount = perHourWords(campaign.amount, money);
     const what = (campaign.mode === BOOST.ADD ? `+${amount} on top of the rate` : `${amount} instead of the rate`)
@@ -113,5 +129,5 @@ export const campaignLine = (campaign, currency) => {
   return `${what}${end} · ${scopeWords(campaign)}`;
 };
 
-export const campaignName = (campaign) =>
-  campaign.name || (campaign.kind === CAMPAIGN.RATE ? "Rate boost" : "Task bonus");
+export const campaignName = (campaign) => campaign.name
+  || (campaign.kind === CAMPAIGN.RATE ? "Rate boost" : campaign.kind === CAMPAIGN.TARGET ? "Target bonus" : "Task bonus");
