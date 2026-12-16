@@ -7,6 +7,29 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.20.0] — 2026-12-16
+
+### Added
+
+- **Motion** in every style, each with its own character: screens fade in,
+  cards rise in turn, what opens unfolds, menus and the toast pop, buttons
+  press, a started or switched timer moves, bars fill and a met goal or target
+  glows. Pocket's running timer card breathes. **Settings › Appearance ›
+  Motion** (Full, Subtle or Off) is kept per device, and the system's reduce
+  motion setting turns it all off.
+- A target of tasks handed in can **count rejected tasks too**, a box in the
+  form and in Edit.
+
+### Changed
+
+- A target of tasks handed in leaves **rejected tasks out** by default, and
+  is taken back if a rejection drops it below its goal.
+
+### Fixed
+
+- Pocket's purple timer card: the **Paused** and **Done** tags were white on
+  pale yellow in light themes.
+
 ## [1.19.0] — 2026-12-16
 
 ### Added
@@ -1243,7 +1266,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.19.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.20.0...HEAD
+[1.20.0]: https://github.com/Ahmed41022/meter/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/Ahmed41022/meter/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/Ahmed41022/meter/compare/v1.17.4...v1.18.0
 [1.17.4]: https://github.com/Ahmed41022/meter/compare/v1.17.3...v1.17.4

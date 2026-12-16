@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.20.0",
+    at: "2026-12-16",
+    news: [
+      ["Motion", "Every style now moves in its own way: screens fade in, cards rise, menus unfold, and Pocket's running timer breathes. Choose Full, Subtle or Off in Settings › Appearance."],
+      ["Rejected tasks and targets", "A target that counts tasks handed in leaves rejected ones out, unless you tick Count rejected tasks too."],
+      ["Readable tags", "Paused and Done read clearly on Pocket's purple timer card in light themes."],
+    ],
+  },
+  {
     version: "1.19.0",
     at: "2026-12-16",
     news: [
