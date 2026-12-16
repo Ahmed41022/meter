@@ -36,6 +36,13 @@ import { BONUS_ON, BONUS_PER, MAX_LATER } from "./bonuses.js";
 
 export const CAMPAIGN = { RATE: "rate", TASK: "task" };
 export const BOOST = { REPLACE: "replace", ADD: "add" };
+/**
+ * What a rate boost counts. WORKED: the hours worked while it runs, wherever
+ * their task ends up. SUBMITTED: every hour of a task handed in while it runs,
+ * whenever those hours were worked; a task not handed in yet is paid its
+ * ordinary rate until it is. Platforms announce both kinds.
+ */
+export const BASIS = { WORKED: "worked", SUBMITTED: "submitted" };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ids = (list) => (Array.isArray(list) ? [...new Set(list.map(String))] : []);
@@ -82,6 +89,7 @@ export const normaliseCampaign = (c) => {
     return {
       ...common, kind: CAMPAIGN.RATE,
       mode: c.mode === BOOST.ADD ? BOOST.ADD : BOOST.REPLACE,
+      basis: c.basis === BASIS.SUBMITTED ? BASIS.SUBMITTED : BASIS.WORKED,
       currency: typeof c.currency === "string" ? c.currency : null,
       from, until,
       // Which clock the window was entered on, to show it back the same way.
@@ -147,12 +155,31 @@ export const boostExtra = (campaign, rate) =>
 const msIn = (session, from, to, now) =>
   (session.segments ?? []).reduce((total, s) => total + overlapMs(s, from, to, now), 0);
 
+/** When a sitting's task was handed in, or null while it has not been. */
+const handedInAt = (session, project) => {
+  const task = (project?.tasks ?? []).find((t) => t.id === session.taskId);
+  if (!task || task.state == null) return null;
+  const at = task.submittedAt ?? task.stateAt;
+  return Number.isFinite(at) ? at : null;
+};
+
+/** Whether a task handed in at `at` counts for a boost counting hand-ins. */
+const handedInWithin = (campaign, at) =>
+  at !== null && at >= campaign.from && (campaign.until === null || at < campaign.until)
+  && !campaign.offDays.includes(localDay(at));
+
 /**
- * A sitting's time inside a boost's window in [from, to), less the days left
- * out. The window is cut to [from, to) first, so a figure for a period only
- * counts that period's share.
+ * A sitting's time in [from, to) that a boost pays for. Counting the hours
+ * worked: its time inside the window, less the days left out, the window cut
+ * to [from, to) so a figure for a period only counts that period's share.
+ * Counting hand-ins: all of its time in [from, to), where its task was handed
+ * in inside the window on a day not left out, and none otherwise. `project`
+ * is the sitting's, for its task.
  */
-export const boostedMs = (campaign, session, from, to, now) => {
+export const boostedMs = (campaign, session, from, to, now, project = null) => {
+  if (campaign.basis === BASIS.SUBMITTED) {
+    return handedInWithin(campaign, handedInAt(session, project)) ? msIn(session, from, to, now) : 0;
+  }
   const lo = Math.max(from, campaign.from);
   const hi = Math.min(to, campaign.until ?? Infinity);
   if (!(hi > lo)) return 0;
@@ -178,9 +205,9 @@ export const boostCents = (boosts, session, project, rate, from, to, now, limit 
     if (!boostable(campaign, session, project)) continue;
     const extra = boostExtra(campaign, rate);
     if (extra <= 0) continue;
-    if (!limit) { cents += earningsCents(extra, boostedMs(campaign, session, from, to, now)); continue; }
-    const full = boostedMs(campaign, session, from, Math.min(to, limit.at), now);
-    const over = boostedMs(campaign, session, Math.max(from, limit.at), to, now);
+    if (!limit) { cents += earningsCents(extra, boostedMs(campaign, session, from, to, now, project)); continue; }
+    const full = boostedMs(campaign, session, from, Math.min(to, limit.at), now, project);
+    const over = boostedMs(campaign, session, Math.max(from, limit.at), to, now, project);
     cents += earningsCents(extra, full) + earningsCents(extra * limit.factor, over);
   }
   return cents;
@@ -239,9 +266,13 @@ export const boostBreakdown = (state, campaign, now, price) => {
     const limit = price?.limit?.(s) ?? null;
     const key = taskKey(s.projectId, s.taskId);
     const projectOff = campaign.offProjects.includes(project.id);
+    // Counting hand-ins, a sitting belongs to the day its task was handed in,
+    // all of it; counting hours, to each day it ran on, that day's share.
+    const handIn = campaign.basis === BASIS.SUBMITTED ? handedInAt(s, project) : null;
     for (const [day, row] of days) {
-      const [a, b] = daySpan(day);
-      const raw = boostedMs(asIfAll, s, a, b, now);
+      if (campaign.basis === BASIS.SUBMITTED && (handIn === null || localDay(handIn) !== day)) continue;
+      const [a, b] = campaign.basis === BASIS.SUBMITTED ? [-Infinity, Infinity] : daySpan(day);
+      const raw = boostedMs(asIfAll, s, a, b, now, project);
       if (!raw || !boostable(asIfAll, s, project)) continue;
       const counted = projectOff ? 0 : boostCents([campaign], s, project, rate, a, b, now, limit);
       row.ms += raw;
@@ -344,7 +375,8 @@ export const boostNow = (campaigns, project, session, rate, now) => {
     if (!boostable(c, session, project)) continue;
     const extra = boostExtra(c, rate);
     if (extra <= 0 || (best && extra <= best.extra)) continue;
-    best = { campaign: c, extra, rate: rate + extra, leftMs: timeLeft(c, now) };
+    // Counting hand-ins, the running task earns it once handed in in time.
+    best = { campaign: c, extra, rate: rate + extra, leftMs: timeLeft(c, now), onHandIn: c.basis === BASIS.SUBMITTED };
   }
   return best;
 };

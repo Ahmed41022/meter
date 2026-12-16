@@ -96,6 +96,19 @@ describe("making campaigns in a project's settings", () => {
     expect(section(d).querySelector(".camp-row").textContent).toMatch(/\+\$20\/h on top of the rate · no end/);
   }, 30_000);
 
+  it("can count the tasks handed in while it runs instead of the hours worked", async () => {
+    const { dom, d } = await open(seed());
+    await type(dom, aria(d, "Add a bonus"), "rate");
+    expect(aria(d, "Boost counts").value).toBe("worked");
+    await type(dom, aria(d, "Boost counts"), "submitted");
+    expect(d.body.textContent).toMatch(/Until it is handed in, a task is paid its normal rate/);
+    await type(dom, aria(d, "Boost amount"), "150");
+    btn(d, /^Add campaign$/).click();
+    await settle();
+    expect(stored(dom).campaigns[0]).toMatchObject({ basis: "submitted", amount: 150 });
+    expect(section(d).querySelector(".camp-row").textContent).toMatch(/\$150\/h instead of the rate for tasks handed in/);
+  }, 30_000);
+
   it("adds a task bonus for the whole company, apart from the project's own bonuses", async () => {
     const { dom, d } = await open(seed());
     await type(dom, aria(d, "Add a bonus"), "accepted");

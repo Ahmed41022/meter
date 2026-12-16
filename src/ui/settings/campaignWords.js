@@ -1,6 +1,6 @@
 import { formatMoney } from "../../domain/money.js";
 import { BONUS_ON, BONUS_PER } from "../../domain/bonuses.js";
-import { BOOST, CAMPAIGN } from "../../domain/campaigns.js";
+import { BASIS, BOOST, CAMPAIGN } from "../../domain/campaigns.js";
 
 /** Words and clock arithmetic for bonus campaigns, shared by the project's
  *  settings and the badge on the running timer. */
@@ -56,7 +56,8 @@ export const campaignLine = (campaign, currency) => {
   const money = campaign.currency ?? currency;
   if (campaign.kind === CAMPAIGN.RATE) {
     const amount = perHourWords(campaign.amount, money);
-    const what = campaign.mode === BOOST.ADD ? `+${amount} on top of the rate` : `${amount} instead of the rate`;
+    const what = (campaign.mode === BOOST.ADD ? `+${amount} on top of the rate` : `${amount} instead of the rate`)
+      + (campaign.basis === BASIS.SUBMITTED ? " for tasks handed in" : "");
     const end = campaign.until === null ? "no end" : `ends ${whenWords(campaign.until)}`;
     return `${what} · ${end} · ${scopeWords(campaign)}`;
   }

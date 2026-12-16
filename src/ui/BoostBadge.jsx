@@ -14,8 +14,10 @@ export default function BoostBadge({ boost, currency, className = "tag boost-tag
   const left = boost.leftMs === null ? "no end" : `${leftWords(boost.leftMs)} left`;
   return (
     <span className={className}
-          title={`${name}${perHourWords(boost.rate, currency)} while this rate boost runs, ${left}`}>
+          title={`${name}${perHourWords(boost.rate, currency)} ${boost.onHandIn ? "for tasks handed in" : "while this rate boost runs"}, ${left}`}>
       {compact ? perHourWords(boost.rate, currency) : <>Bonus rate {perHourWords(boost.rate, currency)}
+        {/* Counting hand-ins, the running task earns it once handed in in time. */}
+        {boost.onHandIn && " if handed in"}
         <span className="boost-left"> · {left}</span></>}
     </span>
   );

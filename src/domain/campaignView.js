@@ -49,7 +49,8 @@ const rateText = (amount, currency) =>
 export const termsText = (item, currency) => {
   const amount = rateText(item.amount, currency);
   if (item.kind === CAMPAIGN.RATE) {
-    return item.mode === BOOST.ADD ? `+${amount}/h on top` : `${amount}/h instead of the rate`;
+    return (item.mode === BOOST.ADD ? `+${amount}/h on top` : `${amount}/h instead of the rate`)
+      + (item.basis === "submitted" ? " for tasks handed in" : "");
   }
   const when = item.on === BONUS_ON.COMPLETION ? "handed in" : "accepted";
   return item.per === BONUS_PER.HOUR

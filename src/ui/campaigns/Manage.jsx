@@ -58,7 +58,7 @@ function BoostLists({ item, state, now, price, acts, cur, fmt }) {
   return (
     <>
       <div className="cmp-block">
-        <span className="eyebrow">Days</span>
+        <span className="eyebrow">{item.basis === "submitted" ? "Days handed in" : "Days"}</span>
         {b.days.map((d) => (
           <CheckRow key={d.day} checked={!d.off} onChange={(on) => acts.onSetDayCounted(item.id, d.day, on)}
                     label={dayText(d.day)} sub={d.ms > 0 ? hoursText(d.ms) : null}
@@ -68,7 +68,8 @@ function BoostLists({ item, state, now, price, acts, cur, fmt }) {
       </div>
       <div className="cmp-block">
         <span className="eyebrow">Tasks</span>
-        {b.tasks.length === 0 && <p className="cmp-sub">No task worked in the window yet.</p>}
+        {b.tasks.length === 0 && <p className="cmp-sub">{item.basis === "submitted"
+          ? "No task handed in while it runs yet." : "No task worked in the window yet."}</p>}
         {b.tasks.map((t) => {
           const project = nameOf(t.projectId);
           return (

@@ -218,3 +218,37 @@ describe("for the screens", () => {
     expect(campaignCentsIn(state, T, T + DAY, T + DAY, price)).toEqual({ USD: 60_00 + 50_00 });
   });
 });
+
+describe("rate boosts counting hand-ins", () => {
+  const submittedOn = (at, extra = {}) => ({
+    ...A, tasks: [{ id: "t1", label: "One", state: "submitted", submittedAt: at, stateAt: at, ...extra }, tasks[1]],
+  });
+  const byHandIn = (extra = {}) => boost({ basis: "submitted", ...extra });
+
+  it("pay every hour of a task handed in during the window, whenever it was worked", () => {
+    // Worked the day before the boost began, handed in during it.
+    const s = sitting("s1", "A", "t1", T - DAY, T - DAY + 2 * H, 120);
+    const state = withCampaigns({ projects: [submittedOn(T + H)], sessions: [s] }, [byHandIn()]);
+    expect(cents(state, s)).toBe(2 * 150_00);
+  });
+
+  it("pay nothing extra for a task not handed in yet, or handed in outside the window or on a day left out", () => {
+    const s = sitting("s1", "A", "t1", T, T + H, 120);
+    expect(cents(withCampaigns({ projects: [A], sessions: [s] }, [byHandIn()]), s)).toBe(120_00);
+    expect(cents(withCampaigns({ projects: [submittedOn(T + 4 * DAY)], sessions: [s] }, [byHandIn()]), s)).toBe(120_00);
+    let state = withCampaigns({ projects: [submittedOn(T + H)], sessions: [s] }, [byHandIn()]);
+    state = setDayCounted(state, "c1", localDay(T + H), false);
+    expect(cents(state, s)).toBe(120_00);
+  });
+
+  it("list each task under the day it was handed in, and say the running task earns it once handed in", async () => {
+    const { boostNow } = await import("../src/domain/campaigns.js");
+    const early = sitting("s1", "A", "t1", T - DAY, T - DAY + H, 120);
+    const state = withCampaigns({ projects: [submittedOn(T + DAY)], sessions: [early] }, [byHandIn()]);
+    const [c] = liveCampaigns(state);
+    const out = boostBreakdown(state, c, T + DAY + H, pricer(state.projects, state.sessions, []));
+    expect(out.days.filter((d) => d.ms).map((d) => [d.day, d.ms / H, d.cents])).toEqual([[localDay(T + DAY), 1, 30_00]]);
+    const running = sitting("s2", "A", "t2", T, null, 120);
+    expect(boostNow([c], A, running, 120, T + H)).toMatchObject({ rate: 150, onHandIn: true });
+  });
+});

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatMoney } from "../../domain/money.js";
 import { BONUS_ON, BONUS_PER, MAX_LATER, bonusName, normaliseBonus } from "../../domain/bonuses.js";
-import { BOOST, CAMPAIGN, appliesTo } from "../../domain/campaigns.js";
+import { BASIS, BOOST, CAMPAIGN, appliesTo } from "../../domain/campaigns.js";
 import { companyOf } from "../../domain/projects.js";
 import HelpLabel from "../Help.jsx";
 import {
@@ -50,7 +50,7 @@ const blankDraft = (preset, now) => ({
   // What a bonus is for: a task bonus (kept with the project, or for the
   // company) or a rate boost, which is always kept in the campaigns list.
   type: preset.rate ? CAMPAIGN.RATE : CAMPAIGN.TASK, applies: "project",
-  mode: BOOST.REPLACE, zone: "local", starts: stampOf(now, "local"), ends: "",
+  mode: BOOST.REPLACE, basis: BASIS.WORKED, zone: "local", starts: stampOf(now, "local"), ends: "",
 });
 
 /** "This project" or "All <Company> projects" for a new bonus. */
@@ -99,7 +99,7 @@ export default function BonusCampaigns({
     later: Number(draft.later), from: draft.from || null, until: draft.until || null,
   }) : null;
   const boost = draft && !problem && isRate ? {
-    kind: CAMPAIGN.RATE, name: draft.name.trim() || "Rate boost", amount, mode: draft.mode,
+    kind: CAMPAIGN.RATE, name: draft.name.trim() || "Rate boost", amount, mode: draft.mode, basis: draft.basis,
     currency: project?.currency ?? currency, from, until, zone: draft.zone, scope,
   } : null;
   const ready = Boolean(isRate ? boost : preview);
@@ -281,6 +281,19 @@ export default function BonusCampaigns({
       {draft && isRate && (
         <div className="bonus-form">
           {company && <AppliesTo draft={draft} set={set} company={company} />}
+          {/* Platforms announce both: a rate for the time worked during the
+              offer, or for the tasks handed in during it. */}
+          <label className="field">
+            <span className="eyebrow">Counts</span>
+            <select className="inp" aria-label="Boost counts" value={draft.basis}
+                    onChange={(e) => set({ basis: e.target.value })}>
+              <option value={BASIS.WORKED}>Hours worked while it runs</option>
+              <option value={BASIS.SUBMITTED}>Tasks handed in while it runs</option>
+            </select>
+          </label>
+          {draft.basis === BASIS.SUBMITTED && (
+            <div className="hint">Every hour of a task handed in while it runs gets the boost, whenever it was worked. Until it is handed in, a task is paid its normal rate.</div>
+          )}
           <div className="pair">
             <label className="field">
               <span className="eyebrow">Rate</span>
