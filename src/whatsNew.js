@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.18.0",
+    at: "2026-12-16",
+    news: [
+      ["Rate boosts", "In a project's settings, add a rate boost: a higher or extra hourly rate between two dates, in your time or UTC. Every figure pays it, and the timer shows it while it counts."],
+      ["Bonuses for a whole company", "A rate boost or a task bonus can apply to one project or to every project of its company."],
+      ["The Campaigns tab", "See every campaign, what it has brought in and how long it has left. Manage leaves a day, a task or a project out of a bonus without touching its hours."],
+    ],
+  },
+  {
     version: "1.17.4",
     at: "2026-12-16",
     news: [

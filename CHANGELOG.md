@@ -7,6 +7,21 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.18.0] — 2026-12-16
+
+### Added
+
+- **Rate boosts**: a boosted ("replace with") or added hourly rate for the
+  time worked inside a window, entered in your time or UTC. Sittings that cross
+  the window's edges are split there, and every money figure pays it.
+- Campaigns for a **whole company**: a rate boost or a task bonus can apply to
+  every project of a company instead of one project.
+- A **Campaigns** tab in every style: active, upcoming and ended campaigns,
+  what each brought in, and countdowns. **Manage** leaves a day, a task or a
+  company's project out of a bonus; their hours and ordinary pay stay.
+- The running timer shows the rate boost counting for it, and Insights says
+  what campaigns brought in over its period.
+
 ## [1.17.4] — 2026-12-16
 
 ### Fixed
@@ -1205,7 +1220,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.17.4...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/Ahmed41022/meter/compare/v1.17.4...v1.18.0
 [1.17.4]: https://github.com/Ahmed41022/meter/compare/v1.17.3...v1.17.4
 [1.17.3]: https://github.com/Ahmed41022/meter/compare/v1.17.2...v1.17.3
 [1.17.2]: https://github.com/Ahmed41022/meter/compare/v1.17.1...v1.17.2
