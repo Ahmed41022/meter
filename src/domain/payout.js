@@ -97,6 +97,7 @@ import { isBilled, sessionCents } from "./sessions.js";
 import { fold, isOffClock } from "./projects.js";
 import { tasksFor } from "./tasks.js";
 import { pricer } from "./terms.js";
+import { liveCampaigns } from "./campaigns.js";
 import { TASK, taskState } from "./taskState.js";
 import {
   COMPLETION_PART, EARNING, isCancelled, isPending, partOf, paysOnAcceptance, tasksOf,
@@ -109,9 +110,9 @@ import { shiftPayday } from "./bonuses.js";
  *  valued at, time over a limit at its share. Idle time is left out, as it
  *  is from every earnings figure, and so is work a rejection cancelled —
  *  there is no payday for money that is never coming. */
-const hourlyCents = (byTask, project, taskId, now) => {
+const hourlyCents = (byTask, project, taskId, now, campaigns = []) => {
   const mine = byTask.get(`${project.id}|${taskId}`) ?? [];
-  const price = pricer([project], mine);
+  const price = pricer([project], mine, campaigns);
   return mine
     .filter((s) => isBilled(s) && !isCancelled(s))
     .reduce((total, s) => total + sessionCents(s, -Infinity, Infinity, now, price), 0);
@@ -362,7 +363,7 @@ export const forecastRows = (state, now, settled = false) => {
        */
       if (!rejected && (task.hoursReceived === true) === settled) {
         const hoursPay = isDay(task.hoursPayday) ? paydayOn(rule, task.hoursPayday) : pay;
-        add(hoursPay, currency, "hours", hourlyCents(byTask, project, task.id, now), null,
+        add(hoursPay, currency, "hours", hourlyCents(byTask, project, task.id, now, liveCampaigns(state)), null,
             dayOrNull(task.hoursReceivedOn));
       }
       // Only lines naming this task alone. A reward shared across many tasks

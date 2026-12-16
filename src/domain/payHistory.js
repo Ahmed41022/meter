@@ -67,6 +67,7 @@ import { isBilled, sessionCents } from "./sessions.js";
 import { tasksFor } from "./tasks.js";
 import { taskState } from "./taskState.js";
 import { pricer } from "./terms.js";
+import { liveCampaigns } from "./campaigns.js";
 import { isCancelled, isPending, partOf, tasksOf } from "./earnings.js";
 
 export const STATUS = {
@@ -244,7 +245,7 @@ const addWorkedLines = (state, now, index, base, clocks) => {
     // and every other task's by the forecast, so nothing is counted twice.
     const open = (taskId) => !taskId || !tasks.has(taskId) || taskState(tasks.get(taskId)) === null;
     const mine = (sessionsOf.get(project.id) ?? []).filter((s) => open(s.taskId));
-    const price = pricer([project], mine);
+    const price = pricer([project], mine, liveCampaigns(state));
 
     const add = (at, currency, line) => {
       const pay = paydayThrough(history, rule, at);

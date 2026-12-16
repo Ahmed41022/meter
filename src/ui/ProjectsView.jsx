@@ -31,7 +31,7 @@ export { CURRENCIES } from "./NewProject.jsx";
  * them.
  */
 export default function ProjectsView({
-  scope = "work", projects, sessions, earnings = [], objectives = [], now,
+  scope = "work", projects, sessions, campaigns = [], earnings = [], objectives = [], now,
   defaultSort = "added", onOpen, onAdd, allProjects = null, companies = [],
   pay = null, blocksStart = null, onStart = null, onStop = null,
 }) {
@@ -56,7 +56,7 @@ export default function ProjectsView({
 
   // What a sitting came to: its rate, and a share of it for time over its
   // task's limit, as every other screen values it.
-  const price = useMemo(() => pricer(projects, sessions), [projects, sessions]);
+  const price = useMemo(() => pricer(projects, sessions, campaigns), [projects, sessions, campaigns]);
   const whole = (s) => sessionCents(s, -Infinity, Infinity, now, price);
 
   // Money is summed per currency — adding EGP to USD would be a lie. There is

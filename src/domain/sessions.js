@@ -33,10 +33,12 @@ const msIn = (session, from, to, now) =>
 export const sessionCents = (session, from, to, now, rateOf = (s) => s.rate) => {
   const rate = rateOf(session);
   const limit = rateOf.limit?.(session);
-  if (!limit) return earningsCents(rate, msIn(session, from, to, now));
+  // What a rate boost adds for the time inside its window (campaigns.js).
+  const boost = rateOf.boostCents?.(session, from, to, now, limit ?? null) ?? 0;
+  if (!limit) return earningsCents(rate, msIn(session, from, to, now)) + boost;
   const full = msIn(session, from, Math.min(to, limit.at), now);
   const over = msIn(session, Math.max(from, limit.at), to, now);
-  return earningsCents(rate, full) + earningsCents(rate * limit.factor, over);
+  return earningsCents(rate, full) + earningsCents(rate * limit.factor, over) + boost;
 };
 
 /** How much of a session's time inside [from, to) was over its task's limit. */

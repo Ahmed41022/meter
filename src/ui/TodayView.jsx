@@ -79,14 +79,14 @@ const daySum = (totals, nothing = "", shown = null, fmt = money) => {
  * nor money and must not reach a heading that says what a day came to.
  */
 export default function TodayView({
-  projects, sessions, earnings, now, blocksStart, onStart, onOpen, onShowSession,
+  projects, sessions, campaigns = [], earnings, now, blocksStart, onStart, onOpen, onShowSession,
   goals = [], goalCtx, goalActions, todos = [], onAddTodo, onToggleTodo, onEditTodo, onRemoveTodo, onClearDone,
 }) {
   const [shown, setShown] = useState(STEP);
 
   // The rate each session is valued at, and a share of it for time over its
   // task's limit — the same answer the Overview gets.
-  const rateOf = pricer(projects, sessions);
+  const rateOf = pricer(projects, sessions, campaigns);
   const nameOf = (id) => projects.find((p) => p.id === id) ?? null;
 
   // Only what can start without ending a meter that is going: a row of one-click

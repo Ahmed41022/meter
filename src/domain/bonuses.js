@@ -47,8 +47,11 @@ export const normaliseBonus = (bonus) => {
   const from = isDay(bonus.from) ? bonus.from : null;
   const until = isDay(bonus.until) ? bonus.until : null;
   if (from && until && until < from) return null;
+  // Tasks left out of it ("projectId|taskId", campaigns.js), kept only where any are.
+  const offTasks = Array.isArray(bonus.offTasks) ? [...new Set(bonus.offTasks.map(String))] : [];
   return {
     id: String(bonus.id), name: String(bonus.name ?? "").trim(), amount, per, on, later, from, until,
+    ...(offTasks.length ? { offTasks } : {}),
   };
 };
 

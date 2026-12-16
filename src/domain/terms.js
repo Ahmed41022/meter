@@ -1,3 +1,4 @@
+import { boostCents, boostsFor } from "./campaigns.js";
 import { isBilled, isIdle, overLimitMs, sessionCents } from "./sessions.js";
 import { findTask, rateFor } from "./tasks.js";
 import { isUnpaidSession, taskState } from "./taskState.js";
@@ -97,9 +98,10 @@ export const crossingAt = (sessions, limitMs) => {
  * `rateOf.limit(s)` the same only once it has — what `sessionCents` splits
  * at. Each task's line is worked out once, the first time it is asked for.
  */
-export const pricer = (projects, sessions) => {
+export const pricer = (projects, sessions, campaigns = []) => {
   const byId = new Map((projects ?? []).map((p) => [p.id, p]));
   const lines = new Map();
+  const boosts = new Map();
   const rateOf = (s) => {
     const project = byId.get(s.projectId);
     return project ? rateFor(project, s) : s.rate;
@@ -123,6 +125,19 @@ export const pricer = (projects, sessions) => {
   rateOf.limit = (s) => {
     const terms = rateOf.terms(s);
     return terms && terms.at !== null ? terms : null;
+  };
+  /**
+   * What rate boosts (campaigns.js) add to a sitting's time in [from, to), in
+   * cents: `sessionCents` adds it to what the rate comes to. `campaigns` is
+   * the ledger's live campaigns (liveCampaigns); without them there are none.
+   */
+  rateOf.boostCents = (s, from, to, now, limit = null) => {
+    if (!campaigns?.length) return 0;
+    const project = byId.get(s.projectId);
+    if (!project) return 0;
+    if (!boosts.has(project.id)) boosts.set(project.id, boostsFor(campaigns, project));
+    const mine = boosts.get(project.id);
+    return mine.length ? boostCents(mine, s, project, rateOf(s), from, to, now, limit) : 0;
   };
   return rateOf;
 };

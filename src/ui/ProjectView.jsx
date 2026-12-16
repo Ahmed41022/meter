@@ -21,7 +21,7 @@ import Objectives from "./Objectives.jsx";
 import Earnings from "./Earnings.jsx";
 
 export default function ProjectView({
-  project, sessions, idleSessions, current, now, endsAt = 0, breakMs = breakMsOf(),
+  project, sessions, idleSessions, current, now, endsAt = 0, breakMs = breakMsOf(), campaigns = [],
   onStart, onPause, onResume, onStop, onSettle, onDeleteSession, onPatch, onDeleteProject,
   onSetTerms, onSetOwnLimit, onSetOwnMinimum,
   onAssign, onSaveTask, onDeleteTask, onCorrect, onRevertCorrection, onSetSessionsUnpaid,
@@ -93,7 +93,7 @@ export default function ProjectView({
   // The rate each sitting is valued at, and a share of it for time over its
   // task's limit. Every money figure on the page asks this, so none of them
   // can disagree with the Overview about what a sitting came to.
-  const price = pricer([project], [...sessions, ...idleSessions]);
+  const price = pricer([project], [...sessions, ...idleSessions], campaigns);
   const whole = (s) => sessionCents(s, -Infinity, Infinity, now, price);
   /**
    * The session the meter is in: every task it moved between since it was

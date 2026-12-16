@@ -62,6 +62,8 @@ import { useSwitchShortcuts } from "./app/useSwitchShortcuts.js";
 import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
 import { uid } from "./app/shared.js";
 import { breakMsOf, stopWorkSession, workSession } from "../domain/workSession.js";
+import { liveCampaigns } from "../domain/campaigns.js";
+import { campaignActions } from "./app/campaignActions.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
 import { boardActions } from "./app/boardActions.js";
@@ -256,10 +258,14 @@ export default function App({ store: injectedStore }) {
   const [payoutsAsked, setPayoutsAsked] = useState(() => loadSetting(SETTING.PAYOUTS_ASKED) === "1");
   const [laterDay, setLaterDay] = useState(() => loadSetting(SETTING.PAYOUT_LATER));
 
+  // Bonus campaigns (domain/campaigns.js): rate boosts are part of what every
+  // sitting is priced at, so they go to every pricer.
+  const campaigns = useMemo(() => liveCampaigns({ campaigns: state.campaigns }), [state.campaigns]);
   const price = useMemo(
-    () => pricer(liveProjects(state.projects), liveSessions(state.sessions)),
-    [state.projects, state.sessions],
+    () => pricer(liveProjects(state.projects), liveSessions(state.sessions), campaigns),
+    [state.projects, state.sessions, campaigns],
   );
+  const campaignActs = campaignActions({ commit, flash, stateRef });
   useOverLimit({ state, now, price, device, flash });
 
   /** The goals for work, and what they are read from: the same live records the
@@ -454,6 +460,8 @@ export default function App({ store: injectedStore }) {
    */
   const ui = {
     state, projects, project, tab, setTab, now, pay, paidTasks, goals, goalCtx, price, meters, theme,
+    // Bonus campaigns, live, and what can be done to them (app/campaignActions.js).
+    campaigns, campaignActions: campaignActs,
     device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
     openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },
@@ -569,6 +577,7 @@ export default function App({ store: injectedStore }) {
              rate, and Save would write them onto the second. */
           key={project.id}
           project={project} current={current} now={now} endsAt={endsAt} breakMs={breakMs} paidTasks={paidTasks}
+          campaigns={campaigns} campaignActions={campaignActs}
           meter={meter} openMeters={openMeters} onShowMeter={setShownMeter} onSwitch={switchMeter}
           takenTasks={tasksGoing(state.sessions, project.id)}
           takenByOthers={tasksGoing(state.sessions, project.id, current?.id ?? null)}
@@ -599,7 +608,7 @@ export default function App({ store: injectedStore }) {
       ),
       today: () => (
         <TodayView
-          projects={projects}
+          projects={projects} campaigns={campaigns}
           sessions={liveSessions(state.sessions)}
           earnings={liveEarnings(state)}
           now={now} blocksStart={blocksStart}
@@ -614,7 +623,7 @@ export default function App({ store: injectedStore }) {
       ),
       overview: () => (
         <DashboardView
-          projects={projects}
+          projects={projects} campaigns={campaigns}
           /* Both kinds: the dashboard reports idle time beside billed, and
              `performanceIn` is what keeps the two apart. */
           sessions={liveSessions(state.sessions)}
@@ -709,7 +718,7 @@ export default function App({ store: injectedStore }) {
       /** Work or Life: the project cards of one kind. */
       projects: (scope) => (
         <ProjectsView
-          scope={scope}
+          scope={scope} campaigns={campaigns}
           projects={scope === "life" ? offClockProjects(projects) : workProjects(projects)}
           sessions={scope === "life"
             ? liveSessions(state.sessions)

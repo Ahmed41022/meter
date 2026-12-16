@@ -18,6 +18,7 @@ import { taskLabel } from "./tasks.js";
 import { formatShortDuration } from "./money.js";
 import { isBilled, overLimitMs, sessionCents } from "./sessions.js";
 import { pricer } from "./terms.js";
+import { liveCampaigns } from "./campaigns.js";
 import { isCancelled, payStateOf, tasksOf } from "./earnings.js";
 import { companyOf, isOffClock } from "./projects.js";
 
@@ -105,7 +106,7 @@ export const toCsv = (state, now) => {
   const projects = state?.projects ?? [];
   const byId = Object.fromEntries(projects.map((p) => [p.id, p]));
   const rows = [];
-  const price = pricer(projects, (state?.sessions ?? []).filter((s) => !s.deletedAt));
+  const price = pricer(projects, (state?.sessions ?? []).filter((s) => !s.deletedAt), liveCampaigns(state));
 
   for (const s of state?.sessions ?? []) {
     if (s.deletedAt) continue;

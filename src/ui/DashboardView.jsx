@@ -38,7 +38,7 @@ import { calendarFor, earliestOf, targetsFor } from "./dashboard/model.js";
  * past midnight is counted in both days for exactly the minutes it spent in each.
  */
 export default function DashboardView({
-  projects, sessions, earnings = [], objectives = [], defaultPeriod = "last", defaultProjectSort = "time", defaultCompanySort = "earned", now, today,
+  projects, sessions, campaigns = [], earnings = [], objectives = [], defaultPeriod = "last", defaultProjectSort = "time", defaultCompanySort = "earned", now, today,
   onOpenProject, onToggleObjective, pastUnanswered = false, onOpenPayments, goals = [], goalCtx = null, endsAt = 0,
 }) {
   const fx = useMoney();
@@ -68,7 +68,7 @@ export default function DashboardView({
   /** Which rate values a session is the caller's question, and the answer is a
    *  task override when there is one, and a share of it for time over a task's
    *  limit. Rebuilt only when the projects or the sessions change. */
-  const rateOf = useMemo(() => pricer(projects, sessions), [projects, sessions]);
+  const rateOf = useMemo(() => pricer(projects, sessions, campaigns), [projects, sessions, campaigns]);
 
   const view = useMemo(() => {
     const earliest = firstRecord(sessions, earnings);

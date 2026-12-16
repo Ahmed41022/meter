@@ -47,8 +47,9 @@ import { isBilled, stopSession } from "./sessions.js";
 import { findTask, taskLabel } from "./tasks.js";
 import { overLimitFor } from "./terms.js";
 import { dayOnClock, payPeriodFor } from "./payPeriod.js";
+import { CAMPAIGN, appliesTo, liveCampaigns, taskKey } from "./campaigns.js";
 import {
-  BONUS_ON, bonusCents, bonusName, bonusesAt, bonusesOf, completionPrice, runsOn,
+  BONUS_ON, bonusCents, bonusName, bonusesOf, completionPrice, runsOn,
 } from "./bonuses.js";
 import {
   TASK, isAccepted, isOpenTask, isRejected, isUnpaidSession, isUnpaidTask, setTaskStateMany, taskState,
@@ -127,6 +128,27 @@ const paidMsOf = (state, owner, taskId, now) => {
   return over ? billedMs - over.ms + over.ms * over.factor : billedMs;
 };
 
+/**
+ * The task campaigns a project pays: its own (bonuses.js), and its company's
+ * (campaigns.js), in one shape. A company's carries the tasks left out of it,
+ * as a project's own can.
+ */
+const campaignsOf = (state, owner) => [
+  ...bonusesOf(owner),
+  ...liveCampaigns(state).filter((c) => c.kind === CAMPAIGN.TASK && appliesTo(c, owner)).map((c) => ({
+    id: c.id, name: c.name, amount: c.amount, per: c.per, on: c.on, later: c.later,
+    from: c.from, until: c.until, offTasks: c.offTasks, company: true,
+  })),
+];
+/** Whether a task was left out of a campaign. */
+const leftOut = (bonus, owner, taskId) => (bonus.offTasks ?? []).includes(taskKey(owner.id, taskId));
+/** The campaigns paying for `on` at the instant `at`, on the client's clock,
+ *  that this task was not left out of. */
+const campaignsAt = (state, owner, taskId, rule, on, at) => {
+  const day = dayOnClock(rule, at);
+  return campaignsOf(state, owner).filter((b) => b.on === on && runsOn(b, day) && !leftOut(b, owner, taskId));
+};
+
 /** One line written for a campaign, for one task. */
 const campaignLine = (owner, taskId, bonus, cents) => ({
   cents, kind: EARNING.BONUS, taskIds: [taskId], status: PAY.PAID,
@@ -151,7 +173,7 @@ const completeTask = (state, owner, taskId, at, now, nextId, rule) => {
   const price = completionPrice(owner);
   const [keep, ...extra] = priceLines(next.earnings, taskId);
   const paidMs = paidMsOf(next, owner, taskId, now);
-  const campaigns = new Map(bonusesOf(owner).map((b) => [b.id, b]));
+  const campaigns = new Map(campaignsOf(next, owner).map((b) => [b.id, b]));
   const gone = new Set(extra.map((e) => e.id));
   const paid = [];
   const fresh = new Map();
@@ -191,7 +213,7 @@ const completeTask = (state, owner, taskId, at, now, nextId, rule) => {
       onCompletion: true, note: `${COMPLETED}${taskLabel(owner, taskId)}`,
     }, at, nextId());
   }
-  for (const bonus of bonusesAt(owner, rule, BONUS_ON.COMPLETION, at)) {
+  for (const bonus of campaignsAt(next, owner, taskId, rule, BONUS_ON.COMPLETION, at)) {
     if (had.has(bonus.id)) continue;
     const cents = bonusCents(bonus, paidMs);
     if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), at, nextId());
@@ -208,7 +230,7 @@ const rewardAcceptance = (state, owner, taskId, at, now, nextId, rule) => {
   if (unpaidHere(owner, taskId)) return state;
   let next = state;
   const had = new Set(soleRewardsFor(next.earnings, taskId).map((e) => e.bonusId).filter(Boolean));
-  const running = bonusesAt(owner, rule, BONUS_ON.ACCEPTANCE, at).filter((b) => !had.has(b.id));
+  const running = campaignsAt(next, owner, taskId, rule, BONUS_ON.ACCEPTANCE, at).filter((b) => !had.has(b.id));
   if (running.length === 0) return next;
   const paidMs = paidMsOf(next, owner, taskId, now);
   for (const bonus of running) {
@@ -588,11 +610,11 @@ export const applyCompletionToPast = (state, projectId, now, nextId) => {
  */
 export const bonusMissedBy = (state, project, bonusId) => {
   const owner = liveProject(state, project);
-  const bonus = bonusesOf(owner).find((b) => b.id === bonusId);
+  const bonus = campaignsOf(state, owner).find((b) => b.id === bonusId);
   if (!bonus) return [];
   const rule = payPeriodFor(state, owner);
   return (owner.tasks ?? []).filter((task) => {
-    if (task.deletedAt || isUnpaidTask(task)) return false;
+    if (task.deletedAt || isUnpaidTask(task) || leftOut(bonus, owner, task.id)) return false;
     const when = bonus.on === BONUS_ON.COMPLETION
       ? (isOpenTask(task) ? null : task.submittedAt ?? task.stateAt)
       : (isAccepted(task) ? task.stateAt : null);
@@ -605,7 +627,7 @@ export const bonusMissedBy = (state, project, bonusId) => {
  *  task got there, so it lands on the payday it would have. */
 export const applyBonusToPast = (state, project, bonusId, now, nextId) => {
   const owner = liveProject(state, project);
-  const bonus = bonusesOf(owner).find((b) => b.id === bonusId);
+  const bonus = campaignsOf(state, owner).find((b) => b.id === bonusId);
   if (!bonus) return state;
   let next = state;
   for (const taskId of bonusMissedBy(state, owner, bonusId)) {
@@ -615,6 +637,41 @@ export const applyBonusToPast = (state, project, bonusId, now, nextId) => {
     if (cents > 0) next = addEarning(next, owner, campaignLine(owner, taskId, bonus, cents), when, nextId());
   }
   return next;
+};
+
+/**
+ * Count a task for a task campaign again (`on`), or leave it out: its line for
+ * the campaign is deleted (soft, like every line), and it gets none again
+ * until it is counted. Counted again, it is paid the campaign as if it had
+ * never been left out. For a project's own campaign or its company's.
+ */
+export const setTaskInCampaign = (state, project, bonusId, taskId, on, now, nextId) => {
+  const owner = liveProject(state, project);
+  const key = taskKey(owner.id, taskId);
+  const flip = (values) => {
+    const rest = (values ?? []).filter((v) => v !== key);
+    return on ? rest : [...rest, key];
+  };
+  let next;
+  if ((owner.bonuses ?? []).some((b) => b.id === bonusId)) {
+    next = {
+      ...state,
+      projects: state.projects.map((p) => (p.id !== owner.id ? p : {
+        ...p, bonuses: p.bonuses.map((b) => (b.id === bonusId ? { ...b, offTasks: flip(b.offTasks) } : b)),
+      })),
+    };
+  } else if ((state.campaigns ?? []).some((c) => c.id === bonusId && !c.deletedAt)) {
+    next = {
+      ...state,
+      campaigns: state.campaigns.map((c) => (c.id === bonusId ? { ...c, offTasks: flip(c.offTasks) } : c)),
+    };
+  } else return state;
+  if (on) return applyBonusToPast(next, liveProject(next, owner), bonusId, now, nextId);
+  return {
+    ...next,
+    earnings: (next.earnings ?? []).map((e) => (!e.deletedAt && e.bonusId === bonusId
+      && (e.taskIds ?? []).length === 1 && e.taskIds[0] === taskId ? { ...e, deletedAt: now } : e)),
+  };
 };
 
 /* ── unpaid work ──────────────────────────────────────────────────────────── */
@@ -706,7 +763,7 @@ export const setSessionsUnpaid = (state, sessionIds, unpaid, now) => {
       next = repriceReward(next, owner, taskId, billedMsForTask(next, projectId, taskId, now), own, now, keep.at, over);
     }
     const paidMs = paidMsOf(next, owner, taskId, now);
-    const campaigns = new Map(bonusesOf(owner).map((b) => [b.id, b]));
+    const campaigns = new Map(campaignsOf(next, owner).map((b) => [b.id, b]));
     const mine = new Set(soleRewardsFor(next.earnings ?? [], taskId).map((e) => e.id));
     next = {
       ...next,
