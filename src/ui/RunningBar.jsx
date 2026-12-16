@@ -8,7 +8,7 @@ import { wordsFor } from "./words.js";
 import { isIdle } from "../domain/sessions.js";
 import { isCancelled, isPieceOnly } from "../domain/earnings.js";
 import { breakMsOf, workSession } from "../domain/workSession.js";
-import BoostBadge from "./BoostBadge.jsx";
+import BoostBadge, { BoostBar } from "./BoostBadge.jsx";
 import { boostNow } from "../domain/campaigns.js";
 import { countdownMs, hoursText, minimumOf } from "../domain/minimum.js";
 
@@ -54,6 +54,10 @@ export default function RunningBar({
   const terms = showMoney ? price.terms?.(session) : null;
   // A rate boost counting for this sitting right now (campaigns.js).
   const boost = showMoney ? boostNow(campaigns, project, session, price(session), now) : null;
+  // What the boost has added to this work session so far, for the big card.
+  const extra = boost && card && spell && price.boostCents
+    ? spell.sittings.filter((s) => !isIdle(s)).reduce((sum, s) => sum + price.boostCents(s, spell.from ?? -Infinity, now, now, price.limit?.(s) ?? null), 0)
+    : 0;
   // The words in `more` go on a phone, where the strip has no room for them.
   // Moving the meter to another task: a row in the big card, a menu in the
   // strip. Not on a project that takes no more time, and the Alt keys are only
@@ -68,7 +72,7 @@ export default function RunningBar({
 
   return (
     <div className={"runbar" + (idling ? " idling" : "") + (background ? " behind" : "")
-      + (several || least ? " tall" : "") + (card ? " card" : "")}>
+      + (several || least ? " tall" : "") + (card ? " card" : "") + (boost ? " boosted" : "")}>
       <span className="runbar-dot" aria-hidden="true" />
       <button className="runbar-what" onClick={() => onOpen(project.id)}>
         <span className="runbar-name">{project.name}</span>
@@ -88,12 +92,15 @@ export default function RunningBar({
       {showMoney && (
         <span className="runbar-amt">
           {formatMoney(spell ? spell.cents : 0, session.currency)}
+          {extra > 0 && <span className="runbar-extra"> · +{formatMoney(extra, session.currency)} from the boost</span>}
         </span>
       )}
       {limitTag && (
         <span className={"runbar-limit" + (terms.at > now ? "" : " over")}>{limitTag}</span>
       )}
-      {boost && <BoostBadge boost={boost} currency={session.currency} className="runbar-tag runbar-boost" compact={!card} />}
+      {boost && <BoostBadge boost={boost} currency={session.currency} className="runbar-tag runbar-boost" compact={!card}
+                            withLeft={!card || boost.leftMs === null} />}
+      {card && <BoostBar boost={boost} />}
       {idling && <span className="runbar-tag">idle</span>}
       {/* A task whose clock ticks beside the one being worked. */}
       {background && (

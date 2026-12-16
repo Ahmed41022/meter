@@ -84,6 +84,8 @@ ${M}[data-look][data-motion="subtle"]{--m-fast:100ms;--m-mid:160ms;--m-slow:240m
 
 @keyframes m-fade{from{opacity:0;}}
 @keyframes m-name{0%,30%{opacity:0;}}
+@keyframes m-beat{0%,100%{scale:1;}50%{scale:1.35;}}
+@keyframes m-ring{from{stroke-dasharray:0 200;}}
 @keyframes m-in{from{opacity:0;translate:0 var(--m-rise);}}
 @keyframes m-drop{from{opacity:0;translate:0 calc(var(--m-rise) * -.6);}}
 @keyframes m-pop{from{opacity:0;scale:var(--m-scale);}}
@@ -132,7 +134,7 @@ ${M} .face{transition:background-color var(--m-slow) var(--m-ease),box-shadow va
 /* ── progress: bars fill from empty, and a target met glows once ───────── */
 ${M} .bar-fill{transform-origin:left center;animation:m-grow var(--m-slow) var(--m-ease) backwards;}
 ${M} .bar-fill.done{animation:m-grow var(--m-slow) var(--m-ease) backwards, m-glow 1.1s ease-out 1;}
-${M} .cmp-target.is-reached .bar{animation:m-glow 1.1s ease-out 1;border-radius:999px;}
+${M} .cmp-target.is-reached .cmp-ring{animation:m-glow 1.1s ease-out 1;border-radius:999px;}
 
 /* ── each style's own touches ──────────────────────────────────────────── */
 /* Pocket: the running card breathes. */
@@ -147,6 +149,13 @@ ${M}[data-look="pocket"] .pk-navbtn > svg, ${M}[data-look="pocket"] .pk-sidetogg
 ${M}[data-look="pocket"] .pk-side{transition:box-shadow var(--m-mid) ease,border-radius var(--m-mid) ease;}
 ${M}[data-look="pocket"] .pk .pk-navword, ${M}[data-look="pocket"] .pk .pk-logo-word{animation:m-fade var(--m-mid) ease-out backwards;}
 ${M}[data-look="pocket"] .pk.pk-wide .pk-navword, ${M}[data-look="pocket"] .pk.pk-wide .pk-logo-word{animation:m-name var(--m-mid) ease-out backwards;}
+/* The gold dot on the Bonuses tab beats gently while a boost runs; it
+   follows its icon as Pocket's rail opens. */
+${M} .live-dot{animation:m-beat 2.4s ease-in-out infinite;}
+${M}[data-motion="subtle"] .live-dot{animation:none;}
+${M}[data-look="pocket"] .pk-navbtn .live-dot{transition:translate var(--m-mid) var(--m-ease);}
+/* A target's ring fills from empty when its card comes in. */
+${M} .cmp-ring-fill{animation:m-ring var(--m-slow) var(--m-ease) backwards;}
 /* Console: the path in the bar is typed. */
 ${M}[data-look="console"] .cs-crumb{animation:m-type var(--m-slow) steps(18,end) backwards;}
 ${M}[data-look="console"][data-motion="subtle"] .cs-crumb{animation:m-fade var(--m-mid) ease-out backwards;}

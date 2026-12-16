@@ -95,7 +95,7 @@ export function taskActions({ commit, flash, stateRef, project }) {
       const campaigns = (stateRef.current.earnings ?? [])
         .filter((e) => !before.has(e.id) && e.bonusId && !e.deletedAt);
       const fromCampaigns = campaigns.length === 0 ? ""
-        : ` ${formatMoney(campaigns.reduce((a, e) => a + e.cents, 0), project.currency)} in campaign bonuses${
+        : ` ${formatMoney(campaigns.reduce((a, e) => a + e.cents, 0), project.currency)} in bonuses${
           campaigns.some((e) => e.later > 0) ? ", some on a later payday" : ""}.`;
       const extra = bonus && answer === TASK.ACCEPTED
         ? ` A ${formatMoney(bonus.cents, project.currency)} bonus${one ? "" : " each"} ${

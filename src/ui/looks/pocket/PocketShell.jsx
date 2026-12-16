@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import LiveDot, { liveTitle } from "../../LiveDot.jsx";
 import Wallet from "./Wallet.jsx";
 import Tasks from "./Tasks.jsx";
 import MeterMark from "../MeterMark.jsx";
@@ -24,7 +25,7 @@ const ICON = {
   tasks: <><path d="M9 6h11M9 12h11M9 18h11" /><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2" /></>,
   payments: <><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2M3 10h18" /></>,
   overview: <path d="M3 12h4l3-8 4 16 3-8h4" />,
-  campaigns: <><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z" /><path d="M15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></>,
+  campaigns: <><ellipse cx="9" cy="7" rx="6" ry="3" /><path d="M3 7v4c0 1.7 2.7 3 6 3s6-1.3 6-3V7" /><path d="M3 11v4c0 1.7 2.7 3 6 3 1 0 1.9-.1 2.7-.3" /><path d="M18 13v8M14 17h8" /></>,
   life: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" /></>,
   more: <><circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" /></>,
@@ -42,7 +43,7 @@ const HOVER_OPEN_MS = 180;
 const Icon = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true">{ICON[k]}</svg>;
 
 const TABS = [
-  ["today", "Now"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Campaigns"], ["overview", "Insights"],
+  ["today", "Now"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Bonuses"], ["overview", "Insights"],
   ["life", "Life"], ["settings", "Settings"],
 ];
 /** On a phone the rest sit behind More. */
@@ -128,7 +129,7 @@ const HELLO = {
   tasks: ["Tasks", "Where each one stands"],
   life: ["Life", "Time just for you"],
   payments: ["Money", "Coming your way"],
-  campaigns: ["Campaigns", "Boosts and bonuses"],
+  campaigns: ["Bonuses", "Boosts, task bonuses and targets"],
   overview: ["Insights", "How it's going"],
   settings: ["Settings", "Make it yours"],
 };
@@ -201,8 +202,9 @@ export default function PocketShell({ ui }) {
           <nav className="pk-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}
-                      className={"pk-navbtn" + (tab === key ? " on" : "")} title={label} onClick={() => go(key)}>
+                      className={"pk-navbtn" + (tab === key ? " on" : "")} title={liveTitle(key, label, ui.boostLive)} onClick={() => go(key)}>
                 <Icon k={key} /><span className="pk-navword">{label}</span>
+                {key === "campaigns" && ui.boostLive && <LiveDot />}
               </button>
             ))}
           </nav>
@@ -256,6 +258,7 @@ export default function PocketShell({ ui }) {
         <button className={"pk-barbtn" + (more || !BAR.includes(tab) ? " on" : "")}
                 aria-expanded={more} onClick={() => setMore((m) => !m)}>
           <Icon k="more" />{!BAR.includes(tab) && !more ? TABS.find(([k]) => k === tab)[1] : "More"}
+          {ui.boostLive && <LiveDot />}
         </button>
       </nav>
       {more && (
@@ -266,6 +269,7 @@ export default function PocketShell({ ui }) {
               <button key={key} role="menuitem" className={"pk-moreitem" + (tab === key ? " on" : "")}
                       onClick={() => go(key)}>
                 <Icon k={key} />{label}
+                {key === "campaigns" && ui.boostLive && <LiveDot />}
               </button>
             ))}
           </div>

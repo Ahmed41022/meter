@@ -108,7 +108,7 @@ describe("the Payments tab", () => {
     const dom = await open();
     const d = dom.window.document;
     expect(text(d.querySelectorAll(".tabs [role=tab]")))
-      .toEqual(["Today", "Overview", "Payments", "Campaigns", "Work", "Tasks", "Life", "Settings"]);
+      .toEqual(["Today", "Overview", "Payments", "Bonuses", "Work", "Tasks", "Life", "Settings"]);
     expect(d.querySelector("[role=tab][aria-selected=true]").textContent).toBe("Payments");
     const heads = text(d.querySelectorAll(".sec-head .eyebrow"));
     expect(heads.findIndex((h) => /Upcoming payments/.test(h)))

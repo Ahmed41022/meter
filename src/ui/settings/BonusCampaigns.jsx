@@ -269,7 +269,7 @@ export default function BonusCampaigns({
           </div>
           <label className="field">
             <span className="eyebrow">Name</span>
-            <input className="inp" placeholder="optional, such as December campaign" value={draft.name}
+            <input className="inp" placeholder="optional, such as December boost" value={draft.name}
                    aria-label="Bonus name" onKeyDown={enter}
                    onChange={(e) => set({ name: e.target.value })} />
           </label>
@@ -282,7 +282,7 @@ export default function BonusCampaigns({
           )}
           <div className="controls">
             <button type="button" className="btn primary" disabled={!preview} onClick={keep}>
-              {draft.id ? "Keep changes" : isCampaign ? "Add campaign" : "Add bonus"}
+              {draft.id ? "Keep changes" : "Add bonus"}
             </button>
             <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Cancel</button>
           </div>
@@ -360,7 +360,7 @@ export default function BonusCampaigns({
             A rate boost is saved the moment you add it, not with Save changes.
           </div>
           <div className="controls">
-            <button type="button" className="btn primary" disabled={!boost} onClick={keep}>Add campaign</button>
+            <button type="button" className="btn primary" disabled={!boost} onClick={keep}>Add bonus</button>
             <button type="button" className="btn ghost" onClick={() => setDraft(null)}>Cancel</button>
           </div>
         </div>
@@ -368,7 +368,7 @@ export default function BonusCampaigns({
 
       {canKeep && (reaching.length > 0 || onOpenCampaigns) && (
         <div className="camp-list">
-          {reaching.length > 0 && <div className="eyebrow" style={{ marginTop: 16 }}>Campaigns for this project</div>}
+          {reaching.length > 0 && <div className="eyebrow" style={{ marginTop: 16 }}>Bonuses for this project</div>}
           {reaching.map((c) => editingId === c.id ? (
             <EditForm key={c.id} item={c} cur={c.currency ?? project.currency}
                       projects={projects.length ? projects : [project]}
@@ -393,7 +393,7 @@ export default function BonusCampaigns({
             </div>
           ))}
           {onOpenCampaigns && (
-            <button type="button" className="linkbtn" onClick={onOpenCampaigns}>Manage in Campaigns</button>
+            <button type="button" className="linkbtn" onClick={onOpenCampaigns}>Manage in Bonuses</button>
           )}
         </div>
       )}

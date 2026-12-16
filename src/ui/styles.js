@@ -10,6 +10,7 @@ export const CSS = `
   --jade:#0F7B5A; --jade-hi:#12946B; --jade-soft:#DCEFE5; --jade-soft-hi:#CDE9DC;
   --on-jade:#FFFFFF;
   --flag:#C2493C; --flag-soft:#FBEAE7; --flag-line:#EBD7D4;
+  --boost:#E0A100; --boost-ink:#8F6200; --boost-soft:#FBF1D6;
   --amber:#A8762A; --amber-hi:#BE8930; --amber-soft:#F4EBD8; --amber-line:#E3D3B0;
   --warn-line:#E7DCC4; --warn-bg:#FDF8EC;
   --idle-face:#FCFAF5; --idle-tick:#EBDCBE;
@@ -84,6 +85,7 @@ export const CSS = `
     --jade:#18A87A; --jade-hi:#22C08D; --jade-soft:#12332A; --jade-soft-hi:#17402F;
     --on-jade:#04140E;
     --flag:#E4796A; --flag-soft:#38211E; --flag-line:#4C2B26;
+    --boost:#E8B23A; --boost-ink:#F2C14E; --boost-soft:#33290F;
     --amber:#D6A54A; --amber-hi:#E8B95E; --amber-soft:#332918; --amber-line:#4A3C22;
     --warn-line:#463A22; --warn-bg:#241E12;
     --idle-face:#1B1810; --idle-tick:#4A3C22;
@@ -107,6 +109,7 @@ export const CSS = `
   --jade:#18A87A; --jade-hi:#22C08D; --jade-soft:#12332A; --jade-soft-hi:#17402F;
   --on-jade:#04140E;
   --flag:#E4796A; --flag-soft:#38211E; --flag-line:#4C2B26;
+  --boost:#E8B23A; --boost-ink:#F2C14E; --boost-soft:#33290F;
   --amber:#D6A54A; --amber-hi:#E8B95E; --amber-soft:#332918; --amber-line:#4A3C22;
   --warn-line:#463A22; --warn-bg:#241E12;
   --idle-face:#1B1810; --idle-tick:#4A3C22;
@@ -410,6 +413,24 @@ export const CSS = `
   font-weight:600;max-width:none;flex:none;padding:2px 8px;border-radius:6px;}
 .tag.boost-tag{background:var(--jade-soft);color:var(--jade);text-transform:none;letter-spacing:.01em;margin-left:0;}
 .boost-line{margin-top:8px;}
+/* A boost running on this timer: its money in gold, what the boost has added,
+   and the boost's time running down, coral in its last hour. */
+.runbar.boosted .runbar-amt{color:var(--boost-ink);}
+.runbar.card.boosted{box-shadow:0 0 0 2px var(--boost);}
+.face.boosted{box-shadow:0 0 0 2px var(--boost);}
+.runbar-extra{font-weight:600;}
+.boost-run{flex:1 0 100%;order:6;display:grid;gap:5px;min-width:0;margin-top:2px;}
+.boost-line .boost-run{margin-top:10px;max-width:440px;}
+.boost-run-top{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);}
+.boost-run-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.boost-run-left{font-weight:600;white-space:nowrap;}
+.boost-run-bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;}
+.boost-run-fill{height:100%;border-radius:inherit;background:var(--boost);}
+.boost-run.is-ending .boost-run-fill{background:var(--flag);}
+.boost-run.is-ending .boost-run-left{color:var(--flag);}
+/* The gold dot on the Bonuses tab while a rate boost runs (LiveDot.jsx). */
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--boost);
+  margin-left:5px;vertical-align:super;flex:none;}
 .runbar-limit{font-size:11.5px;color:var(--muted);white-space:nowrap;}
 .runbar-limit.over{color:var(--flag);font-weight:600;}
 .trow-sub.over{color:var(--flag);}
@@ -1293,7 +1314,7 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .payline-tag{font-size:10.5px;color:var(--jade);white-space:nowrap;}
 .print-sheet{display:none;}
 
-/* campaigns tab (CampaignsView.jsx) */
+/* the Bonuses tab (CampaignsView.jsx) */
 .cmp-list{display:grid;gap:12px;}
 .cmp-count{font-family:var(--mono);font-size:11.5px;color:var(--muted);}
 .cmp-card{display:grid;gap:8px;min-width:0;}
@@ -1306,9 +1327,43 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .cmp-terms{font-weight:600;font-size:14.5px;overflow-wrap:anywhere;}
 .check-line{display:flex;align-items:center;gap:8px;margin:8px 0 16px;font-size:13px;color:var(--ink-2);cursor:pointer;}
 .check-line input{width:16px;height:16px;accent-color:var(--jade);margin:0;}
-.cmp-target{display:grid;gap:6px;margin:2px 0;}
-.cmp-target-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);}
-.cmp-target-pct{color:var(--muted);}
+/* A target: a ring filling up, a tick where a steady pace would be by now. */
+.cmp-target{display:flex;align-items:center;gap:14px;margin:4px 0;}
+/* Pocket and Console size every svg as an icon; the ring is a figure. */
+.mtr .cmp-target svg.cmp-ring.cmp-ring{width:72px;height:72px;flex:none;stroke:none;}
+.cmp-ring-track,.cmp-ring-fill{fill:none;stroke-width:8;}
+.cmp-ring-track{stroke:var(--line);}
+.cmp-ring-fill{stroke:var(--jade);stroke-linecap:round;}
+.cmp-target.is-reached .cmp-ring-fill{stroke:var(--boost);}
+.cmp-ring-pace{stroke:var(--flag);stroke-width:2.5;stroke-linecap:round;}
+.cmp-ring-pct{font:700 13px var(--sans);fill:var(--ink);stroke:none;}
+.cmp-target-text{display:grid;gap:2px;min-width:0;font-size:13px;}
+.cmp-target-done{font-weight:700;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;}
+.cmp-target-pace{color:var(--muted);font-weight:600;}
+.cmp-target-pace.is-ahead{color:var(--jade);}
+.cmp-target-pace.is-behind{color:var(--flag);}
+/* The week: each rate boost a band over the hours it runs, a line at now. */
+.cmp-week{margin-bottom:6px;}
+.cmp-week-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.cmp-week-step{width:28px;height:28px;border-radius:50%;border:1px solid var(--line-hi);background:var(--card);color:var(--ink-2);
+  font:600 16px/1 var(--sans);cursor:pointer;padding:0;}
+.cmp-week-step:hover{color:var(--ink);border-color:var(--ink-2);}
+.cmp-week-days{display:grid;grid-template-columns:repeat(7,1fr);font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;}
+.cmp-week-days .is-today{color:var(--ink);}
+.cmp-week-lanes{position:relative;display:grid;gap:4px;margin-top:6px;padding:6px 0;border-radius:10px;
+  background:repeating-linear-gradient(to right,var(--line-2) 0 1px,transparent 1px calc(100% / 7)),var(--raise);}
+.cmp-week-lane{position:relative;height:16px;}
+.cmp-week-band{position:absolute;top:0;bottom:0;border-radius:6px;min-width:4px;}
+.cmp-week-none{font-size:12px;color:var(--muted);text-align:center;padding:2px 0;}
+.lane-0{background:var(--boost);}
+.lane-1{background:var(--jade);}
+.lane-2{background:var(--flag);}
+.cmp-week-now{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);border-radius:2px;}
+.cmp-week-key{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px;font-size:12.5px;}
+.cmp-week-key li{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0;}
+.cmp-week-dot{width:9px;height:9px;border-radius:50%;flex:none;align-self:center;}
+.cmp-week-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
+.cmp-week-when{color:var(--muted);font-family:var(--mono);font-size:11.5px;}
 .cmp-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-family:var(--mono);font-size:11.5px;color:var(--muted);}
 .cmp-left{color:var(--jade);font-weight:600;}
 .cmp-earned{font-family:var(--mono);font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}

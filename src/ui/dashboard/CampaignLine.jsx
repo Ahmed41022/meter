@@ -40,13 +40,13 @@ export default function CampaignLine({ period, offset, label, bonus, earned, onO
   const when = offset === 0 && NAME[period] ? `this ${NAME[period]}` : period === "all" ? "in all" : label.toLowerCase();
   return (
     <p className="cmp-line">
-      <span>From campaigns {when}:</span>{" "}
+      <span>From bonuses {when}:</span>{" "}
       <strong>{money}</strong>{" "}
       {share !== null && <><span>· {Math.round(share * 100)}% of earnings</span>{" "}</>}
       {onOpenCampaigns && (
         <>
           <span>·</span>{" "}
-          <button type="button" className="linkish" onClick={onOpenCampaigns}>View campaigns</button>
+          <button type="button" className="linkish" onClick={onOpenCampaigns}>View bonuses</button>
         </>
       )}
     </p>

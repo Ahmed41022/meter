@@ -78,7 +78,7 @@ export const bonusCents = (bonus, paidMs = 0) =>
     : Math.round(bonus.amount * 100);
 
 /** What a campaign is called on its lines and in lists. */
-export const bonusName = (bonus) => bonus.name || "Bonus campaign";
+export const bonusName = (bonus) => bonus.name || "Bonus";
 
 /**
  * The payday `later` paydays after the one `pay` is, both on `rule`, or `pay`

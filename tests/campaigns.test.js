@@ -280,3 +280,35 @@ describe("typing a campaign's times on a named clock", () => {
     expect(liveCampaigns(state)[0].zone).toBe("America/New_York");
   });
 });
+
+describe("a boost running now, and the boosts in a week", () => {
+  // Wednesday 16 Dec 2026, 10:00 on the owner's clock.
+  const T = new Date(2026, 11, 16, 10, 0).getTime();
+  const HR = 60 * MIN;
+  const rate = (id, from, until, extra = {}) => ({ id, kind: CAMPAIGN.RATE, name: id, amount: 150, mode: BOOST.REPLACE,
+    currency: "USD", from, until, scope: { project: "p" }, offDays: [], offTasks: [], offProjects: [], createdAt: 1, deletedAt: null, ...extra });
+
+  it("knows whether a rate boost runs now, today not left out", async () => {
+    const { boostRunning } = await import("../src/domain/campaigns.js");
+    expect(boostRunning([rate("a", T - HR, T + HR)], T)).toBe(true);
+    expect(boostRunning([rate("a", T + HR, T + 2 * HR)], T)).toBe(false);
+    expect(boostRunning([rate("a", T - HR, T + HR, { offDays: [localDay(T)] })], T)).toBe(false);
+    expect(boostRunning([{ ...rate("t", T - HR, T + HR), kind: CAMPAIGN.TARGET }], T)).toBe(false);
+    expect(boostRunning([], T)).toBe(false);
+  });
+
+  it("lays the week Monday to Sunday, each boost as a share of it, with now", async () => {
+    const { boostWeek } = await import("../src/domain/campaigns.js");
+    const fri6pm = new Date(2026, 11, 18, 18, 0).getTime();
+    const w = boostWeek([rate("weekend", fri6pm, null), rate("old", T - 30 * 24 * HR, T - 20 * 24 * HR)], T);
+    expect(w.days).toEqual(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"]);
+    expect(w.boosts.map((b) => b.campaign.id)).toEqual(["weekend"]);
+    expect(w.boosts[0].start).toBeCloseTo((4 * 24 + 18) / (7 * 24), 2);
+    expect(w.boosts[0].end).toBe(1);
+    expect(w.now).toBeCloseTo((2 * 24 + 10) / (7 * 24), 2);
+    const next = boostWeek([rate("weekend", fri6pm, null)], T, 1);
+    expect(next.days[0]).toBe("2026-12-21");
+    expect(next.now).toBeNull();
+    expect(next.boosts[0]).toMatchObject({ start: 0, end: 1 });
+  });
+});

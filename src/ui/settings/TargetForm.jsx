@@ -134,7 +134,7 @@ export default function TargetForm({ project, company, currency, now, onAdd, onC
       )}
       <div className="hint">A target is saved the moment you add it, not with Save changes.</div>
       <div className="controls">
-        <button type="button" className="btn primary" disabled={!campaign} onClick={add}>Add campaign</button>
+        <button type="button" className="btn primary" disabled={!campaign} onClick={add}>Add bonus</button>
         <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>
       </div>
     </div>

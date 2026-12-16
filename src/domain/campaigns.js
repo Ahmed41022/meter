@@ -418,6 +418,35 @@ export const boostNow = (campaigns, project, session, rate, now) => {
   return best;
 };
 
+/** Whether any rate boost is running at `now`, today not left out: what the
+ *  bonus tab's dot on the menu says. */
+export const boostRunning = (campaigns, now) => (campaigns ?? []).some((c) => c.kind === CAMPAIGN.RATE
+  && statusOf(c, now) === STATUS.ACTIVE && !c.offDays.includes(localDay(now)));
+
+/**
+ * The rate boosts that touch the week holding `now` (Monday to Sunday, the
+ * owner's calendar), `offset` weeks on, for the week strip: each with the part
+ * of the week it covers as shares of it (`start`, `end`, 0 to 1). A boost
+ * with no end runs to the week's end. `days` are the week's seven days.
+ */
+export const boostWeek = (campaigns, now, offset = 0) => {
+  const d = new Date(now);
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + offset * 7);
+  const days = Array.from({ length: 7 }, (_, i) => localDay(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i).getTime()));
+  const from = daySpan(days[0])[0];
+  const to = daySpan(days[6])[1];
+  const span = to - from;
+  const boosts = (campaigns ?? [])
+    .filter((c) => c.kind === CAMPAIGN.RATE && c.from < to && (c.until === null || c.until > from))
+    .sort((a, b) => a.from - b.from)
+    .map((c) => ({
+      campaign: c,
+      start: Math.max(0, (c.from - from) / span),
+      end: Math.min(1, ((c.until ?? to) - from) / span),
+    }));
+  return { days, from, to, boosts, now: now >= from && now < to ? (now - from) / span : null };
+};
+
 /**
  * What campaigns brought in over [from, to), in cents per currency: rate
  * boosts for the time worked in the period (through `price`, which must be a

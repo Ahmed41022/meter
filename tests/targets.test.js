@@ -168,3 +168,46 @@ describe("a target's line", () => {
     expect(withTarget(base, { until: localDay(T - 9 * DAY) }).campaigns ?? []).toHaveLength(0);
   });
 });
+
+describe("a target's pace", () => {
+  // A week, Monday 14 Dec to Sunday 20 Dec; T is Wednesday 10:00.
+  const week = { from: "2026-12-14", until: "2026-12-20", measure: "hours" };
+  const at = (share) => ({ hours: true, goal: 40 * H, done: share });
+
+  it("expects the goal spread evenly over the days, and says how far ahead or behind", async () => {
+    const { targetPace } = await import("../src/domain/targets.js");
+    const gone = (T - new Date(2026, 11, 14).getTime()) / (7 * DAY);
+    const p = targetPace(week, at(20 * H), T);
+    expect(p.share).toBeCloseTo(gone, 6);
+    expect(p.expected).toBe(Math.round(40 * H * gone));
+    expect(p.ahead).toBe(20 * H - p.expected);
+    expect(targetPace(week, at(0), T).ahead).toBeLessThan(0);
+  });
+
+  it("expects nothing before the first day and all of it after the last", async () => {
+    const { targetPace } = await import("../src/domain/targets.js");
+    expect(targetPace(week, at(0), new Date(2026, 11, 10).getTime())).toMatchObject({ share: 0, expected: 0, ahead: 0 });
+    expect(targetPace(week, at(10 * H), new Date(2026, 11, 22).getTime())).toMatchObject({ share: 1, expected: 40 * H, ahead: -30 * H });
+  });
+
+  it("counts whole tasks for a tasks target", async () => {
+    const { targetPace } = await import("../src/domain/targets.js");
+    const p = targetPace({ ...week, measure: "accepted" }, { hours: false, goal: 10, done: 4 }, T);
+    expect(Number.isInteger(p.expected)).toBe(true);
+    expect(p.ahead).toBe(4 - p.expected);
+  });
+});
+
+describe("the ring's words", () => {
+  it("says ahead, behind, on pace, not started, or nothing once reached", async () => {
+    const { paceWords } = await import("../src/ui/campaigns/parts.jsx");
+    const hrs = { hours: true, reachedAt: null };
+    expect(paceWords(hrs, { share: 0.5, ahead: 2 * H })).toBe("2h ahead of pace");
+    expect(paceWords(hrs, { share: 0.5, ahead: -(H + 10 * 60_000) })).toBe("1h 10m behind pace");
+    expect(paceWords(hrs, { share: 0.5, ahead: 20_000 })).toBe("on pace");
+    expect(paceWords(hrs, { share: 0, ahead: 0 })).toBe("not started yet");
+    expect(paceWords({ hours: false, reachedAt: null }, { share: 0.5, ahead: -1 })).toBe("1 task behind pace");
+    expect(paceWords({ hours: false, reachedAt: null }, { share: 0.5, ahead: 3 })).toBe("3 tasks ahead of pace");
+    expect(paceWords({ ...hrs, reachedAt: T }, { share: 0.5, ahead: 0 })).toBeNull();
+  });
+});

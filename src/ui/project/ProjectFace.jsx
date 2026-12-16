@@ -10,7 +10,7 @@ import { switchTargets } from "../../domain/switchTask.js";
 import TaskPrompt from "../TaskPrompt.jsx";
 import { SwitchRow } from "../SwitchRow.jsx";
 import SettlePrompt from "../SettlePrompt.jsx";
-import BoostBadge from "../BoostBadge.jsx";
+import BoostBadge, { BoostBar } from "../BoostBadge.jsx";
 import { time } from "./format.js";
 
 const MS_PER_HOUR = 3_600_000;
@@ -63,7 +63,7 @@ export default function ProjectFace({
     : current ? "Paused" : "Stopped";
 
   return (
-    <div className={"face" + (idling ? " idle" : "")}>
+    <div className={"face" + (idling ? " idle" : "") + (boost ? " boosted" : "")}>
       <div className="face-top">
         <div>
           <div className="plate-name">
@@ -85,7 +85,12 @@ export default function ProjectFace({
                 && current.rate !== project.currentRate && " · rate locked for this session"}
             </>}
           </div>
-          {boost && <div className="boost-line"><BoostBadge boost={boost} currency={currency} /></div>}
+          {boost && (
+            <div className="boost-line">
+              <BoostBadge boost={boost} currency={currency} withLeft={boost.leftMs === null} />
+              <BoostBar boost={boost} />
+            </div>
+          )}
         </div>
         {!bare && (
           <span className={`state${running && !behind ? (idling ? " idling" : " on") : ""}`}>

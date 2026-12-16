@@ -56,7 +56,7 @@ ${P} {
   --pk-wallet:linear-gradient(150deg,#1d1b2e,#38306b);
   --pk-soft:#F7F6FC;
   --pk-white:#FFFFFF; --pk-on-white:#5B4BFF; --pk-coral:#FF7A59; --pk-sun:#E9A400; --pk-glow:#5B4BFF;
-  --pk-mark-1:#5B4BFF; --pk-mark-2:#A35BFF; --pk-mark-knob:#FFC83D;
+  --pk-mark-1:#5B4BFF; --pk-mark-2:#A35BFF; --pk-mark-knob:#FFC83D; --pk-gold:#FFE08A;
   --pk-side:#E8E4F8; --pk-side-edge:#DCD6F1; --pk-side-on:#FFFFFF;
   padding:0;
 }
@@ -144,6 +144,23 @@ ${P} .sw-btn,${P} .sw-trigger{border-radius:999px;}
 ${P} .runbar .sw-trigger{background:var(--line-2);border:0;font-weight:700;}
 ${P} .pk-hero-wrap .runbar-stop{order:5;margin-left:auto;background:var(--pk-white);color:var(--pk-on-white);border:0;border-radius:999px;
   padding:11px 24px;font-weight:800;font-size:14px;}
+/* A boost running: a gold edge round the card, the money in gold, and the
+   boost's time running down in white and gold, on the Now card and the
+   project's alike. */
+${P} .pk-hero-wrap .runbar.boosted, ${P} .face.boosted{outline:3px solid var(--pk-mark-knob);outline-offset:3px;}
+${P} .pk-hero-wrap .runbar.boosted .runbar-amt{color:var(--pk-gold);}
+${P} .pk-hero-wrap .boost-run-top, ${P} .face .boost-run-top{color:rgba(255,255,255,.88);}
+${P} .pk-hero-wrap .boost-run-bar, ${P} .face .boost-run-bar{background:rgba(255,255,255,.25);}
+${P} .pk-hero-wrap .boost-run-fill, ${P} .face .boost-run-fill{background:var(--pk-mark-knob);}
+${P} .pk-hero-wrap .boost-run.is-ending .boost-run-fill, ${P} .face .boost-run.is-ending .boost-run-fill{background:var(--pk-coral);}
+${P} .pk-hero-wrap .boost-run.is-ending .boost-run-left, ${P} .face .boost-run.is-ending .boost-run-left{color:var(--pk-white);}
+/* The gold dot on the Bonuses tab: by its icon on the rail, which keeps its
+   place as the rail opens, and on the phone's More. */
+${P} .pk-navbtn, ${P} .pk-barbtn{position:relative;}
+${P} .pk-navbtn .live-dot{position:absolute;left:39px;top:6px;margin:0;width:8px;height:8px;box-shadow:0 0 0 2px var(--pk-side);}
+${P} .pk.pk-wide .pk-navbtn .live-dot{translate:0 8.5px;}
+${P} .pk-barbtn .live-dot{position:absolute;right:16px;top:4px;margin:0;width:8px;height:8px;}
+${P} .pk-moreitem .live-dot{margin-left:auto;vertical-align:middle;}
 
 ${P} .pk-wallet{background:var(--pk-wallet);color:var(--pk-white);border-radius:26px;padding:24px;display:flex;flex-direction:column;
   gap:16px;position:relative;overflow:hidden;min-width:0;}

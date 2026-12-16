@@ -8,16 +8,18 @@ import { StatTile } from "./charts.jsx";
 import { useMoney } from "./useMoney.js";
 import { moneyText } from "./fxMoney.js";
 import Manage from "./campaigns/Manage.jsx";
-import { KindIcon, TargetBar } from "./campaigns/parts.jsx";
-import { targetProgress } from "../domain/targets.js";
+import { KindIcon, TargetRing } from "./campaigns/parts.jsx";
+import WeekStrip from "./campaigns/WeekStrip.jsx";
+import { targetPace, targetProgress } from "../domain/targets.js";
 import { dayText } from "../domain/campaignView.js";
 
 /**
- * The Campaigns tab: every bonus campaign, a rate boost or a task bonus, in
+ * The Bonuses tab: every bonus, a rate boost, a task bonus or a target, in
  * sections for what is running, what is coming and what is over, with what
  * each has brought in, and a Manage view opened inline on the card (so it
  * works on a phone) to leave a day, a task or a project out of it.
- * Campaigns are made in a project's settings.
+ * Bonuses are made in a project's settings. Above them, the week, with the
+ * hours each rate boost runs.
  */
 const SECTIONS = [
   [STATUS.ACTIVE, "Active"], [STATUS.UPCOMING, "Upcoming"], [STATUS.ENDED, "Ended"],
@@ -44,8 +46,8 @@ function Card({ item, status, earned, open, onToggle, ctx }) {
       <div className="cmp-terms">{termsText(item, cur)}</div>
       {item.kind === CAMPAIGN.TARGET && (() => {
         const p = targetProgress(ctx.live, item, now);
-        return <TargetBar p={p} measure={item.measure}
-                          reached={p.reachedAt === null ? null : dayText(localDay(p.reachedAt))} />;
+        return <TargetRing p={p} pace={targetPace(item, p, now)} measure={item.measure}
+                           reached={p.reachedAt === null ? null : dayText(localDay(p.reachedAt))} />;
       })()}
       <div className="cmp-meta">
         <span>{when.line}</span>
@@ -84,10 +86,10 @@ export default function CampaignsView({
   if (items.length === 0) {
     return (
       <div className="panel cmp-empty">
-        <p className="cmp-empty-title">No campaigns yet</p>
+        <p className="cmp-empty-title">No bonuses yet</p>
         <p>
-          Campaigns are created in a project&apos;s settings: a rate boost for a stretch of hours, or a bonus
-          for tasks. They are listed here once they exist.
+          Bonuses are added in a project&apos;s settings: a rate boost for a stretch of hours, a bonus for
+          tasks, or a target. They are listed here once they exist.
         </p>
         <button type="button" className="linkish" onClick={onOpenWork}>Open Work</button>
       </div>
@@ -103,12 +105,13 @@ export default function CampaignsView({
   return (
     <>
       <div className="tiles cmp-tiles">
-        <StatTile label="Earned from campaigns" value={totalShown} sub="all time" />
-        <StatTile label="Active" value={active.length} sub={active.length === 1 ? "campaign running" : "campaigns running"} />
+        <StatTile label="Earned from bonuses" value={totalShown} sub="all time" />
+        <StatTile label="Active" value={active.length} sub={active.length === 1 ? "bonus running" : "bonuses running"} />
         <StatTile label="Ending soonest"
                   value={soonest ? leftText(soonest[1]).replace(" left", "") : "—"}
                   sub={soonest ? soonest[0].name : "nothing has an end date"} />
       </div>
+      <WeekStrip campaigns={items} now={now} />
       {SECTIONS.map(([status, title]) => {
         const list = sortedSection(items, status, now);
         if (!list.length) return null;

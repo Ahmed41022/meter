@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import LiveDot, { liveTitle } from "../../LiveDot.jsx";
 import { PaydayBox, PaydayStrip } from "./Paydays.jsx";
 import MeterMark from "../MeterMark.jsx";
 import Tasks from "./Tasks.jsx";
@@ -13,7 +14,7 @@ import Tasks from "./Tasks.jsx";
  * the shared ones (see App.jsx), dressed by almanac/css.js.
  */
 const TABS = [
-  ["today", "Today"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Campaigns"], ["life", "Life"],
+  ["today", "Today"], ["work", "Work"], ["tasks", "Tasks"], ["payments", "Money"], ["campaigns", "Bonuses"], ["life", "Life"],
   ["overview", "Insights"], ["settings", "Settings"],
 ];
 
@@ -21,7 +22,7 @@ const HEAD = {
   work: ["Work", "Every project, what it has earned and where it stands."],
   tasks: ["Tasks", "Every task, by where it stands: open, in review, done, rejected."],
   payments: ["The money pages", "What is coming, what came, and what is still owed."],
-  campaigns: ["Campaigns", "Rate boosts and task bonuses: what is running and what each has paid."],
+  campaigns: ["Bonuses", "Rate boosts, task bonuses and targets: what is running and what each has paid."],
   life: ["Life", "The time that is yours: tracked, never billed."],
   overview: ["Insights", "How the weeks and months are going."],
   settings: ["Settings", "How the paper is printed, and where it is kept."],
@@ -100,8 +101,10 @@ export default function AlmanacShell({ ui }) {
           <nav className="al-nav" role="tablist" aria-label="Views">
             {TABS.map(([key, label]) => (
               <button key={key} role="tab" aria-selected={tab === key && !project}
-                      className={"al-navbtn" + (tab === key ? " on" : "")} onClick={() => go(key)}>
+                      className={"al-navbtn" + (tab === key ? " on" : "")} onClick={() => go(key)}
+                      title={key === "campaigns" && ui.boostLive ? liveTitle(key, label, true) : undefined}>
                 {label}
+                {key === "campaigns" && ui.boostLive && <LiveDot />}
               </button>
             ))}
           </nav>

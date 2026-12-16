@@ -338,7 +338,7 @@ export default function TaskSettle({
           </div>
           <label className="field">
             <span className="eyebrow">Note</span>
-            <input className="inp" placeholder="optional, such as the campaign" value={bonus.note}
+            <input className="inp" placeholder="optional, such as the bonus" value={bonus.note}
                    onChange={(e) => setBonus({ ...bonus, note: e.target.value })}
                    onKeyDown={(e) => { if (e.key === "Enter") acceptWithBonus(); }} />
           </label>

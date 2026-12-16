@@ -120,6 +120,12 @@ ${P} .cs-track .runbar-main{order:4;}
 ${P} .cs-track .runbar-stop{order:5;margin-left:auto;background:var(--cs-lime);color:var(--cs-on-lime);border-color:var(--cs-lime);
   border-radius:8px;font-weight:700;padding:8px 18px;}
 ${P} .runbar{border-radius:10px;}
+/* A boost running: a gold edge round the card, the money in gold. */
+${P} .cs-track .runbar.boosted{box-shadow:0 0 0 2px var(--boost);}
+${P} .cs-track .runbar.boosted .runbar-amt{color:var(--boost-ink);border-color:var(--boost);}
+/* The gold dot on the Bonus tab while a rate boost runs. */
+${P} .cs-ri{position:relative;}
+${P} .cs-ri .live-dot{position:absolute;top:7px;right:calc(50% - 16px);margin:0;width:7px;height:7px;}
 
 /* ---- Track on a wide screen: to-dos and goals side by side ---- */
 @media (min-width: 900px) {

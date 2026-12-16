@@ -32,7 +32,7 @@ export function campaignActions({ commit, flash, stateRef }) {
     onEndCampaign: (id) => commit((s) => endCampaign(s, id, now())),
     onRemoveCampaign: (id) => {
       commit((s) => removeCampaign(s, id, now()));
-      flash("Campaign deleted.", "Undo", () => commit((s) => restoreCampaign(s, id)));
+      flash("Bonus deleted.", "Undo", () => commit((s) => restoreCampaign(s, id)));
     },
     onSetDayCounted: (id, day, on) => commit((s) => setDayCounted(s, id, day, on)),
     onSetProjectCounted: (id, projectId, on) => commit((s) => setProjectCounted(s, id, projectId, on)),

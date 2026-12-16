@@ -130,6 +130,19 @@ export const targetProgress = (state, campaign, now) => {
   };
 };
 
+/**
+ * Where a target stands against a steady pace: how much should be done by
+ * `now` if the goal were spread evenly over its days (`expected`), and how far
+ * ahead (positive) or behind (negative) the work is. Before its first day
+ * nothing is expected; after its last, all of it. `p` is targetProgress's.
+ */
+export const targetPace = (campaign, p, now) => {
+  const [from, to] = targetSpan(campaign);
+  const share = to > from ? Math.min(1, Math.max(0, (now - from) / (to - from))) : 1;
+  const expected = p.hours ? Math.round(p.goal * share) : Math.floor(p.goal * share);
+  return { share, expected, ahead: p.done - expected };
+};
+
 /** A target's line as it should stand, or null where it has not been reached
  *  or has nowhere to be booked. */
 const lineFor = (state, campaign, now) => {

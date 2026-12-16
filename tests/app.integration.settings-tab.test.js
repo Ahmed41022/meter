@@ -25,7 +25,7 @@ describe("the Settings tab", () => {
     const dom = await boot(seed);
     const d = dom.window.document;
     await settle();
-    expect(tabNames(d)).toEqual(["Today", "Overview", "Payments", "Campaigns", "Work", "Tasks", "Life", "Settings"]);
+    expect(tabNames(d)).toEqual(["Today", "Overview", "Payments", "Bonuses", "Work", "Tasks", "Life", "Settings"]);
     await toProjects(d, "Settings");
     expect(d.querySelector("[role=tab][aria-selected=true]").textContent).toBe("Settings");
     const titles = [...d.querySelectorAll(".settings-title")].map((h) => h.textContent);

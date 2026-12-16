@@ -43,7 +43,7 @@ const ledger = (extra = {}) => ({
   projects: [project("A", "Orion", "Alignerr"), project("B", "Vega", "Alignerr")],
   sessions, earnings: [], campaigns: [boost()], ...extra,
 });
-const open = async (seed, look = "classic", tab = "Campaigns") => {
+const open = async (seed, look = "classic", tab = "Bonuses") => {
   const dom = await boot(seed, { "meter:look": look, "meter:period": "all" }, clockAt(NOON));
   await settle();
   await toProjects(dom.window.document, tab);
@@ -57,9 +57,9 @@ const row = (d, label) => [...d.querySelectorAll(".cmp-manage .cmp-row")]
 const tick = async (r) => { r.querySelector("input").click(); await settle(); };
 const stored = (dom) => JSON.parse(dom.window.localStorage.getItem("meter:v1"));
 
-describe("Campaigns tab", () => {
+describe("Bonuses tab", () => {
   it("is a tab in Pocket and in Classic", async () => {
-    for (const [look, label] of [["pocket", "Campaigns"], ["classic", "Campaigns"], ["almanac", "Campaigns"], ["console", "Bonus"]]) {
+    for (const [look, label] of [["pocket", "Bonuses"], ["classic", "Bonuses"], ["almanac", "Bonuses"], ["console", "Bonus"]]) {
       const dom = await open(ledger(), look, label);
       const d = dom.window.document;
       const on = [...d.querySelectorAll("[role=tab]")].find((t) => t.getAttribute("aria-selected") === "true");
@@ -71,7 +71,7 @@ describe("Campaigns tab", () => {
   it("says where campaigns are made when there are none, and opens Work from it", async () => {
     const dom = await open(ledger({ campaigns: [] }));
     const d = dom.window.document;
-    expect(text(d, ".cmp-empty")).toMatch(/created in a project's settings/);
+    expect(text(d, ".cmp-empty")).toMatch(/added in a project's settings/);
     btn(d, /^Open Work$/).click();
     await settle();
     expect([...d.querySelectorAll("[role=tab]")].find((t) => t.getAttribute("aria-selected") === "true").textContent).toBe("Work");
@@ -268,8 +268,8 @@ describe("Insights line", () => {
     const dom = await overview(ledger());
     const d = dom.window.document;
     const line = d.querySelector(".cmp-line");
-    expect(line.textContent.replace(/\s+/g, " ")).toMatch(/From campaigns in all: \$150\.00 · \d+% of earnings · View campaigns/);
-    btn(line, /^View campaigns$/).click();
+    expect(line.textContent.replace(/\s+/g, " ")).toMatch(/From bonuses in all: \$150\.00 · \d+% of earnings · View bonuses/);
+    btn(line, /^View bonuses$/).click();
     await settle();
     expect(card(d, "December boost")).toBeTruthy();
   }, 20_000);

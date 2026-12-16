@@ -20,7 +20,7 @@ export default function ClassicShell({ ui }) {
         {ui.runningBars}
         <TopBar
           project={project} tab={tab} setTab={ui.setTab} setOpenProjectId={ui.setOpenProjectId}
-          setFocusSession={ui.setFocusSession}
+          setFocusSession={ui.setFocusSession} boostLive={ui.boostLive}
         />
         {ui.notices}
         <Fragment key={ui.screenKey}>

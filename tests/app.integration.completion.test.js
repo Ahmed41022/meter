@@ -134,7 +134,7 @@ describe("bonus campaigns", () => {
     await settle();
     btn(d, /^Accepted 1$/).click();
     await settle();
-    expect(d.querySelector(".toast").textContent).toMatch(/\$250\.00 in campaign bonuses, some on a later payday\./);
+    expect(d.querySelector(".toast").textContent).toMatch(/\$250\.00 in bonuses, some on a later payday\./);
     expect(linesOf(dom, "wait").filter((e) => e.bonusId).map((e) => [e.cents, e.later, e.note]))
       .toEqual([[25_000, 1, "December · Waiting one"]]);
   }, 30_000);
@@ -163,7 +163,7 @@ describe("bonus campaigns", () => {
     btn(d, /^Keep changes$/).click();
     await settle();
     expect(section(d).querySelector(".bonus-sub").textContent).toMatch(/\$18\.00 an hour/);
-    [...section(d).querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Remove Bonus campaign"
+    [...section(d).querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Remove Bonus"
       && b.closest(".bonus-row").textContent.includes("$20.00")).click();
     await settle();
     save(d).click();

@@ -66,7 +66,7 @@ import { useTaskbarMenu } from "./app/useTaskbarMenu.js";
 import { uid } from "./app/shared.js";
 import { breakMsOf, endLongPauses, stopWorkSession, workSession } from "../domain/workSession.js";
 import { settleTargets } from "../domain/targets.js";
-import { liveCampaigns } from "../domain/campaigns.js";
+import { boostRunning, liveCampaigns } from "../domain/campaigns.js";
 import { campaignActions } from "./app/campaignActions.js";
 import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
@@ -491,6 +491,8 @@ export default function App({ store: injectedStore }) {
     state, projects, project, tab, setTab, now, pay, paidTasks, goals, goalCtx, price, meters, theme,
     // Bonus campaigns, live, and what can be done to them (app/campaignActions.js).
     campaigns, campaignActions: campaignActs,
+    // A rate boost running now: the Bonuses tab wears a gold dot (LiveDot.jsx).
+    boostLive: boostRunning(campaigns, now),
     device, relay, relayOn, commit, flash, stateRef, blocksStart, endsAt, fx, fxOn,
     openProject, openSettings, showSession, setOpenProjectId, setFocusSession, setShownMeter,
     closeProject: () => { setOpenProjectId(null); setFocusSession(null); },

@@ -72,7 +72,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
   return (
     <form className="cmp-edit" onSubmit={save}>
       <label className="cmp-field">Name
-        <input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Campaign name" />
+        <input value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Bonus name" />
       </label>
       {(company || choices.length > 1) && (
         <label className="cmp-field">Applies to

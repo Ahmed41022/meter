@@ -1,4 +1,4 @@
-/** Small pieces the Campaigns tab shares. */
+/** Small pieces the Bonuses tab shares. */
 
 const ICON = {
   rate: <path d="M13 2L4 14h7l-1 8 9-12h-7z" />,
@@ -7,28 +7,54 @@ const ICON = {
 };
 
 /**
- * How far a target has got: "32h 10m of 40h" or "7 of 10 tasks accepted",
- * with a bar, and the day it was reached once it was. `p` is targetProgress's.
+ * How far a target has got: a ring filling up, with a tick where a steady
+ * pace would have it by now, beside "32h 10m of 40h" (or "7 of 10 tasks
+ * accepted"), whether that is ahead of the pace or behind it, and what it
+ * pays; once reached, the day it was. `p` is targetProgress's, `pace`
+ * targetPace's.
  */
 const hm = (ms) => {
-  const m = Math.floor(ms / 60_000);
+  const m = Math.floor(Math.abs(ms) / 60_000);
   const h = Math.floor(m / 60);
   if (!h) return `${m % 60}m`;
   return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
 };
 
-export const TargetBar = ({ p, measure, reached }) => {
+const R = 28;
+const ROUND = 2 * Math.PI * R;
+
+export const paceWords = (p, pace) => {
+  if (p.reachedAt !== null) return null;
+  if (pace.share <= 0) return "not started yet";
+  const n = pace.ahead;
+  if (p.hours ? Math.abs(n) < 60_000 : n === 0) return "on pace";
+  const size = p.hours ? hm(n) : `${Math.abs(n)} task${Math.abs(n) === 1 ? "" : "s"}`;
+  return `${size} ${n > 0 ? "ahead of" : "behind"} pace`;
+};
+
+export const TargetRing = ({ p, pace, measure, reached, pays = null }) => {
   const doneText = p.hours ? `${hm(p.done)} of ${hm(p.goal)}`
     : `${p.done} of ${p.goal} tasks ${measure === "accepted" ? "accepted" : "handed in"}`;
+  const pct = Math.floor(p.share * 100);
+  const isReached = p.reachedAt !== null;
+  const words = paceWords(p, pace);
+  // The tick: where the goal spread evenly over the days would have it now.
+  const tick = isReached || pace.share <= 0 || pace.share >= 1 ? null : pace.share * 360;
   return (
-    <div className={"cmp-target" + (p.reachedAt !== null ? " is-reached" : "")}>
-      <div className="cmp-target-top">
-        <span>{doneText}</span>
-        <span className="cmp-target-pct">{reached ? `Reached ${reached}` : `${Math.floor(p.share * 100)}%`}</span>
-      </div>
-      <div className="bar" role="progressbar" aria-label="Target progress" aria-valuemin={0} aria-valuemax={100}
-           aria-valuenow={Math.floor(p.share * 100)}>
-        <div className={"bar-fill" + (p.reachedAt !== null ? " done" : "")} style={{ width: `${p.share * 100}%` }} />
+    <div className={"cmp-target" + (isReached ? " is-reached" : "")}>
+      <svg className="cmp-ring" viewBox="0 0 72 72" role="progressbar" aria-label="Target progress"
+           aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+        <circle className="cmp-ring-track" cx="36" cy="36" r={R} />
+        <circle className="cmp-ring-fill" cx="36" cy="36" r={R} transform="rotate(-90 36 36)"
+                strokeDasharray={`${ROUND * p.share} ${ROUND}`} />
+        {tick !== null && <line className="cmp-ring-pace" x1="36" y1="3" x2="36" y2="15" transform={`rotate(${tick} 36 36)`} />}
+        <text className="cmp-ring-pct" x="36" y="40" textAnchor="middle">{isReached ? "✓" : `${pct}%`}</text>
+      </svg>
+      <div className="cmp-target-text">
+        <span className="cmp-target-done">{doneText}</span>
+        {reached ? <span className="cmp-target-pace is-ahead">Reached {reached}</span>
+          : words && <span className={"cmp-target-pace" + (pace.ahead > 0 || words === "on pace" ? " is-ahead" : pace.share > 0 ? " is-behind" : "")}>{words}</span>}
+        {pays && <span className="cmp-target-pays">{pays}</span>}
       </div>
     </div>
   );
