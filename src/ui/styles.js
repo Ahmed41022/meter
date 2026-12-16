@@ -1314,6 +1314,22 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .payline-tag{font-size:10.5px;color:var(--jade);white-space:nowrap;}
 .print-sheet{display:none;}
 
+/* Insights: bonuses by week (dashboard/BonusWeeks.jsx), stacked bars. */
+.bw{margin-bottom:22px;}
+.bw-chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:170px;}
+.bw-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;min-width:0;}
+.bw-well{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0;}
+.bw-bar{width:min(100%,34px);display:flex;flex-direction:column-reverse;border-radius:6px 6px 2px 2px;overflow:hidden;}
+.bw-part{min-height:2px;}
+.bw-total{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);white-space:nowrap;}
+.bw-week{font-size:10.5px;color:var(--muted);white-space:nowrap;}
+.bw-boost{background:var(--boost);}
+.bw-task{background:var(--jade);}
+.bw-target{background:var(--ink-2);}
+.bw-key{list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;padding:0;font-size:12px;color:var(--ink-2);}
+.bw-key li{display:flex;align-items:center;gap:6px;}
+.bw-dot{width:9px;height:9px;border-radius:3px;}
+@media (max-width:420px){.bw-chart{gap:4px;}.bw-total{font-size:9.5px;}}
 /* the Bonuses tab (CampaignsView.jsx) */
 .cmp-list{display:grid;gap:12px;}
 .cmp-count{font-family:var(--mono);font-size:11.5px;color:var(--muted);}
@@ -1342,6 +1358,15 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .cmp-target-pace{color:var(--muted);font-weight:600;}
 .cmp-target-pace.is-ahead{color:var(--jade);}
 .cmp-target-pace.is-behind{color:var(--flag);}
+/* The same, small, on the Now screen: one row per target running. */
+.cmp-now-list{display:grid;gap:0;padding-top:6px;padding-bottom:6px;}
+.cmp-target.is-small{gap:12px;padding:8px 0;margin:0;}
+.cmp-target.is-small + .cmp-target.is-small{border-top:1px solid var(--line-2);}
+.mtr .cmp-target.is-small svg.cmp-ring.cmp-ring{width:48px;height:48px;}
+.cmp-target.is-small .cmp-ring-pct{font-size:15px;}
+.cmp-target-title{font-weight:700;font-size:14px;color:var(--ink);overflow-wrap:anywhere;}
+.cmp-target.is-small .cmp-target-done{font-size:13px;font-weight:600;color:var(--ink-2);}
+.cmp-now .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
 /* The week: each rate boost a band over the hours it runs, a line at now. */
 .cmp-week{margin-bottom:6px;}
 .cmp-week-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;}

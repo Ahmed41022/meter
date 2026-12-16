@@ -8,6 +8,7 @@ const P = '.mtr[data-look="pocket"]';
 
 const DARK = `
   --paper:#0E0C1A; --card:#181629; --raise:#211E36;
+  --pk-coral-ink:#FF8A6B;
   --ink:#F1EFFA; --ink-2:#CFCBE6; --muted:#A9A5C6; --faint:#6F6B8E;
   --line:#2A2742; --line-2:#211E36; --line-hi:#3A3660;
   --jade:#8B7DFF; --jade-hi:#9F93FF; --jade-soft:#2A2552; --jade-soft-hi:#332D63;
@@ -55,7 +56,7 @@ ${P} {
   --pk-hero:linear-gradient(140deg,#5b4bff,#7d5bff 55%,#a35bff);
   --pk-wallet:linear-gradient(150deg,#1d1b2e,#38306b);
   --pk-soft:#F7F6FC;
-  --pk-white:#FFFFFF; --pk-on-white:#5B4BFF; --pk-coral:#FF7A59; --pk-sun:#E9A400; --pk-glow:#5B4BFF;
+  --pk-white:#FFFFFF; --pk-on-white:#5B4BFF; --pk-coral:#FF7A59; --pk-coral-deep:#CC4128; --pk-coral-ink:#C23B22; --pk-sun:#E9A400; --pk-glow:#5B4BFF;
   --pk-mark-1:#5B4BFF; --pk-mark-2:#A35BFF; --pk-mark-knob:#FFC83D; --pk-gold:#FFE08A;
   --pk-side:#E8E4F8; --pk-side-edge:#DCD6F1; --pk-side-on:#FFFFFF;
   padding:0;

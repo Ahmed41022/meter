@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { utilisation } from "../domain/sessions.js";
 import { offClockProjects, workProjects } from "../domain/projects.js";
 import { pricer } from "../domain/terms.js";
-import { campaignCentsIn } from "../domain/campaigns.js";
+import { bonusWeeks, campaignCentsIn } from "../domain/campaigns.js";
 import {
   PERIODS, activeBuckets, byProject, currenciesByValue, deltaRatio, performanceIn, periodRange,
   splitByClock, trendFor, byCompany, comparisonRanges, concentration, currenciesByWork,
@@ -19,6 +19,7 @@ import { useMoney } from "./useMoney.js";
 import PeriodHeader from "./dashboard/PeriodHeader.jsx";
 import Headline from "./dashboard/Headline.jsx";
 import CampaignLine from "./dashboard/CampaignLine.jsx";
+import BonusWeeks from "./dashboard/BonusWeeks.jsx";
 import TodayFocus from "./dashboard/TodayFocus.jsx";
 import StatTiles from "./dashboard/StatTiles.jsx";
 import Trend from "./dashboard/Trend.jsx";
@@ -98,6 +99,9 @@ export default function DashboardView({
       // What campaigns (rate boosts, task bonuses) brought in over the period.
       campaignCents: campaigns.length || workEarnings.some((e) => e.bonusId)
         ? campaignCentsIn({ sessions: work, earnings: workEarnings }, from, to, now, rateOf) : {},
+      // The last eight weeks of it, by kind, for the chart under that line.
+      bonusWeeks: campaigns.length || workEarnings.some((e) => e.bonusId)
+        ? bonusWeeks({ sessions: work, earnings: workEarnings }, now, rateOf) : [],
       previous: compare
         ? performanceIn(work, compare.previous.from, compare.previous.to, now, rateOf, workEarnings)
         : null,
@@ -234,6 +238,7 @@ export default function DashboardView({
       <CampaignLine period={period} offset={offset} label={periodLabel(period, offset, from, to)}
                     bonus={view.campaignCents} earned={sumFigures(current.billedCents, current.pendingCents)}
                     onOpenCampaigns={onOpenCampaigns} />
+      <BonusWeeks weeks={view.bonusWeeks} />
 
       {(focus.length > 0 || finished.length > 0) && (
         <TodayFocus

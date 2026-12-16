@@ -119,7 +119,7 @@ describe("making campaigns in a project's settings", () => {
     await settle();
     const amount = section(d).querySelector('.cmp-edit input[type="number"]');
     await type(dom, amount, "175");
-    await type(dom, aria(d, "Campaign counts"), "submitted");
+    await type(dom, aria(d, "Bonus edit: counts"), "submitted");
     btn(section(d), /^Save$/).click();
     await settle();
     expect(stored(dom).campaigns[0]).toMatchObject({ amount: 175, basis: "submitted" });
@@ -298,6 +298,21 @@ describe("campaign reminders", () => {
     expect(again.window.document.querySelector(".mtr").textContent).not.toMatch(/Weekend boost ends in/);
   }, 30_000);
 
+  it("say a rate boost starts within the hour, once, and not for one further off", async () => {
+    const soon = boost({ from: NOON + 40 * 60_000 + 20_000, until: NOON + 5 * H });
+    const dom = await boot(seed({ campaigns: [soon] }), null, clockAt(NOON));
+    await until(() => /Weekend boost starts in 41 min, at [^.]+\. \$150\/h until [^.]+\./.test(dom.window.document.querySelector(".mtr").textContent),
+      { what: "the starting reminder" });
+    const said = dom.window.localStorage.getItem("meter:reminded");
+    expect(JSON.parse(said)).toEqual([`starting|c1|${NOON + 40 * 60_000 + 20_000}`]);
+    const again = await boot(seed({ campaigns: [soon] }), { "meter:reminded": said }, clockAt(NOON));
+    await settle();
+    expect(again.window.document.querySelector(".mtr").textContent).not.toMatch(/starts in \d+ min/);
+    const far = await boot(seed({ campaigns: [boost({ from: NOON + 2 * H, until: NOON + 5 * H })] }), null, clockAt(NOON));
+    await settle();
+    expect(far.window.document.querySelector(".mtr").textContent).not.toMatch(/starts in \d+ min/);
+  }, 30_000);
+
   it("say nothing of a boost with more than an hour left", async () => {
     const dom = await boot(seed({ campaigns: [ending({ until: NOON + 2 * H })] }), null, clockAt(NOON));
     await settle();
@@ -401,5 +416,57 @@ describe("the Bonuses tab's week and targets", () => {
     await toProjects(d, "Bonuses");
     expect(d.querySelector(".cmp-card")).toBeTruthy();
     expect(d.querySelector(".cmp-week")).toBeNull();
+  }, 30_000);
+});
+
+describe("targets on Now, and bonuses by week in Insights", () => {
+  const target = {
+    id: "g", kind: "target", name: "Ten hours", amount: 300, goal: 10, measure: "hours", currency: "USD",
+    scope: { project: "p" }, projectId: "p", from: dayOf(NOON - 24 * H), until: dayOf(NOON + 5 * 24 * H),
+    offDays: [], offTasks: [], offProjects: [], createdAt: 1, deletedAt: null,
+  };
+
+  it("lists each target running on Now, with its ring and pace, and opens Bonuses from it", async () => {
+    const dom = await boot(seed({ running: true, campaigns: [target] }), null, clockAt(NOON));
+    const d = dom.window.document;
+    await settle();
+    const sec = d.querySelector(".cmp-now");
+    expect(sec).toBeTruthy();
+    const row = sec.querySelector(".cmp-target.is-small");
+    expect(row.querySelector(".cmp-target-title").textContent).toBe("Ten hours");
+    expect(row.querySelector(".cmp-target-done").textContent).toMatch(/^1h( 0m)? of 10h$|^1h of 10h$/);
+    expect(row.querySelector(".cmp-target-pace").textContent).toMatch(/behind pace$/);
+    btn(sec, /^View bonuses$/).click();
+    await settle();
+    expect([...d.querySelectorAll("[role=tab]")].find((t) => t.getAttribute("aria-selected") === "true").textContent.trim()).toBe("Bonuses");
+  }, 30_000);
+
+  it("is not on Now when no target runs", async () => {
+    const dom = await boot(seed({ running: true, campaigns: [boost()] }), null, clockAt(NOON));
+    await settle();
+    expect(dom.window.document.querySelector(".cmp-now")).toBeNull();
+  }, 30_000);
+
+  it("draws eight weeks of bonus money in Insights, this week's boost on the last bar", async () => {
+    const dom = await boot(seed({ running: true, campaigns: [boost()] }), null, clockAt(NOON));
+    const d = dom.window.document;
+    await settle();
+    await toProjects(d, "Overview");
+    const chart = d.querySelector(".bw");
+    expect(chart).toBeTruthy();
+    const cols = chart.querySelectorAll(".bw-col");
+    expect(cols.length).toBe(8);
+    expect(cols[7].querySelector(".bw-total").textContent).toMatch(/^\$50(\.0\d)?$/);
+    expect(cols[7].querySelector(".bw-boost")).toBeTruthy();
+    expect(cols[0].querySelector(".bw-total").textContent).toBe("");
+    expect([...chart.querySelectorAll(".bw-key li")].map((l) => l.textContent)).toEqual(["Rate boosts"]);
+  }, 30_000);
+
+  it("has no chart without bonus money", async () => {
+    const dom = await boot(seed({ running: true }), null, clockAt(NOON));
+    const d = dom.window.document;
+    await settle();
+    await toProjects(d, "Overview");
+    expect(d.querySelector(".bw")).toBeNull();
   }, 30_000);
 });

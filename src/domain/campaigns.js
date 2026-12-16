@@ -467,3 +467,36 @@ export const campaignCentsIn = (state, from, to, now, price) => {
   }
   return out;
 };
+
+/**
+ * What bonuses brought in over [from, to), by kind, in cents per currency:
+ * `boost` for rate boosts on the time worked, `task` for task bonuses' lines
+ * (a project's own and a company's), `target` for targets reached. The same
+ * money as campaignCentsIn, split.
+ */
+export const bonusCentsByKind = (state, from, to, now, price) => {
+  const out = { boost: {}, task: {}, target: {} };
+  const add = (kind, currency, cents) => { if (cents) out[kind][currency] = (out[kind][currency] ?? 0) + cents; };
+  for (const s of state?.sessions ?? []) {
+    if (s.deletedAt || s.kind === "idle" || s.status === "cancelled" || !price?.boostCents) continue;
+    add("boost", s.currency, price.boostCents(s, from, to, now, price.limit?.(s) ?? null));
+  }
+  for (const e of state?.earnings ?? []) {
+    if (e.deletedAt || !e.bonusId || e.status === "cancelled") continue;
+    if (e.at >= from && e.at < to) add(e.target ? "target" : "task", e.currency, e.cents ?? 0);
+  }
+  return out;
+};
+
+/** The last `count` weeks to the one holding `now` (Monday to Sunday, the
+ *  owner's calendar), oldest first, each with its bonus money by kind. */
+export const bonusWeeks = (state, now, price, count = 8) => {
+  const d = new Date(now);
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+  return Array.from({ length: count }, (_, i) => {
+    const back = count - 1 - i;
+    const from = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - back * 7).getTime();
+    const to = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - back * 7 + 7).getTime();
+    return { from, to, ...bonusCentsByKind(state, from, Math.min(to, now), now, price) };
+  });
+};

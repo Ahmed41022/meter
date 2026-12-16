@@ -76,7 +76,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
       </label>
       {(company || choices.length > 1) && (
         <label className="cmp-field">Applies to
-          <select aria-label="Campaign applies to" value={d.scope} onChange={(e) => set({ scope: e.target.value })}>
+          <select aria-label="Bonus edit: applies to" value={d.scope} onChange={(e) => set({ scope: e.target.value })}>
             {company && <option value="company">All {company} projects</option>}
             {choices.map((p) => <option key={p.id} value={p.id}>{p.name} only</option>)}
           </select>
@@ -85,11 +85,11 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
       {isTarget ? (
         <>
           <label className="cmp-field">Target
-            <input type="number" min="0" step="any" aria-label="Campaign goal" value={d.goal}
+            <input type="number" min="0" step="any" aria-label="Bonus edit: goal" value={d.goal}
                    onChange={(e) => set({ goal: e.target.value })} />
           </label>
           <label className="cmp-field">Of
-            <select aria-label="Campaign target counts" value={d.measure} onChange={(e) => set({ measure: e.target.value })}>
+            <select aria-label="Bonus edit: target counts" value={d.measure} onChange={(e) => set({ measure: e.target.value })}>
               {MEASURES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
@@ -113,13 +113,13 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
       ) : isRate ? (
         <>
           <label className="cmp-field">Counts
-            <select aria-label="Campaign counts" value={d.basis} onChange={(e) => set({ basis: e.target.value })}>
+            <select aria-label="Bonus edit: counts" value={d.basis} onChange={(e) => set({ basis: e.target.value })}>
               <option value={BASIS.WORKED}>Hours worked while it runs</option>
               <option value={BASIS.SUBMITTED}>Tasks handed in while it runs</option>
             </select>
           </label>
           <label className="cmp-field">Rate
-            <select aria-label="Campaign rate mode" value={d.mode} onChange={(e) => set({ mode: e.target.value })}>
+            <select aria-label="Bonus edit: rate mode" value={d.mode} onChange={(e) => set({ mode: e.target.value })}>
               <option value={BOOST.REPLACE}>Replace with</option>
               <option value={BOOST.ADD}>Add per hour</option>
             </select>
@@ -128,7 +128,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
             <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
           </label>
           <label className="cmp-field">Times are in
-            <select aria-label="Campaign time zone" value={d.zone} onChange={(e) => changeZone(e.target.value)}>
+            <select aria-label="Bonus edit: time zone" value={d.zone} onChange={(e) => changeZone(e.target.value)}>
               {ZONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </label>
@@ -142,13 +142,13 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
       ) : (
         <>
           <label className="cmp-field">Pays
-            <select aria-label="Campaign pays per" value={d.per} onChange={(e) => set({ per: e.target.value })}>
+            <select aria-label="Bonus edit: pays per" value={d.per} onChange={(e) => set({ per: e.target.value })}>
               <option value={BONUS_PER.TASK}>Each task</option>
               <option value={BONUS_PER.HOUR}>Each hour of the task</option>
             </select>
           </label>
           <label className="cmp-field">When
-            <select aria-label="Campaign pays when" value={d.on} onChange={(e) => set({ on: e.target.value })}>
+            <select aria-label="Bonus edit: pays when" value={d.on} onChange={(e) => set({ on: e.target.value })}>
               <option value={BONUS_ON.ACCEPTANCE}>Once accepted</option>
               <option value={BONUS_ON.COMPLETION}>Once handed in</option>
             </select>
@@ -157,7 +157,7 @@ export function EditForm({ item, cur, projects, onSave, onCancel }) {
             <input type="number" step="any" min="0" value={d.amount} onChange={(e) => set({ amount: e.target.value })} />
           </label>
           <label className="cmp-field">Arrives
-            <select aria-label="Campaign arrives" value={d.later} onChange={(e) => set({ later: e.target.value })}>
+            <select aria-label="Bonus edit: arrives" value={d.later} onChange={(e) => set({ later: e.target.value })}>
               {Array.from({ length: MAX_LATER + 1 }, (_, n) => (
                 <option key={n} value={String(n)}>{n === 0 ? "On the task's payday" : `${n} payday${n === 1 ? "" : "s"} later`}</option>
               ))}

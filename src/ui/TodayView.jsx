@@ -1,4 +1,5 @@
 import { useState } from "react";
+import TargetsNow from "./campaigns/TargetsNow.jsx";
 import { elapsedMs, isRunning, startedAt } from "../domain/time.js";
 import { formatMoney, formatShortDuration } from "../domain/money.js";
 import { useDisplay } from "./CurrencyContext.jsx";
@@ -81,6 +82,7 @@ const daySum = (totals, nothing = "", shown = null, fmt = money) => {
 export default function TodayView({
   projects, sessions, campaigns = [], earnings, now, blocksStart, onStart, onOpen, onShowSession,
   goals = [], goalCtx, goalActions, todos = [], onAddTodo, onToggleTodo, onEditTodo, onRemoveTodo, onClearDone,
+  onOpenCampaigns = null,
 }) {
   const [shown, setShown] = useState(STEP);
 
@@ -128,6 +130,10 @@ export default function TodayView({
              onStart={(projectId) => onStart(projectId, null)} onOpen={onOpen}
              onAdd={onAddTodo} onToggle={onToggleTodo} onEdit={onEditTodo}
              onRemove={onRemoveTodo} onClearDone={onClearDone} />
+
+      {/* Each target bonus running, and whether the work is keeping pace. */}
+      <TargetsNow campaigns={campaigns} projects={projects} sessions={sessions} now={now}
+                  onOpenCampaigns={onOpenCampaigns} />
 
       <GoalsSection goals={goals} projects={projects} ctx={goalCtx} actions={goalActions} />
 

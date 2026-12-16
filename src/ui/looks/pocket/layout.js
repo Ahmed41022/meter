@@ -72,12 +72,13 @@ ${P} .pc-earned, ${P} .pc-owed{background:var(--pk-soft);border-radius:16px;padd
 /* Two currencies can be wider than a well: the second goes under the first. */
 ${P} .pc-earned .card-amt, ${P} .pc-owed-amt{white-space:normal;overflow-wrap:anywhere;}
 ${P} .pc-owed-amt{font:800 18px var(--sans);letter-spacing:-.01em;color:var(--pk-ink-accent);}
-${P} .pc-owed.late .pc-label, ${P} .pc-owed.late .pc-owed-amt, ${P} .pc-late{color:var(--pk-coral);}
+/* Coral as text and under white text is a shade deeper, to read clearly. */
+${P} .pc-owed.late .pc-label, ${P} .pc-owed.late .pc-owed-amt, ${P} .pc-late{color:var(--pk-coral-ink);}
 ${P} .pc-label{letter-spacing:.06em;}
 ${P} .pc-go{border:0;background:var(--pk-hero);color:var(--pk-white);padding:9px 16px 9px 14px;
   box-shadow:0 10px 20px -12px var(--pk-glow);}
 ${P} .pc-go:hover{background:var(--pk-hero);color:var(--pk-white);filter:brightness(1.08);}
-${P} .pc-go.pc-stop, ${P} .pc-go.pc-stop:hover{background:var(--pk-coral);color:var(--pk-white);}
+${P} .pc-go.pc-stop, ${P} .pc-go.pc-stop:hover{background:var(--pk-coral-deep);color:var(--pk-white);}
 ${P} .pc-go.pc-switch, ${P} .pc-go.pc-switch:hover{background:var(--pk-soft);color:var(--pk-ink-accent);box-shadow:none;}
 ${P} .pc-chip{border:0;background:var(--pk-soft);color:var(--ink-2);}
 ${P} .pc-chip.pc-open{background:color-mix(in srgb,var(--pk-mark-1) 16%,transparent);color:var(--pk-ink-accent);}

@@ -90,3 +90,14 @@ describe("Pocket's side rail", () => {
     expect(MOTION_CSS).toMatch(/\.titlebar\{transition:--pk-rail /);
   });
 });
+
+describe("Pocket's coral, readable", () => {
+  it("puts white Stop text on a deeper coral, and late money in a deeper coral too", async () => {
+    const { POCKET_LAYOUT } = await import("../src/ui/looks/pocket/layout.js");
+    const { POCKET_CSS } = await import("../src/ui/looks/pocket/css.js");
+    expect(POCKET_LAYOUT).toMatch(/\.pc-go\.pc-stop:hover\{background:var\(--pk-coral-deep\);color:var\(--pk-white\);\}/);
+    expect(POCKET_LAYOUT).toMatch(/\.pc-late\{color:var\(--pk-coral-ink\);\}/);
+    // 4.8:1 against white, as text and under it.
+    expect(POCKET_CSS).toMatch(/--pk-coral-deep:#CC4128; --pk-coral-ink:#C23B22;/);
+  });
+});

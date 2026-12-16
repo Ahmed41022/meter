@@ -32,7 +32,7 @@ export const paceWords = (p, pace) => {
   return `${size} ${n > 0 ? "ahead of" : "behind"} pace`;
 };
 
-export const TargetRing = ({ p, pace, measure, reached, pays = null }) => {
+export const TargetRing = ({ p, pace, measure, reached, pays = null, small = false, title = null }) => {
   const doneText = p.hours ? `${hm(p.done)} of ${hm(p.goal)}`
     : `${p.done} of ${p.goal} tasks ${measure === "accepted" ? "accepted" : "handed in"}`;
   const pct = Math.floor(p.share * 100);
@@ -41,7 +41,7 @@ export const TargetRing = ({ p, pace, measure, reached, pays = null }) => {
   // The tick: where the goal spread evenly over the days would have it now.
   const tick = isReached || pace.share <= 0 || pace.share >= 1 ? null : pace.share * 360;
   return (
-    <div className={"cmp-target" + (isReached ? " is-reached" : "")}>
+    <div className={"cmp-target" + (isReached ? " is-reached" : "") + (small ? " is-small" : "")}>
       <svg className="cmp-ring" viewBox="0 0 72 72" role="progressbar" aria-label="Target progress"
            aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
         <circle className="cmp-ring-track" cx="36" cy="36" r={R} />
@@ -51,6 +51,7 @@ export const TargetRing = ({ p, pace, measure, reached, pays = null }) => {
         <text className="cmp-ring-pct" x="36" y="40" textAnchor="middle">{isReached ? "✓" : `${pct}%`}</text>
       </svg>
       <div className="cmp-target-text">
+        {title && <span className="cmp-target-title">{title}</span>}
         <span className="cmp-target-done">{doneText}</span>
         {reached ? <span className="cmp-target-pace is-ahead">Reached {reached}</span>
           : words && <span className={"cmp-target-pace" + (pace.ahead > 0 || words === "on pace" ? " is-ahead" : pace.share > 0 ? " is-behind" : "")}>{words}</span>}

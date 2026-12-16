@@ -243,9 +243,9 @@ describe("Bonuses tab", () => {
       el.dispatchEvent(new win.Event("change", { bubbles: true }));
       await settle();
     };
-    await pick("Campaign counts", "submitted");
-    await pick("Campaign rate mode", "add");
-    await pick("Campaign applies to", "company");
+    await pick("Bonus edit: counts", "submitted");
+    await pick("Bonus edit: rate mode", "add");
+    await pick("Bonus edit: applies to", "company");
     btn(d.querySelector(".cmp-edit"), /^Save$/).click();
     await settle();
     expect(stored(dom).campaigns[0]).toMatchObject({

@@ -6,9 +6,11 @@ import { plainMoney, perHourWords } from "../settings/campaignWords.js";
 import { notify } from "../notify.js";
 
 /**
- * Saying, once, that a rate boost is about to end, and that a target bonus
- * has been reached.
+ * Saying, once, that a rate boost is about to start or to end, and that a
+ * target bonus has been reached.
  *
+ *  - A rate boost an hour or less from its start: "starts in 45 min, at 18:00",
+ *    so there is time to plan the work into it. Remembered like an ending.
  *  - A rate boost an hour or less from its end: "ends in 45 min, at 01:59".
  *    Said on opening the app inside that hour too, since that is when it is
  *    news. Remembered on this device (`meter:reminded`), so a reload does not
@@ -51,6 +53,17 @@ export const endingWords = (campaign, now) => {
   return `${campaign.name || "Rate boost"} ends in ${mins} min, at ${clock(campaign.until)}. ${tail}`;
 };
 
+/** "Weekend boost starts in 45 min, at 18:00. $120/h until Sun 23:59." */
+export const startingWords = (campaign, now) => {
+  const mins = Math.max(1, Math.ceil((campaign.from - now) / 60_000));
+  const rate = perHourWords(campaign.amount, campaign.currency ?? "USD");
+  const pay = campaign.mode === "add" ? `+${rate}` : rate;
+  const until = campaign.until === null ? ""
+    : ` until ${new Date(campaign.until).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}`;
+  const what = campaign.basis === BASIS.SUBMITTED ? `${pay} for tasks handed in${until}.` : `${pay}${until}.`;
+  return `${campaign.name || "Rate boost"} starts in ${mins} min, at ${clock(campaign.from)}. ${what}`;
+};
+
 /** "Ten hours: target reached, +$300." */
 export const reachedWords = (campaign) =>
   `${campaign.name || "Target bonus"}: target reached, +${plainMoney(campaign.amount, campaign.currency ?? "USD")}.`;
@@ -69,6 +82,10 @@ export function useCampaignReminders({ campaigns, state, now, ready, meterHere, 
       if (!quiet) notify(title, message, key);
     };
     for (const c of campaigns) {
+      if (c.kind === CAMPAIGN.RATE && statusOf(c, now) === STATUS.UPCOMING) {
+        const key = `starting|${c.id}|${c.from}`;
+        if (c.from - now <= SOON_MS && !said.current.has(key)) tell(key, "Rate boost starting soon", startingWords(c, now));
+      }
       if (c.kind === CAMPAIGN.RATE && c.until !== null && statusOf(c, now) === STATUS.ACTIVE) {
         const key = `ending|${c.id}|${c.until}`;
         if (c.until - now <= SOON_MS && !said.current.has(key)) tell(key, "Rate boost ending soon", endingWords(c, now));

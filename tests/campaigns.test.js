@@ -312,3 +312,31 @@ describe("a boost running now, and the boosts in a week", () => {
     expect(next.boosts[0]).toMatchObject({ start: 0, end: 1 });
   });
 });
+
+describe("bonus money by kind and by week", () => {
+  const T = new Date(2026, 11, 16, 10, 0).getTime();
+  const HR = 60 * MIN;
+  it("splits boosts, task bonuses and targets, and lays eight weeks oldest first", async () => {
+    const { bonusCentsByKind, bonusWeeks } = await import("../src/domain/campaigns.js");
+    const price = Object.assign(() => 100, { boostCents: (s) => (s.id === "s1" ? 5000 : 0) });
+    const state = {
+      sessions: [{ id: "s1", currency: "USD", kind: "billed" }, { id: "s2", currency: "USD", kind: "idle" }],
+      earnings: [
+        { id: "e1", bonusId: "b", cents: 3000, currency: "USD", at: T - HR },
+        { id: "e2", bonusId: "g", target: true, cents: 30000, currency: "USD", at: T - 2 * HR },
+        { id: "e3", bonusId: "b", cents: 999, currency: "USD", at: T - HR, status: "cancelled" },
+        { id: "e4", cents: 777, currency: "USD", at: T - HR },
+      ],
+    };
+    expect(bonusCentsByKind(state, T - 24 * HR, T, T, price)).toEqual({
+      boost: { USD: 5000 }, task: { USD: 3000 }, target: { USD: 30000 },
+    });
+    const weeks = bonusWeeks(state, T, price);
+    expect(weeks.length).toBe(8);
+    expect(new Date(weeks[7].from).getDay()).toBe(1);
+    expect(weeks[7].from).toBe(new Date(2026, 11, 14).getTime());
+    expect(weeks[0].from).toBe(new Date(2026, 9, 26).getTime());
+    expect(weeks[7].task).toEqual({ USD: 3000 });
+    expect(weeks[6].task).toEqual({});
+  });
+});

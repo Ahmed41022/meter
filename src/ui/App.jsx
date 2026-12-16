@@ -651,6 +651,7 @@ export default function App({ store: injectedStore }) {
           })}
           onOpen={openProject}
           onShowSession={showSession}
+          onOpenCampaigns={openCampaigns}
         />
       ),
       overview: () => (
