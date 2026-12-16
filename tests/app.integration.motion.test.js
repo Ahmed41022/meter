@@ -76,3 +76,17 @@ describe("Pocket's coloured timer card", () => {
     expect(rule[1]).toMatch(/color:var\(--pk-white\)/);
   });
 });
+
+describe("Pocket's side rail", () => {
+  it("opens by growing wider, the strip above it in step, its icons where they were", async () => {
+    const { POCKET_CSS } = await import("../src/ui/looks/pocket/css.js");
+    // one registered width the rail, the grid and the strip above all read
+    expect(POCKET_CSS).toMatch(/@property --pk-rail\{syntax:"<length>"/);
+    expect(POCKET_CSS).toMatch(/\.titlebar\{background:linear-gradient\(to right,transparent var\(--pk-rail\),var\(--paper\) var\(--pk-rail\)\)/);
+    expect(POCKET_CSS).toMatch(/\.pk\.pk-open\{grid-template-columns:var\(--pk-rail\)/);
+    // open, the icon keeps its 64px column: only the name moves beside it
+    expect(POCKET_CSS).toMatch(/\.pk\.pk-wide \.pk-navword\{grid-area:1\/2\/3\/3;/);
+    expect(POCKET_CSS).not.toMatch(/\.pk\.pk-(open|peek|hover) \.pk-side\{align-items:stretch/);
+    expect(MOTION_CSS).toMatch(/\.titlebar\{transition:--pk-rail /);
+  });
+});

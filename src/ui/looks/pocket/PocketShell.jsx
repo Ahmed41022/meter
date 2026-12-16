@@ -194,7 +194,7 @@ export default function PocketShell({ ui }) {
     <>
       <div className="titlebar print-hide" aria-hidden="true" />
       <div className={"pk" + (pinned ? " pk-open" : "") + (peek ? " pk-peek" : "")
-        + (hover && !open ? " pk-hover" : "")}>
+        + (hover && !open ? " pk-hover" : "") + (open || hover ? " pk-wide" : "")}>
         {peek && <button className="pk-sidescrim print-hide" aria-label="Close the menu" onClick={() => setPeek(false)} />}
         <aside className="pk-side print-hide" onMouseEnter={restOn} onMouseLeave={leave}>
           <span className="pk-logo"><MeterMark look="pocket" /><span className="pk-logo-word">Meter</span></span>

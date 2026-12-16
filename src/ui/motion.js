@@ -83,10 +83,10 @@ ${M}[data-look][data-motion="subtle"]{--m-fast:100ms;--m-mid:160ms;--m-slow:240m
   --m-rise:0px;--m-scale:1;--m-press:1;--m-stagger:0ms;--m-lift:0px;}
 
 @keyframes m-fade{from{opacity:0;}}
+@keyframes m-name{0%,30%{opacity:0;}}
 @keyframes m-in{from{opacity:0;translate:0 var(--m-rise);}}
 @keyframes m-drop{from{opacity:0;translate:0 calc(var(--m-rise) * -.6);}}
 @keyframes m-pop{from{opacity:0;scale:var(--m-scale);}}
-@keyframes m-side{from{opacity:0;translate:calc(var(--m-rise) * -1.6) 0;}}
 @keyframes m-swap{from{opacity:0;translate:calc(var(--m-rise) * 1.2) 0;}}
 @keyframes m-toast{from{opacity:0;translate:0 calc(var(--m-rise) + 8px);}}
 @keyframes m-tap{from{scale:var(--m-scale);}}
@@ -138,9 +138,15 @@ ${M} .cmp-target.is-reached .bar{animation:m-glow 1.1s ease-out 1;border-radius:
 /* Pocket: the running card breathes. */
 ${M}[data-look="pocket"] .pk-hero-wrap .runbar:not(.behind):not(.idling){animation:m-drop var(--m-mid) var(--m-ease) backwards, m-breathe 4.5s ease-in-out infinite;}
 ${M}[data-look="pocket"][data-motion="subtle"] .pk-hero-wrap .runbar:not(.behind):not(.idling){animation:m-fade var(--m-mid) ease-out backwards;}
-/* Pocket: the side menu slides out over the page, and opens its room smoothly. */
-${M}[data-look="pocket"] .pk.pk-peek .pk-side{animation:m-side var(--m-mid) var(--m-ease);}
-${M}[data-look="pocket"] .pk{transition:grid-template-columns var(--m-mid) var(--m-ease);}
+/* Pocket: the side menu grows wider, the strip above it with it, and each
+   tab's name fades in where it now sits, beside its icon or under it. */
+${M}[data-look="pocket"] .pk, ${M}[data-look="pocket"] .titlebar{transition:--pk-rail var(--m-mid) var(--m-ease);}
+${M}[data-look="pocket"] .pk-main{transition:padding-left var(--m-mid) var(--m-ease);}
+${M}[data-look="pocket"] .pk-navbtn, ${M}[data-look="pocket"] .pk-sidetoggle{transition:color var(--m-fast) ease;}
+${M}[data-look="pocket"] .pk-navbtn > svg, ${M}[data-look="pocket"] .pk-sidetoggle > svg{transition:translate var(--m-mid) var(--m-ease);}
+${M}[data-look="pocket"] .pk-side{transition:box-shadow var(--m-mid) ease,border-radius var(--m-mid) ease;}
+${M}[data-look="pocket"] .pk .pk-navword, ${M}[data-look="pocket"] .pk .pk-logo-word{animation:m-fade var(--m-mid) ease-out backwards;}
+${M}[data-look="pocket"] .pk.pk-wide .pk-navword, ${M}[data-look="pocket"] .pk.pk-wide .pk-logo-word{animation:m-name var(--m-mid) ease-out backwards;}
 /* Console: the path in the bar is typed. */
 ${M}[data-look="console"] .cs-crumb{animation:m-type var(--m-slow) steps(18,end) backwards;}
 ${M}[data-look="console"][data-motion="subtle"] .cs-crumb{animation:m-fade var(--m-mid) ease-out backwards;}

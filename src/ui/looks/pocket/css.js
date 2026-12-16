@@ -64,12 +64,22 @@ ${P} {
 ${P}[data-theme="dark"] { ${DARK} }
 
 /* ---- the frame: side bar, main column, bottom bar on a phone ---- */
+/* How wide the rail is, shut and open. A registered length, so the strip the
+   window is dragged by (.titlebar) can follow the rail as it grows. */
+@property --pk-rail{syntax:"<length>";inherits:true;initial-value:84px;}
+${P}{--pk-rail:84px;}
+${P}:has(.pk-wide){--pk-rail:232px;}
 ${P} .pk{display:grid;grid-template-columns:84px minmax(0,1fr);min-height:100vh;}
-/* The rail: a shade apart from the page, each tab's name under its icon. */
-${P} .pk-side{position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:calc(22px + env(titlebar-area-height, 0px)) 9px 16px calc(9px + env(safe-area-inset-left));
+/* The rail: a shade apart from the page, each tab's name under its icon.
+   Open, it only grows wider: every icon stays exactly where it was and each
+   name moves beside its icon, so nothing jumps (see .pk-wide below). */
+${P} .pk-side{position:sticky;top:0;height:100vh;width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:6px;
+  padding:calc(22px + env(titlebar-area-height, 0px)) 10px 16px calc(10px + env(safe-area-inset-left));
   background:var(--pk-side);border-right:1px solid var(--pk-side-edge);overflow-x:hidden;overflow-y:auto;scrollbar-width:none;z-index:40;}
-${P} .pk-logo{display:flex;align-items:center;gap:0;font-weight:800;font-size:21px;letter-spacing:-.02em;margin:0 0 18px;}
+/* The strip along the top is the rail's colour above the rail, the page's beyond. */
+${P} .titlebar{background:linear-gradient(to right,transparent var(--pk-rail),var(--paper) var(--pk-rail));}
+${P} .pk-logo{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding-left:14px;font-weight:800;font-size:21px;
+  letter-spacing:-.02em;margin:0 0 18px;white-space:nowrap;}
 ${P} .pk-logo-word{display:none;}
 ${P} .pk-logo .meter-mark{width:36px;height:36px;flex:none;}
 /* the mark: Pocket's tile, the app icon's dial in white, a sun knob, a coral hub */
@@ -80,10 +90,14 @@ ${P} .mk-pocket .mk-track{stroke-opacity:.28;}
 ${P} .mk-pocket .mk-needle{fill:var(--pk-white);stroke:var(--pk-white);stroke-width:12;stroke-linejoin:round;}
 ${P} .mk-pocket .mk-knob{fill:var(--pk-mark-knob);stroke:var(--pk-white);stroke-width:12;}
 ${P} .mk-pocket .mk-hub{fill:var(--pk-coral);}
-${P} .pk-nav{display:flex;flex-direction:column;align-items:center;gap:6px;}
-${P} .pk-navbtn, ${P} .pk-sidetoggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;
-  padding:8px 0 7px;border-radius:16px;border:0;background:none;color:var(--muted);font:inherit;font-size:11px;font-weight:700;
-  line-height:1.1;cursor:pointer;text-align:center;flex:none;}
+${P} .pk-nav{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;}
+/* Each tab: its icon in a 64px column, its name under it; open, the name
+   sits beside the icon instead, in the same height. */
+${P} .pk-navbtn, ${P} .pk-sidetoggle{display:grid;grid-template-columns:64px auto;grid-template-rows:22px 12px;row-gap:5px;
+  justify-items:center;align-items:center;width:64px;box-sizing:border-box;padding:8px 0 7px;border-radius:16px;border:0;background:none;
+  color:var(--muted);font:inherit;font-size:11px;font-weight:700;line-height:12px;cursor:pointer;text-align:center;flex:none;}
+${P} .pk-navbtn > svg, ${P} .pk-sidetoggle > svg{grid-area:1/1;}
+${P} .pk-navword{grid-area:2/1;white-space:nowrap;}
 ${P} .pk-sidetoggle{margin-top:auto;}
 ${P} .pk-navbtn:hover, ${P} .pk-sidetoggle:hover{color:var(--ink);}
 ${P} .pk-navbtn.on{background:var(--pk-side-on);color:var(--jade);box-shadow:var(--shadow);}
@@ -180,40 +194,27 @@ ${P} .pk-work .stack > *, ${P} .pk-life .stack > *{margin:0;}
 
 /* The menu opened. On a wide window it takes its room and moves the page over;
    between a phone and a desk (a laptop at 150%, a half-screen window) there is
-   no room to give, so it lies over the page until a tab is picked. */
+   no room to give, so it lies over the page until a tab is picked. Resting
+   the pointer on the rail (PocketShell.jsx) lays it over the page too, at any
+   width the rail shows, without dimming it, since it shuts again as soon as
+   the pointer leaves. Each way the rail is .pk-wide: wider, the names beside
+   the icons. */
+@media (min-width: 641px) {
+  ${P} .pk.pk-wide .pk-logo-word{display:inline;}
+  ${P} .pk.pk-wide .pk-navbtn, ${P} .pk.pk-wide .pk-sidetoggle{width:100%;}
+  ${P} .pk.pk-wide .pk-navbtn > svg, ${P} .pk.pk-wide .pk-sidetoggle > svg{translate:0 8.5px;}
+  ${P} .pk.pk-wide .pk-navword{grid-area:1/2/3/3;justify-self:start;padding:0 14px 0 2px;font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
+  ${P} .pk.pk-peek .pk-side, ${P} .pk.pk-hover .pk-side{width:var(--pk-rail);box-shadow:0 18px 60px -10px rgba(20,10,60,.45);
+    border-right-color:transparent;border-radius:0 26px 26px 0;}
+  ${P} .pk.pk-peek .pk-side{z-index:60;}
+}
 @media (min-width: 1081px) {
-  ${P} .pk.pk-open{grid-template-columns:232px minmax(0,1fr);}
-  ${P} .pk.pk-open .pk-side{align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
-  ${P} .pk.pk-open .pk-logo{gap:10px;margin:0 8px 22px;}
-  ${P} .pk.pk-open .pk-logo-word{display:inline;}
-  ${P} .pk.pk-open .pk-nav{align-items:stretch;gap:4px;}
-  ${P} .pk.pk-open .pk-navbtn, ${P} .pk.pk-open .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
-    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
+  ${P} .pk.pk-open{grid-template-columns:var(--pk-rail) minmax(0,1fr);}
   ${P} .pk.pk-open .pk-main{padding-left:6px;}
 }
 @media (min-width: 641px) and (max-width: 1080px) {
-  ${P} .pk.pk-peek .pk-side{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:60;border-right:0;border-radius:0 26px 26px 0;
-    box-shadow:0 18px 60px -10px rgba(20,10,60,.45);}
-  ${P} .pk.pk-peek .pk-side{align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
-  ${P} .pk.pk-peek .pk-logo{gap:10px;margin:0 8px 22px;}
-  ${P} .pk.pk-peek .pk-logo-word{display:inline;}
-  ${P} .pk.pk-peek .pk-nav{align-items:stretch;gap:4px;}
-  ${P} .pk.pk-peek .pk-navbtn, ${P} .pk.pk-peek .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
-    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
   ${P} .pk-sidescrim{display:block;position:fixed;inset:0;z-index:55;border:0;padding:0;background:rgba(14,12,26,.35);}
   ${P} .pk-main{padding-left:14px;}
-}
-/* Opened by resting the pointer on it (PocketShell.jsx): the full menu over the
-   page, at any width the rail shows, without moving the page or dimming it,
-   since it closes again as soon as the pointer leaves. */
-@media (min-width: 641px) {
-  ${P} .pk.pk-hover .pk-side{position:fixed;left:0;top:0;bottom:0;width:240px;z-index:60;border-right:0;border-radius:0 26px 26px 0;
-    box-shadow:0 18px 60px -10px rgba(20,10,60,.45);align-items:stretch;padding-left:calc(16px + env(safe-area-inset-left));padding-right:16px;}
-  ${P} .pk.pk-hover .pk-logo{gap:10px;margin:0 8px 22px;}
-  ${P} .pk.pk-hover .pk-logo-word{display:inline;}
-  ${P} .pk.pk-hover .pk-nav{align-items:stretch;gap:4px;}
-  ${P} .pk.pk-hover .pk-navbtn, ${P} .pk.pk-hover .pk-sidetoggle{flex-direction:row;justify-content:flex-start;gap:12px;width:auto;padding:11px 14px;
-    font-size:15px;font-weight:600;line-height:1.2;text-align:left;}
 }
 /* Narrower still: the big cards and the to-do list and goals one under the
    other, rather than each squeezed to a column too thin for its figures. */
