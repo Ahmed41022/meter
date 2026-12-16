@@ -9,6 +9,15 @@
  */
 export const RELEASES = [
   {
+    version: "1.19.0",
+    at: "2026-12-16",
+    news: [
+      ["Target bonuses", "Add a target in a project's settings: hours worked or tasks accepted or handed in, over a week, a month or days you choose. Its bonus is paid on the day you reach it, and the Campaigns tab shows your progress."],
+      ["Reminders", "Meter tells you when a rate boost has an hour left, and when you reach a target."],
+      ["Change a campaign later", "Edit every term of a campaign after making it, and type its times on Pacific, Eastern or other time zones."],
+    ],
+  },
+  {
     version: "1.18.0",
     at: "2026-12-16",
     news: [

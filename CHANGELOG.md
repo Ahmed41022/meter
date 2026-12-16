@@ -7,6 +7,29 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.19.0] — 2026-12-16
+
+### Added
+
+- **Target bonuses**: one sum once a target of hours worked, tasks accepted
+  or tasks handed in is reached over a week, a month or chosen days, for a
+  project or a whole company. Paid on the day it is reached and taken back if
+  it stops being reached; progress shows in the Campaigns tab, and Manage can
+  leave days, tasks and projects out.
+- **Campaign reminders**: a rate boost with an hour left, and a target
+  reached, are said in the app and as a system notification.
+- **Edit** changes every term of a campaign after it is made, in Manage or
+  in the project's settings.
+- A rate boost can count the **tasks handed in** while it runs instead of the
+  hours worked; an open task shows what it would earn if handed in now.
+- A rate boost's times can be typed on **Pacific, Mountain, Central or
+  Eastern** US time, UK, Central Europe or India time.
+
+### Fixed
+
+- A paused timer can be **stopped and saved** without resuming first, and a
+  sitting paused for longer than the break closes at the moment it was paused.
+
 ## [1.18.0] — 2026-12-16
 
 ### Added
@@ -1220,7 +1243,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.19.0...HEAD
+[1.19.0]: https://github.com/Ahmed41022/meter/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/Ahmed41022/meter/compare/v1.17.4...v1.18.0
 [1.17.4]: https://github.com/Ahmed41022/meter/compare/v1.17.3...v1.17.4
 [1.17.3]: https://github.com/Ahmed41022/meter/compare/v1.17.2...v1.17.3
