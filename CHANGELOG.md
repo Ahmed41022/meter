@@ -7,6 +7,35 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.23.0] — 2026-12-18
+
+### Added
+
+- **Companies** view in Payments history: every company's totals over the
+  period, by currency, its projects and their shares, and the running
+  difference of its answered paydays.
+- **Check a figure**: what arrived, or the total a company showed, against
+  what Meter expected, with Meter's figure by project and what could explain a
+  gap. Money that arrived answers the paydays it covers (oldest first; a short
+  payment is still owed or final). Checks are kept per company as a synced
+  history.
+- **Received on**: answering a payday, or checking money that arrived, asks
+  the day it came: the payday when that has passed, otherwise today.
+- An opened payday in the history groups its lines by project.
+
+### Changed
+
+- Money is filed under the day it came. A payment paid in two goes is a
+  "Part received" row on the first day and the rest on its own; an early
+  payment is on the day it was paid, "for" its payday. A closing adjustment is
+  dated by the day the last of the money came. Partly paid answers from before
+  this are dated by the day they were answered.
+
+### Fixed
+
+- Tasks nobody has timed yet show in the task list and can be handed in there.
+- The payday answer buttons no longer spill out on a phone.
+
 ## [1.22.0] — 2026-12-16
 
 ### Added
@@ -1308,7 +1337,10 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.20.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.23.0...HEAD
+[1.23.0]: https://github.com/Ahmed41022/meter/compare/v1.22.0...v1.23.0
+[1.22.0]: https://github.com/Ahmed41022/meter/compare/v1.21.0...v1.22.0
+[1.21.0]: https://github.com/Ahmed41022/meter/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/Ahmed41022/meter/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/Ahmed41022/meter/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/Ahmed41022/meter/compare/v1.17.4...v1.18.0
