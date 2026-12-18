@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatMoney } from "../domain/money.js";
+import { defaultReceivedOn } from "../domain/payouts.js";
 
 /** A payday is a date on the client's clock, "2026-10-07", and is printed as
  *  exactly that date. Read through UTC, which no device is ever off by: read
@@ -38,6 +39,10 @@ export const toCents = (text) => {
  * `dismissLabel` names the way out: Later on the notice, which comes back
  * tomorrow, Cancel where the form was opened by hand. `choices` narrows it.
  *
+ * Money that came asks the day it came, "Received on", on the client's clock:
+ * the payday when that has passed, today when paid ahead of it, and any day up
+ * to today when it came on another. The history files the money under it.
+ *
  * `early` is a payment whose day has not come, paid ahead of it: in full, or
  * part of it, with the rest still expected on its day unless another is
  * given. The form only collects; what is saved, and the Undo, are the
@@ -48,7 +53,15 @@ export default function PaymentAnswer({ row, clock, choices, start = null, early
   const [amount, setAmount] = useState(String(row.cents / 100));
   const [soFar, setSoFar] = useState(early ? "" : "0");
   const [date, setDate] = useState((early ? row.date : clock.next) ?? "");
+  const [on, setOn] = useState(defaultReceivedOn(clock.today, row.date) ?? "");
   const words = early ? EARLY : CHOICES;
+  const dayField = (
+    <label className="field">
+      <span className="eyebrow">Received on</span>
+      <input className="inp" type="date" aria-label="Received on" max={clock.today ?? undefined}
+             value={on} onChange={(e) => setOn(e.target.value)} />
+    </label>
+  );
   const owed = row.cents;
   const money = (c) => formatMoney(c, row.currency);
 
@@ -64,16 +77,21 @@ export default function PaymentAnswer({ row, clock, choices, start = null, early
   }
 
   const got = toCents(choice === "paid" ? amount : soFar);
+  // Asked only where money came with this answer.
+  const asksDay = choice === "paid" || (choice === "partial" && got !== null && got > 0);
+  const badDay = asksDay && (!/^\d{4}-\d{2}-\d{2}$/.test(on) || (clock.today && on > clock.today));
   let problem = null;
   let fields = null;
   if (choice === "paid") {
     if (got === null || got === 0) problem = "Type what came.";
-    else fields = { outcome: "paid", receivedNow: got };
+    else if (badDay) problem = "Pick the day it came: today or earlier.";
+    else fields = { outcome: "paid", receivedNow: got, receivedOn: on };
   } else if (choice === "partial") {
     if (got === null || (early && got === 0)) problem = early ? "Type what came." : "Type what has come so far, or 0.";
     else if (got >= owed) problem = `That is all of it: choose Paid in full instead.`;
     else if (!date || date < (clock.today ?? "")) problem = "Pick today or a later day.";
-    else fields = { outcome: "partial", receivedNow: got, movedTo: date };
+    else if (badDay) problem = "Pick the day it came: today or earlier.";
+    else fields = { outcome: "partial", receivedNow: got, movedTo: date, ...(got > 0 ? { receivedOn: on } : {}) };
   } else {
     fields = { outcome: "cancelled" };
   }
@@ -104,6 +122,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, early
           )}
         </label>
       )}
+      {choice === "paid" && dayField}
       {choice === "partial" && (
         <>
           <label className="field">
@@ -115,6 +134,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, early
               <span className="hint">{money(owed - got)} is still to come.</span>
             )}
           </label>
+          {asksDay && dayField}
           <label className="field">
             <span className="eyebrow">The rest is expected on</span>
             <input className="inp" type="date" aria-label="New payday" min={clock.today ?? undefined}

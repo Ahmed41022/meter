@@ -23,11 +23,11 @@ export function checkActions({ commit, flash, stateRef }) {
      * `rows` are the chosen payday rows of one company and currency (several
      * paydays allowed). Returns the new check's id, or null if refused.
      */
-    saveCheck: ({ company, currency, kind, rows, theirCents, meterCents, gapAs = null, note = null, nextPayday = null }) => {
+    saveCheck: ({ company, currency, kind, rows, theirCents, meterCents, gapAs = null, note = null, nextPayday = null, receivedOn = null }) => {
       const now = Date.now();
       const id = uid();
       const paydays = [...new Set((rows ?? []).flatMap((r) => (r.parts ?? [r]).map((x) => x.scheduled ?? x.date)))];
-      const fields = { id, client: company, currency, kind, paydays, theirCents, meterCents, gapAs, note, at: now };
+      const fields = { id, client: company, currency, kind, paydays, theirCents, meterCents, gapAs, note, at: now, receivedOn };
       const before = stateRef.current;
       if (addCheck(before, fields, now, uid) === before) return null;
 
@@ -40,7 +40,9 @@ export function checkActions({ commit, flash, stateRef }) {
       // The payday answers, one per payment (a row of several payments is split
       // among them as the notice does), with what each was before for the Undo.
       const answers = allocateArrived(rows, theirCents, gapAs, nextPayday)
-        .flatMap(({ row, fields: own }) => splitAnswer(row, own).map(([part, f]) => answerFor(part, f)));
+        .flatMap(({ row, fields: own }) => splitAnswer(row, own)
+          // Money that came is filed under the day it came; a cancellation brings none.
+          .map(([part, f]) => answerFor(part, receivedOn && f.outcome !== "cancelled" ? { ...f, receivedOn } : f)));
       const keyOf = (a) => payoutKey(a.client, a.currency, a.scheduled);
       const snaps = answers.map((a) => snapshotPayment(before, a));
       commit((s) => addCheck(answerPayouts(s, answers, now, uid), fields, now, uid));

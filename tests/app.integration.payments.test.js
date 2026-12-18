@@ -161,10 +161,13 @@ describe("the Payments tab", () => {
     await click(d, btn(d.querySelector(".paylist"), /^Already paid$/));
     await click(d, btn(d.querySelector(".paylist"), /^Save$/));
     expect(stored(dom).payouts.some((p) => p.outcome === "paid" && p.scheduled === "2026-11-18")).toBe(true);
-    // Answered, so it is history now: a Paid row on that day.
-    expect(text(d.querySelectorAll(".hist-date")).some((t) => /November 18/.test(t))).toBe(true);
+    // Answered, so it is history now: a Paid row on the day it was paid,
+    // today, for the payday of the 18th.
+    const paidToday = () => [...d.querySelectorAll(".hist-day")]
+      .find((x) => /November 17/.test(x.querySelector(".hist-date").textContent));
+    expect(paidToday().textContent).toMatch(/for the .*November 18 payday/);
     await click(d, btn(d.querySelector(".toast"), /^Undo$/));
-    expect(text(d.querySelectorAll(".hist-date")).some((t) => /November 18/.test(t))).toBe(false);
+    expect(paidToday()).toBeUndefined();
   }, 40_000);
 
   it("still answers the app-wide notice from another tab, and the history follows", async () => {
@@ -200,10 +203,10 @@ describe("History, by payday", () => {
   it("lists every kind of row, newest day first, with its figures", async () => {
     const d = (await open()).window.document;
     expect(text(d.querySelectorAll(".hist-date")).map((t) => t.replace(/^.*?, /, "")))
-      .toEqual(["November 25", "November 11", "November 4", "October 28", "October 14"]);
+      .toEqual(["November 25", "November 16", "November 11", "November 4", "October 28", "October 14"]);
     const by = (status) => rows(d).find((r) => r.dataset.status === status);
     expect(rows(d).map((r) => r.dataset.status))
-      .toEqual(["partial", "unanswered", "cancelled", "paid", "lines-paid"]);
+      .toEqual(["partial", "part", "unanswered", "cancelled", "paid", "lines-paid"]);
 
     expect(by("paid").textContent).toMatch(/Paid/);
     expect(by("paid").querySelector(".trow-sub").textContent)
@@ -214,9 +217,16 @@ describe("History, by payday", () => {
     // so it is in expected and received alike.
     expect(by("unanswered").querySelector(".trow-sub").textContent).toBe("Expected $80.00 · Received $40.00");
     expect(by("unanswered").textContent).toMatch(/Not answered/);
+    // The €15 that came is on the day it came (answered on the 16th, before
+    // days were asked); the rest is on the day it is expected.
     expect(by("partial").querySelector(".trow-sub").textContent)
-      .toMatch(/^Expected €40\.00 · Received €15\.00 · moved from .*November 11$/);
+      .toMatch(/^€15\.00 came on .*November 16 · €25\.00 still owed · moved from .*November 11$/);
+    expect(by("partial").querySelector(".trow-amt").textContent).toBe("€25.00");
     expect(by("partial").textContent).toMatch(/Partly paid/);
+    expect(by("part").querySelector(".trow-sub").textContent)
+      .toMatch(/^Part of the .*November 11 payday · the rest is on .*November 25$/);
+    expect(by("part").querySelector(".trow-amt").textContent).toBe("€15.00");
+    expect(by("part").textContent).toMatch(/Part received/);
     expect(by("lines-paid").querySelector(".trow-sub").textContent).toBe("Expected $9.00 · Received $9.00");
     expect(by("lines-paid").textContent).toMatch(/Paid line by line/);
   }, 30_000);
@@ -263,15 +273,15 @@ describe("the period filter", () => {
   it("opens on This year, and the named spans cut the history by day", async () => {
     const d = (await open()).window.document;
     expect(period(d, "This year").getAttribute("aria-pressed")).toBe("true");
-    expect(rows(d)).toHaveLength(5);
+    expect(rows(d)).toHaveLength(6);
     await click(d, period(d, "This month"));
     expect(text(d.querySelectorAll(".hist-date")).map((t) => t.replace(/^.*?, /, "")))
-      .toEqual(["November 25", "November 11", "November 4"]);
+      .toEqual(["November 25", "November 16", "November 11", "November 4"]);
     await click(d, period(d, "Last month"));
     expect(text(d.querySelectorAll(".hist-date")).map((t) => t.replace(/^.*?, /, "")))
       .toEqual(["October 28", "October 14"]);
     await click(d, period(d, "All"));
-    expect(rows(d)).toHaveLength(5);
+    expect(rows(d)).toHaveLength(6);
   }, 30_000);
 
   it("takes two days of your own, either of which may be left open", async () => {
@@ -280,7 +290,7 @@ describe("the period filter", () => {
     const win = d.defaultView;
     setValue(win, d.querySelector('input[aria-label="From"]'), "2026-10-20");
     await settle();
-    expect(rows(d)).toHaveLength(4);
+    expect(rows(d)).toHaveLength(5);
     setValue(win, d.querySelector('input[aria-label="To"]'), "2026-11-05");
     await settle();
     expect(text(d.querySelectorAll(".hist-date")).map((t) => t.replace(/^.*?, /, "")))
@@ -299,7 +309,7 @@ describe("the period filter", () => {
     const custom = await open(undefined, { ...ASKED, "meter:statement-period": "custom|2026-11-01|2026-11-30" });
     const c = custom.window.document;
     expect(c.querySelector('input[aria-label="From"]').value).toBe("2026-11-01");
-    expect(rows(c)).toHaveLength(3);
+    expect(rows(c)).toHaveLength(4);
 
     const bad = await open(undefined, { ...ASKED, "meter:statement-period": "next-decade" });
     expect(period(bad.window.document, "This year").getAttribute("aria-pressed")).toBe("true");
@@ -333,7 +343,7 @@ describe("History, by company", () => {
     expect(d.querySelector(".stmt-approx").textContent).toMatch(/Each currency is shown as it was paid/);
     expect(d.querySelector(".pay-tab").textContent).not.toMatch(/≈/);
     // Its paydays follow, the same rows without repeating the company.
-    expect(rows(d)).toHaveLength(5);
+    expect(rows(d)).toHaveLength(6);
     expect(rows(d)[0].querySelector(".hist-co")).toBeNull();
   }, 30_000);
 
@@ -381,8 +391,8 @@ describe("printing", () => {
     expect(sheet.textContent).toMatch(/Generated .*2026\. All amounts in their own currency\./);
     expect([...sheet.querySelectorAll(".sheet-totals tbody tr")].map((r) => r.firstChild.textContent).sort())
       .toEqual(["EUR", "USD"]);
-    // Five past paydays and the coming one.
-    expect(sheet.querySelectorAll(".sheet-day")).toHaveLength(6);
+    // Five past paydays, the part of one that came first, and the coming one.
+    expect(sheet.querySelectorAll(".sheet-day")).toHaveLength(7);
     expect(sheet.textContent).toMatch(/Hours · t9 · Gateway.*paid line by line.*\$40\.00/);
     expect(sheet.querySelector(".sheet-approx")).toBeNull();
     await click(d, view(d, "By payday"));
@@ -461,7 +471,8 @@ describe("CSV", () => {
     // the cancelled, the paid, and the bonus.
     expect(lines).toEqual([
       '"2026-11-18","Larkspur","USD","Coming","40.00","0.00","","Hours","t1","Gateway","40.00","No","",""',
-      '"2026-11-25","Larkspur","EUR","Partly paid","40.00","15.00","","Hours","e1","Atlas","40.00","No","",""',
+      '"2026-11-25","Larkspur","EUR","Partly paid","25.00","0.00","","Hours","e1","Atlas","40.00","No","",""',
+      '"2026-11-16","Larkspur","EUR","Part received","15.00","15.00","","","Part of the 2026-11-11 payday","","","","",""',
       '"2026-11-11","Larkspur","USD","Not answered","80.00","40.00","","Hours","t9b","Gateway","40.00","No","",""',
       '"2026-11-11","Larkspur","USD","Not answered","","","","Hours","t9","Gateway","40.00","Yes","2026-11-11","recorded"',
       '"2026-11-04","Larkspur","USD","Cancelled","40.00","0.00","","Hours","t8","Gateway","40.00","No","",""',
@@ -472,7 +483,7 @@ describe("CSV", () => {
 
   it("exports a company's own rows from By company", async () => {
     const { text: csv, names } = await exportFor("By company");
-    expect(csv.slice(1).trimEnd().split("\n")).toHaveLength(8);
+    expect(csv.slice(1).trimEnd().split("\n")).toHaveLength(9);
     expect(names[0]).toMatch(/-payments-Larkspur\.csv$/);
   }, 30_000);
 

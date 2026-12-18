@@ -78,6 +78,24 @@ describe("Checks", () => {
     expect(button(c, "Save check").disabled).toBe(true);
   }, 60_000);
 
+  it("files arrived money under the day it came, the payday unless another is picked", async () => {
+    const dom = await open();
+    const c = await openForm(dom);
+    const day = c.querySelector('input[aria-label="Arrived on"]');
+    // The oldest payday, Wed 4 Nov, is preselected and has passed.
+    expect(day.value).toBe("2026-11-04");
+    setValue(dom.window, day, "2026-11-18");
+    await amount(dom, "40");
+    expect(button(c, "Save check").disabled).toBe(true);
+    setValue(dom.window, day, "2026-11-09");
+    await settle();
+    await click(button(card(dom.window.document, "Larkspur"), "Save check"));
+    const s = stored(dom);
+    expect(live(s.payouts)[0].receipts).toEqual([{ on: "2026-11-09", cents: 4_000 }]);
+    expect(live(s.checks)[0].receivedOn).toBe("2026-11-09");
+    expect(card(dom.window.document, "Larkspur").querySelector(".chk-hist").textContent).toMatch(/Arrived .*9/);
+  }, 60_000);
+
   it("an exact arrived check answers the payday and shows Matched", async () => {
     const dom = await open();
     await openForm(dom);

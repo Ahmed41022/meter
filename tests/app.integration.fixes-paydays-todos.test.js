@@ -656,6 +656,26 @@ describe("fixes: paydays and settling", () => {
       expect(stored(dom).payouts[0].deletedAt).toEqual(expect.any(Number));
     }, 30_000);
 
+    it("asks the day the money came: the payday by default, never a day still ahead", async () => {
+      const dom = await bootPayments(withOverdue(), ASKED);
+      const d = dom.window.document;
+      await answerIn(notice(d), "Paid in full");
+      const day = notice(d).querySelector('input[aria-label="Received on"]');
+      expect(day.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      const payday = day.value;
+      setValue(dom.window, day, "2999-01-01");
+      await settle();
+      expect(btn(notice(d), /^Save$/).disabled).toBe(true);
+      expect(notice(d).textContent).toMatch(/Pick the day it came/);
+      setValue(dom.window, day, "2020-01-02");
+      await settle();
+      btn(notice(d), /^Save$/).click();
+      await settle();
+      const [answer] = stored(dom).payouts;
+      expect(answer.scheduled).toBe(payday);
+      expect(answer.receipts).toEqual([{ on: "2020-01-02", cents: 4_000 }]);
+    }, 30_000);
+
     it("moves the rest of a partly received payment to a new date, showing what is left", async () => {
       const dom = await bootPayments(withOverdue(), ASKED);
       const d = dom.window.document;

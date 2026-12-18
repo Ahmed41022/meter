@@ -34,6 +34,18 @@
  *   coming      not past yet, and not answered as paid: money still to arrive.
  *               Only `comingRows` makes these, from the forecast, for the
  *               totals and the timeline.
+ *   part        money of a payment that came on a day of its own, before the
+ *               rest: a payment paid in two goes is two rows, each on the day
+ *               its money came. Expected and received are both what came
+ *               that day; its lines stay with the payment's own row, whose
+ *               figures are what is left (`earlierCents` says how much came
+ *               before, `earlierOn` on which days), and `restOn` is that row's
+ *               day.
+ *
+ * Money is filed under the day it came (`answerReceipts`): a payment paid
+ * later or earlier than its payday is on the day it was paid, with
+ * `scheduled` still saying which payday it was. Answers from before those
+ * days were kept stay on their payday.
  *
  * Answered payments are in whatever their date: "Already paid" a week early is
  * paid today. A payment moved to a day still ahead is not here, it is still
@@ -60,7 +72,7 @@
  * Like the rest of `domain/`, nothing here reads the clock or storage.
  */
 import { fold, isOffClock } from "./projects.js";
-import { OUTCOME, answersByPayment, payoutKey } from "./payouts.js";
+import { OUTCOME, answerReceipts, answersByPayment, payoutKey } from "./payouts.js";
 import { forecastRows, isClosed, listRow } from "./payout.js";
 import { dayOnClock, isDay, payHistoryFor, payPeriodFor, paydayThrough } from "./payPeriod.js";
 import { isBilled, sessionCents } from "./sessions.js";
@@ -73,6 +85,36 @@ import { isCancelled, isPending, partOf, tasksOf } from "./earnings.js";
 export const STATUS = {
   PAID: "paid", PARTIAL: "partial", CANCELLED: "cancelled",
   UNANSWERED: "unanswered", LINES_PAID: "lines-paid", NETTED: "netted", COMING: "coming",
+  PART: "part",
+};
+
+/**
+ * A payment's row with its money on the days it came: a closed payment moves
+ * to the day the last of it came, and every earlier part, or every part of one
+ * still partly paid, becomes a `part` row of its own on its day, pushed onto
+ * `parts`. The row keeps only what came on its own day, and its lines.
+ */
+const onReceivedDays = (row, answer, rule, parts) => {
+  const receipts = answerReceipts(answer, rule);
+  if (receipts.length === 0) return row;
+  const closed = row.status === STATUS.PAID || row.status === STATUS.CANCELLED;
+  const earlier = closed ? receipts.slice(0, -1) : receipts;
+  const date = closed ? receipts.at(-1).on : row.date;
+  const earlierCents = earlier.reduce((n, r) => n + r.cents, 0);
+  earlier.forEach((r, i) => parts.push({
+    key: `part|${payoutKey(row.client, row.currency, row.scheduled)}|${i}`,
+    client: row.client, company: row.company, currency: row.currency,
+    scheduled: row.scheduled, date: r.on, moved: false, answeredAt: row.answeredAt,
+    lines: [], paidLines: [], paidLinesCents: 0, restOn: date,
+    status: STATUS.PART, expectedCents: r.cents, receivedCents: r.cents, differenceCents: null,
+  }));
+  if (earlierCents === 0 && date === row.date) return row;
+  return {
+    ...row, date,
+    expectedCents: row.expectedCents - earlierCents,
+    receivedCents: Math.max(0, row.receivedCents - earlierCents),
+    ...(earlierCents > 0 ? { earlierCents, earlierOn: earlier.map((r) => r.on) } : {}),
+  };
 };
 
 const byNewest = (a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
@@ -90,6 +132,8 @@ export const paymentHistory = (state, now) => {
   // By the payment's own key (client, scheduled day, currency), which is what
   // an answer and a line's recorded day are both filed under.
   const index = new Map();
+  // Money that came before the rest of its payment, on its own days.
+  const parts = [];
   const put = (scheduled, row) => {
     index.set(payoutKey(row.client, row.currency, scheduled), row);
     return row;
@@ -109,23 +153,23 @@ export const paymentHistory = (state, now) => {
     if (isClosed(answer)) {
       const expected = answer.expectedCents ?? row.cents;
       const received = answer.receivedCents ?? (answer.outcome === OUTCOME.PAID ? expected : 0);
-      put(row.date, {
+      put(row.date, onReceivedDays({
         ...out, date: row.date, answeredAt: answer.answeredAt ?? null,
         status: answer.outcome === OUTCOME.PAID ? STATUS.PAID : STATUS.CANCELLED,
         expectedCents: expected, receivedCents: received, differenceCents: received - expected,
-      });
+      }, answer, rule, parts));
       continue;
     }
     const listed = listRow(row, answer, rule);
     if (listed.partial) {
-      put(row.date, {
+      put(row.date, onReceivedDays({
         ...out, date: listed.date, moved: true, answeredAt: answer.answeredAt ?? null,
         // The rest is owed either way; whether it is late or still to come
         // depends on the day it was moved to, on the client's own clock.
         restComing: !(listed.date < today),
         status: STATUS.PARTIAL, expectedCents: listed.partial.expectedCents,
         receivedCents: listed.partial.receivedCents, differenceCents: null,
-      });
+      }, answer, rule, parts));
     } else if (listed.date < today) {
       // Nothing comes where the lines net to nothing or less: there is no
       // payment to be late, so it is not "not answered", and its net is
@@ -153,7 +197,7 @@ export const paymentHistory = (state, now) => {
     const expected = answer.expectedCents ?? 0;
     const received = answer.receivedCents ?? (answer.outcome === OUTCOME.PAID ? expected : 0);
     const out = base({ client, company: answer.client.trim(), currency: answer.currency }, answer.scheduled);
-    put(answer.scheduled, {
+    put(answer.scheduled, onReceivedDays({
       ...out, lines: [], answeredAt: answer.answeredAt ?? null,
       date: closed ? answer.scheduled : answer.movedTo, moved: !closed,
       ...(closed ? {} : { restComing: clocks.has(client) && !(answer.movedTo < clocks.get(client).today) }),
@@ -161,7 +205,7 @@ export const paymentHistory = (state, now) => {
         : answer.outcome === OUTCOME.CANCELLED ? STATUS.CANCELLED : STATUS.PARTIAL,
       expectedCents: expected, receivedCents: received,
       differenceCents: closed ? received - expected : null,
-    });
+    }, answer, clocks.get(client)?.rule ?? null, parts));
   }
 
   addWorkedLines(state, now, index, base, clocks);
@@ -189,7 +233,7 @@ export const paymentHistory = (state, now) => {
     }
   }
 
-  return [...index.values()].sort(byNewest);
+  return [...index.values(), ...parts].sort(byNewest);
 };
 
 /** When a sitting's work ended: its last block's end, or its close. */
@@ -511,7 +555,7 @@ export const companyOverview = (history, pay, period = {}, projects = []) => {
     return {
       client, company: st.company, totals: st.totals, projects: split,
       projectCount: new Set(Object.values(split).flat().map((p) => p.projectId)).size,
-      paydayCount: rows.length, running,
+      paydayCount: rows.filter((r) => r.status !== STATUS.PART).length, running,
     };
   }).sort((a, b) => a.company.localeCompare(b.company));
   const allRows = [...(history ?? []).filter(inRange), ...ahead.coming.filter(inRange)];

@@ -3,7 +3,7 @@ import { CHECK, checkReasons } from "../../domain/checks.js";
 import { formatMoney } from "../../domain/money.js";
 import { STATUS, projectSplit } from "../../domain/payHistory.js";
 import { byPayday } from "../../domain/payout.js";
-import { nextPaydayAfter } from "../../domain/payouts.js";
+import { clockFor, defaultReceivedOn, nextPaydayAfter } from "../../domain/payouts.js";
 import { payDay, toCents } from "../PaymentAnswer.jsx";
 import { shortPayday } from "./checkWords.js";
 
@@ -16,7 +16,7 @@ const fromForecast = (row, late) => ({
   norm: { ...row, lines: row.tasks ?? [] },
 });
 const fromHistory = (row) => {
-  const cents = row.expectedCents + (row.paidLinesCents ?? 0);
+  const cents = row.expectedCents + (row.earlierCents ?? 0) + (row.paidLinesCents ?? 0);
   return {
     key: row.key, row: row, scheduled: row.scheduled, date: row.date, currency: row.currency,
     cents, late: false, answered: true, norm: { ...row, cents },
@@ -42,6 +42,7 @@ export default function CheckForm({ company, pay, history, ledger, projects, now
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [gap, setGap] = useState("owed");
+  const [arrivedOn, setArrivedOn] = useState(null);
 
   if (ahead.length === 0 && answered.length === 0) {
     return (
@@ -79,7 +80,12 @@ export default function CheckForm({ company, pay, history, ledger, projects, now
   const nextOf = (at) => (picked[0] ? nextPaydayAfter({ companies: ledger.companies }, picked[0].row, latest, at) : null);
   const next = nextOf(now);
   const short = arrived && diff !== null && diff < 0;
-  const valid = picked.length > 0 && their !== null;
+  // The day the money came, on the company's clock: the last payday picked
+  // when that has passed, otherwise today, until another is picked.
+  const today = picked[0] ? clockFor({ companies: ledger.companies }, picked[0].row, now).today : null;
+  const on = arrivedOn ?? defaultReceivedOn(today, latest) ?? "";
+  const badDay = arrived && (!/^\d{4}-\d{2}-\d{2}$/.test(on) || (today && on > today));
+  const valid = picked.length > 0 && their !== null && !badDay;
 
   const save = () => {
     if (!valid) return;
@@ -88,7 +94,7 @@ export default function CheckForm({ company, pay, history, ledger, projects, now
       company: company.company, currency, kind,
       rows: picked.map((c) => (arrived ? c.row : c.norm)),
       theirCents: their, meterCents: meter, gapAs: short ? gap : null,
-      note: note.trim() || null, nextPayday: nextOf(at),
+      note: note.trim() || null, nextPayday: nextOf(at), ...(arrived ? { receivedOn: on } : {}),
     });
   };
   const them = arrived ? "Arrived" : `${company.company} shows`;
@@ -120,6 +126,14 @@ export default function CheckForm({ company, pay, history, ledger, projects, now
         <input className="inp" type="number" step="any" min="0" value={amount} inputMode="decimal"
                aria-label="Check amount" onChange={(e) => setAmount(e.target.value)} />
       </label>
+      {arrived && (
+        <label className="field">
+          <span className="eyebrow">Arrived on</span>
+          <input className="inp" type="date" value={on} max={today ?? undefined}
+                 aria-label="Arrived on" onChange={(e) => setArrivedOn(e.target.value)} />
+          {badDay && <span className="hint warn" role="alert">Pick the day it came: today or earlier.</span>}
+        </label>
+      )}
       <label className="field">
         <span className="eyebrow">Note (optional)</span>
         <input className="inp" type="text" value={note} placeholder="from the weekly email"

@@ -36,6 +36,7 @@ export const STATUS_WORD = {
   [STATUS.PAID]: "Paid", [STATUS.PARTIAL]: "Partly paid", [STATUS.CANCELLED]: "Cancelled",
   [STATUS.UNANSWERED]: "Not answered", [STATUS.LINES_PAID]: "Paid line by line",
   [STATUS.NETTED]: "Nothing to come", [STATUS.COMING]: "Coming",
+  [STATUS.PART]: "Part received",
 };
 
 const KIND_NAMES = {
@@ -75,7 +76,11 @@ export const paymentsCsv = (rows) => {
       // figure on screen and in the totals, and is not a difference twice.
       r.status === STATUS.PAID && r.differenceCents !== null ? amount(r.differenceCents) : "",
     ];
-    if (lines.length === 0) out.push(csvRow([...head, "", "", "", "", "", "", ""], NUMERIC));
+    // Money that came before the rest of its payment has no lines of its own:
+    // they are on the payment's row. It says which payday it was part of.
+    if (lines.length === 0 && r.status === STATUS.PART) {
+      out.push(csvRow([...head, "", `Part of the ${r.scheduled} payday`, "", "", "", "", ""], NUMERIC));
+    } else if (lines.length === 0) out.push(csvRow([...head, "", "", "", "", "", "", ""], NUMERIC));
     lines.forEach(({ l, paid }, i) => {
       const { kind, label } = lineWords(l);
       out.push(csvRow([

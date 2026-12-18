@@ -580,7 +580,9 @@ export const splitAnswer = (row, fields) => {
     const last = i === row.parts.length - 1;
     const give = outcome === "paid" && last ? left : Math.min(left, p.cents);
     left -= give;
-    if (outcome === "partial" && give >= p.cents) return [p, { outcome: "paid", receivedNow: give }];
+    if (outcome === "partial" && give >= p.cents) {
+      return [p, { outcome: "paid", receivedNow: give, ...(fields.receivedOn ? { receivedOn: fields.receivedOn } : {}) }];
+    }
     if (outcome === "partial" && give === 0 && !p.partial && p.date === fields.movedTo) return null;
     return [p, { ...fields, receivedNow: give }];
   }).filter(Boolean);

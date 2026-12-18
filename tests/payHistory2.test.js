@@ -82,17 +82,25 @@ describe("which paydays are in the history", () => {
     expect(hist(s)[0]).toMatchObject({ status: "paid", expectedCents: 4_000, receivedCents: 4_000, differenceCents: 0 });
   });
 
-  it("shows a partial payment on the day the rest is expected, with the rest outstanding", () => {
+  it("shows a partial payment's money on the day it came, and the rest on the day it is expected", () => {
     const s = answer(ledger([t9]), {
       scheduled: "2026-11-11", outcome: "partial", movedTo: "2026-11-25", expectedCents: 4_000, receivedNow: 1_500,
     });
-    const [row] = hist(s);
+    const [rest, part] = hist(s);
     // Answered, so it is here although its day is still ahead.
-    expect(row).toMatchObject({
+    expect(rest).toMatchObject({
       status: "partial", date: "2026-11-25", scheduled: "2026-11-11", moved: true,
-      expectedCents: 4_000, receivedCents: 1_500, differenceCents: null,
+      expectedCents: 2_500, receivedCents: 0, earlierCents: 1_500, earlierOn: ["2026-11-11"], differenceCents: null,
+    });
+    // Nobody said when it came, so it came on its payday, which has passed.
+    expect(part).toMatchObject({
+      status: "part", date: "2026-11-11", scheduled: "2026-11-11", restOn: "2026-11-25",
+      expectedCents: 1_500, receivedCents: 1_500, lines: [],
     });
     expect(companyStatement(hist(s), "Larkspur").totals.USD).toMatchObject({ received: 1_500, outstanding: 2_500 });
+    // A period holding the day it came has the money; the rest is in the next.
+    expect(companyStatement(hist(s), "Larkspur", { to: "2026-11-20" }).totals.USD)
+      .toMatchObject({ expected: 1_500, received: 1_500, outstanding: 0 });
   });
 
   it("takes its figures from the answer, not from a forecast that has since changed", () => {
@@ -108,9 +116,10 @@ describe("which paydays are in the history", () => {
     });
   });
 
-  it("shows an 'Already paid' answer to a payment whose day is still ahead", () => {
+  it("shows an 'Already paid' answer to a payment whose day is still ahead on the day it was paid", () => {
     const s = answer(ledger([t1]), { scheduled: "2026-11-18", outcome: "paid", expectedCents: 4_000 });
-    expect(hist(s).map((r) => [r.date, r.status, r.receivedCents])).toEqual([["2026-11-18", "paid", 4_000]]);
+    expect(hist(s).map((r) => [r.date, r.scheduled, r.status, r.receivedCents]))
+      .toEqual([["2026-11-17", "2026-11-18", "paid", 4_000]]);
   });
 
   it("shows a payment moved to a day that has passed there, still unanswered", () => {
@@ -334,7 +343,10 @@ describe("schedules, currencies and statements", () => {
       // Four payments of 4,000 expected; 4,100, nothing, 1,000 and 4,000 came.
       USD: { expected: 16_000, received: 9_100, outstanding: 3_000, overdue: 0, coming: 3_000, waiting: 0, cancelled: 4_000, difference: 100 },
     });
-    expect(st.paydays.map((r) => r.date)).toEqual(["2026-11-25", "2026-11-18", "2026-11-11", "2026-11-04"]);
+    // Each on the day its money came: the 18th was paid early, today; the
+    // 28 October payment's first part came on its day, the rest is due the 25th.
+    expect(st.paydays.map((r) => [r.date, r.status]))
+      .toEqual([["2026-11-25", "partial"], ["2026-11-17", "paid"], ["2026-11-11", "paid"], ["2026-11-04", "cancelled"], ["2026-10-28", "part"]]);
     expect(st.paydays.every((r) => Array.isArray(r.lines))).toBe(true);
   });
 

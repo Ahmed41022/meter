@@ -2,7 +2,7 @@ import { formatMoney } from "../../domain/money.js";
 import { lineWords } from "../../domain/paymentsCsv.js";
 import { payDay } from "../PaymentAnswer.jsx";
 import { METRICS, metricText, owedParts, useApproxTotals } from "./Totals.jsx";
-import { STATUS_WORD, differenceWords, figuresOf } from "./words.js";
+import { STATUS_WORD, differenceWords, earlierWords, figuresOf } from "./words.js";
 
 /**
  * The statement as it is printed. It is in the page all the time and hidden on
@@ -59,6 +59,8 @@ export default function StatementSheet({ title, rows, totals, now }) {
               Expected {money(expected)}{row.status === "coming" ? "" : ` · Received ${money(received)}`}
               {diff ? ` · ${diff}` : ""}
               {row.moved && row.scheduled !== row.date ? ` · moved from ${payDay(row.scheduled)}` : ""}
+              {!row.moved && row.scheduled && row.scheduled !== row.date ? ` · for the ${payDay(row.scheduled)} payday` : ""}
+              {row.earlierCents > 0 ? ` · ${earlierWords(row, payDay)}` : ""}
             </p>
             {lines.length > 0 && (
               <table className="sheet-lines">

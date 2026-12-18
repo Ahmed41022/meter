@@ -42,6 +42,16 @@
  * `adjustmentId`, and an answer given again, or taken back, replaces or
  * restores both together.
  *
+ * Money is dated by the day it CAME, which the owner may say (`receivedOn`, a
+ * day on the client's clock) and which is otherwise the payday itself, or
+ * today for a payment answered before its day. Each answer that brings money
+ * adds a receipt, `{ on, cents }`, to `receipts`; a partial answer's receipts
+ * are kept by the answers after it, so a payment paid in two goes has both
+ * days. The history files each part of the money under its own day, and a
+ * closing adjustment is dated by the day the last of it came. An answer
+ * written before receipts existed has none: a partial one is taken to have
+ * received its money on the day it was answered (`answerReceipts`).
+ *
  * Like every record it is never removed, only stamped `deletedAt`, so an
  * undo syncs as an edit. There is at most one live answer per payment:
  * answering again replaces the old one in place, under the same id. An
@@ -120,6 +130,34 @@ export const nextPaydayAfter = (state, row, after, now) => {
   return today;
 };
 
+/** The client's rule, by the company an answer or row names. */
+const ruleOf = (state, name) => normalisePeriod(findCompany(state, name)?.payPeriod);
+
+/**
+ * The money an answer says came, and the day each part came: `[{ on, cents }]`
+ * oldest first. An answer from before receipts were kept has none, except a
+ * partial one with money, which is dated by the day it was answered on the
+ * client's clock: the day it was said to have come.
+ */
+export const answerReceipts = (answer, rule = null) => {
+  if (!answer) return [];
+  if (Array.isArray(answer.receipts)) {
+    return answer.receipts.filter((r) => r && isDay(r.on) && Number.isFinite(r.cents) && r.cents > 0);
+  }
+  if (answer.outcome === OUTCOME.PARTIAL && (answer.receivedCents ?? 0) > 0 && Number.isFinite(answer.answeredAt)) {
+    return [{ on: dayOnClock(rule, answer.answeredAt), cents: answer.receivedCents }];
+  }
+  return [];
+};
+
+/**
+ * The day money for a payment is taken to have come when nobody says: the day
+ * it was listed on (`listed`, its payday or the day it was moved to), or today
+ * where that is still ahead, as for a payment paid early.
+ */
+export const defaultReceivedOn = (today, listed) =>
+  (isDay(listed) && isDay(today) && listed < today ? listed : today ?? listed ?? null);
+
 const shortDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
   timeZone: "UTC", weekday: "short", day: "numeric", month: "short",
 });
@@ -140,11 +178,16 @@ const whole = (n) => Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
  * move to, an amount that is not a sum of money, a partial that has already
  * received everything (that is `paid`), or a difference with no project to
  * book it to. `makeId` is called for each new record.
+ *
+ * `receivedOn` is the day this answer's money came, "YYYY-MM-DD" on the
+ * client's clock; left out, `defaultReceivedOn` of the day the payment was
+ * listed on. Anything else that is not a day is refused.
  */
 export const answerPayout = (state, answer, now, makeId) => {
-  const { client, currency, scheduled, movedTo, projectId, receivedNow } = answer;
+  const { client, currency, scheduled, movedTo, projectId, receivedNow, receivedOn } = answer;
   const name = String(client ?? "").trim();
   if (!name || !currency || !isDay(scheduled) || !OUTCOMES.has(answer.outcome)) return state;
+  if (receivedOn != null && !isDay(receivedOn)) return state;
   const away = answer.outcome === OUTCOME.MOVED || answer.outcome === OUTCOME.PARTIAL;
   if (away && !isDay(movedTo)) return state;
   if (receivedNow != null && whole(receivedNow) === null) return state;
@@ -170,6 +213,18 @@ export const answerPayout = (state, answer, now, makeId) => {
   else if (outcome === OUTCOME.PARTIAL) received = before + (got ?? 0);
   if (outcome === OUTCOME.PARTIAL && (expected === null || received >= expected)) return state;
 
+  // The day this answer's money came, and every part of it so far.
+  const rule = ruleOf(state, name);
+  const today = dayOnClock(rule, now);
+  const on = isDay(receivedOn) ? receivedOn
+    : defaultReceivedOn(today, found && isDay(found.movedTo) ? found.movedTo : scheduled);
+  const kept = found?.outcome === OUTCOME.PARTIAL ? answerReceipts(found, rule) : [];
+  const added = received === null ? 0 : received - before;
+  const receipts = added > 0 && isDay(on) ? [...kept, { on, cents: added }] : kept;
+  // The adjustment is dated by the day the money came: midday of that day,
+  // which is that day on any clock within twelve hours of UTC; today is now.
+  const dated = (day) => (isDay(day) && isDay(today) && day < today ? Date.parse(`${day}T12:00:00Z`) : now);
+
   // The adjustment, only when the payment closes, and only when it differs.
   const closing = outcome === OUTCOME.PAID || outcome === OUTCOME.CANCELLED;
   const gap = closing && expected !== null && received !== null ? received - expected : 0;
@@ -185,7 +240,7 @@ export const answerPayout = (state, answer, now, makeId) => {
       ? `Cancelled: received ${formatMoney(received, currency)} of ${formatMoney(expected, currency)}`
       : `Received ${formatMoney(received, currency)} of ${formatMoney(expected, currency)}`;
     next = addEarning(next, project, {
-      cents: gap, kind: EARNING.ADJUSTMENT, at: now, currency, received: true,
+      cents: gap, kind: EARNING.ADJUSTMENT, at: dated(receipts.at(-1)?.on ?? on), currency, received: true,
       note: `${note} · ${name}, ${shortDay(scheduled)}`,
     }, now, adjustmentId);
   }
@@ -200,6 +255,7 @@ export const answerPayout = (state, answer, now, makeId) => {
     ...(outcome === OUTCOME.PAID ? (exact || received === expected ? {} : { receivedCents: received })
       : outcome === OUTCOME.MOVED ? {} : { receivedCents: received }),
     ...(adjustmentId ? { adjustmentId } : {}),
+    ...(receipts.length ? { receipts } : {}),
     answeredAt: now,
     createdAt: found?.createdAt ?? now,
     deletedAt: null,

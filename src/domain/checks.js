@@ -17,6 +17,9 @@
  *            be). Null where nothing was short, or for a shown figure.
  *   meterCents is Meter's own expected figure, frozen when the check was made:
  *            the forecast moves as tasks change, the check must not.
+ *   receivedOn for an arrived check, the day the money came on the company's
+ *            clock, which the paydays it answers are filed under. Absent on
+ *            checks from before it was asked.
  *
  * Like the rest of `domain/`, nothing here reads the clock or storage.
  */
@@ -69,6 +72,7 @@ export const addCheck = (state, fields, now, makeId) => {
     theirCents, meterCents,
     gapAs: fields.kind === CHECK.ARRIVED && (fields.gapAs === GAP.OWED || fields.gapAs === GAP.FINAL) ? fields.gapAs : null,
     note: note || null,
+    ...(fields.kind === CHECK.ARRIVED && isDay(fields.receivedOn) ? { receivedOn: fields.receivedOn } : {}),
     at: Number.isFinite(fields.at) ? fields.at : now,
     createdAt: now, updatedAt: now, deletedAt: null,
   };

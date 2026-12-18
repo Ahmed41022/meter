@@ -56,7 +56,7 @@ function CheckItem({ check, onDelete }) {
         {check.kind === "arrived" ? "Arrived" : "They showed"} {money(check.theirCents)} · Meter {money(check.meterCents)}
       </div>
       <div className="chk-sub">
-        Checked {shortDate(check.at)}
+        {check.receivedOn ? `Arrived ${shortPayday(check.receivedOn)} · checked ${shortDate(check.at)}` : `Checked ${shortDate(check.at)}`}
         {check.gapAs === "owed" && r.diffCents < 0 ? " · rest still owed" : ""}
         {check.gapAs === "final" && r.diffCents < 0 ? " · final" : ""}
       </div>
@@ -76,7 +76,9 @@ function PaydayItem({ row }) {
         <span className="chk-when">Payday {shortPayday(row.scheduled)} · answered</span>
         <span className={"chk-tag " + gap.cls}>{row.status === STATUS.CANCELLED && row.receivedCents === 0 ? "Cancelled" : gap.text}</span>
       </div>
-      <div className="chk-fig">Received {money(row.receivedCents)} of {money(row.expectedCents)}</div>
+      <div className="chk-fig">
+        Received {money(row.receivedCents + (row.earlierCents ?? 0))} of {money(row.expectedCents + (row.earlierCents ?? 0))}
+      </div>
     </div>
   );
 }

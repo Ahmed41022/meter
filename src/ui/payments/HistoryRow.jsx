@@ -1,7 +1,7 @@
 import { formatMoney } from "../../domain/money.js";
 import { LineName } from "../dashboard/PayLines.jsx";
 import { payDay } from "../PaymentAnswer.jsx";
-import { STATUS_WORD, differenceWords, figuresOf, shownCents } from "./words.js";
+import { STATUS_WORD, differenceWords, earlierWords, figuresOf, shownCents } from "./words.js";
 
 /**
  * One payday of one company in the history: who, what became of it, what was
@@ -16,6 +16,11 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
   const money = (c) => formatMoney(c, row.currency);
   const diff = row.status === "paid" ? differenceWords(row.differenceCents, row.currency) : "";
   const movedFrom = row.moved && row.scheduled !== row.date ? payDay(row.scheduled) : "";
+  // Money is on the day it came, which need not be its payday.
+  const forPayday = !row.moved && row.scheduled && row.scheduled !== row.date ? payDay(row.scheduled) : "";
+  const part = row.status === "part";
+  const earlier = earlierWords(row, payDay);
+  const rest = row.status === "partial" && row.earlierCents > 0;
   const empty = row.lines.length === 0 && row.paidLines.length === 0;
   // Lines from two or more projects go under their project, largest first.
   const all = [...row.lines.map((t) => ({ t, paid: false })), ...row.paidLines.map((t) => ({ t, paid: true }))];
@@ -53,11 +58,21 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
             <span className={`stat stat-${row.status}`}>{STATUS_WORD[row.status]}</span>
           </div>
           <div className="trow-sub">
-            <span>Expected {money(expected)}</span>
-            {/* Nothing has come of a payday that has not happened yet. */}
-            {row.status !== "coming" && <>{" · "}<span>Received {money(received)}</span></>}
+            {part ? (
+              <span>Part of the {payDay(row.scheduled)} payday{row.restOn !== row.date ? ` · the rest is on ${payDay(row.restOn)}` : ""}</span>
+            ) : rest ? (
+              <><span>{earlier}</span>{" · "}<span>{money(Math.max(0, expected - received))} still owed</span></>
+            ) : (
+              <>
+                <span>Expected {money(expected + (row.earlierCents ?? 0))}</span>
+                {earlier && <>{" · "}<span>{earlier}</span></>}
+                {/* Nothing has come of a payday that has not happened yet. */}
+                {row.status !== "coming" && <>{" · "}<span>Received {money(received)}{earlier ? " this day" : ""}</span></>}
+              </>
+            )}
             {diff && <>{" · "}<span className="hist-diff">{diff}</span></>}
             {movedFrom && <>{" · "}<span>moved from {movedFrom}</span></>}
+            {forPayday && !part && <>{" · "}<span>for the {forPayday} payday</span></>}
           </div>
         </div>
         <span className="trow-amt">{money(shownCents(row))}</span>
@@ -73,7 +88,12 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
               {g.lines.map(renderLine)}
             </div>
           )) : all.map(renderLine)}
-          {empty && (
+          {empty && part && (
+            <p className="hint" style={{ margin: 0 }}>
+              Its lines are with the rest of the payment, on {payDay(row.restOn)}.
+            </p>
+          )}
+          {empty && !part && (
             <p className="hint" style={{ margin: 0 }}>
               No lines are left behind this payment: its work was removed after it was answered.
             </p>

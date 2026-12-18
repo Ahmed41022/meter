@@ -9,6 +9,16 @@
  */
 export const RELEASES = [
   {
+    version: "1.23.0",
+    at: "2026-12-18",
+    news: [
+      ["Companies", "Payments history has a Companies view: every company's total over the period, its projects, and whether its paydays came as expected."],
+      ["Check a figure", "Type what a company paid or showed, and Meter compares it with what it expected, says what could explain a gap, and keeps the checks as a history."],
+      ["The day it came", "Money is filed under the day it arrived, which you can change when you answer a payday. A payment paid in two goes shows each part on its own day."],
+      ["Paydays by project", "An opened payday in the history groups its lines by project."],
+    ],
+  },
+  {
     version: "1.22.0",
     at: "2026-12-16",
     news: [
