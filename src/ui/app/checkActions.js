@@ -26,7 +26,7 @@ export function checkActions({ commit, flash, stateRef }) {
     saveCheck: ({ company, currency, kind, rows, theirCents, meterCents, gapAs = null, note = null, nextPayday = null }) => {
       const now = Date.now();
       const id = uid();
-      const paydays = [...new Set((rows ?? []).map((r) => r.scheduled ?? r.date))];
+      const paydays = [...new Set((rows ?? []).flatMap((r) => (r.parts ?? [r]).map((x) => x.scheduled ?? x.date)))];
       const fields = { id, client: company, currency, kind, paydays, theirCents, meterCents, gapAs, note, at: now };
       const before = stateRef.current;
       if (addCheck(before, fields, now, uid) === before) return null;

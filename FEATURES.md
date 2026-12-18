@@ -526,6 +526,18 @@ Two views, over the same span:
 
 - **By payday** lists the dates, each with the paydays of that day and a subtotal for each currency, and a subtotal for each month.
 - **By company** is a statement for one company at a time, chosen from the ones that have anything in the span: per currency, what was **Received**, **Expected**, **Still owed**, **Cancelled** and the **Difference**, then its paydays and their lines.
+- **Companies** shows every company side by side: the total of all of them for the span, then a card for each with what it is expected to pay, a bar of what was received and what is still owed, and how its answered paydays compared with what was expected (*Paid $60.00 less than expected across 3 paydays*). Opening a card lists its projects with each one's share, a link to its statement, and its checks.
+
+An opened payday whose lines come from two or more projects groups them under each project with a subtotal.
+
+### Checking what a company paid
+
+**Check a figure** on a company card compares a figure with what Meter expects for the paydays picked (several, when one transfer covered them).
+
+- **Money that arrived** answers those paydays as it saves, so the payday is not asked about again. The money is shared out oldest payday first, and the last takes any extra. When less came, you say what the rest is: **Still owed**, expected on the company's first payday after the ones checked, or **Final**, which books the difference as an adjustment (a payday nothing came for is cancelled).
+- **Their total** records what the company showed before paying, and changes nothing else.
+
+While you type, it says whether the figures match or how far off they are, shows Meter's figure by project and, when they differ, what could explain it: work still in review, rejected tasks, time over a task's limit, sittings within two hours of a pay-period cutoff. Every check is kept, with its note, in the company's history alongside the paydays answered without one, and the card's corner shows the latest result (*Matched*, *$45.00 short*, *Never checked*). Checks sync like everything else; deleting one does not undo the payday answers it made.
 
 **The period** is *This month*, *Last month*, *This year*, *Last year*, *All* or *Custom*, with two days. The history opens on *This year*, and what you pick, custom days included, is remembered on this device and not synced. Both views follow it, and so do the totals and the printout. A span is a pair of whole days, on each client's own calendar, so a payday is never pushed a day either side of an edge by a time zone.
 

@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { paymentHistory } from "../../domain/payHistory.js";
 import UpcomingPayments from "../dashboard/UpcomingPayments.jsx";
+import { latestTag, checksOf } from "./checkWords.js";
+import CompanyChecks from "./CompanyChecks.jsx";
 import History from "./History.jsx";
 
 /**
@@ -13,8 +15,10 @@ import History from "./History.jsx";
  * from the ledger like the forecast and never stored.
  */
 export default function PaymentsView({
-  ledger, pay, asked, onSettleAsk, onPaid, onAnswer, onMovePayment, onMarkLines, companyRules, now,
+  ledger, pay, asked, onSettleAsk, onPaid, onAnswer, onMovePayment, onMarkLines, companyRules, now, checkActs,
 }) {
+  /** The company whose check form is open: one at a time. */
+  const [checking, setChecking] = useState(null);
   /** The row being given another date, and the date typed. One at a time. */
   const [moving, setMoving] = useState(null);
   /** The row whose "Already paid" form is open: a future payment marked paid
@@ -30,6 +34,7 @@ export default function PaymentsView({
      walk the whole ledger for nothing. */
   const minute = Math.floor(now / 60_000);
   const { projects, sessions, earnings, companies, payouts } = ledger;
+  const withChecks = ledger;
   const history = useMemo(
     () => paymentHistory({ projects, sessions, earnings, companies, payouts }, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- see above: the minute, not the second
@@ -50,7 +55,17 @@ export default function PaymentsView({
           />
         )}
       </div>
-      <History history={history} pay={pay} now={now} projects={projects} />
+      <History
+        history={history} pay={pay} now={now} projects={projects}
+        companyTag={(co) => {
+          const t = latestTag(checksOf(withChecks, co.client));
+          return <span className={"chk-tag " + t.cls}>{t.text}</span>;
+        }}
+        renderCompanyExtra={checkActs ? (co) => (
+          <CompanyChecks company={co} ledger={withChecks} pay={pay} history={history} now={now}
+                         checking={checking === co.client} onCheck={setChecking} actions={checkActs} />
+        ) : undefined}
+      />
     </div>
   );
 }

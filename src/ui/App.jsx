@@ -72,6 +72,7 @@ import SwitchPrompt from "./SwitchPrompt.jsx";
 import { taskActions } from "./app/taskActions.js";
 import { boardActions } from "./app/boardActions.js";
 import { moneyActions, paymentActions } from "./app/moneyActions.js";
+import { checkActions } from "./app/checkActions.js";
 import { projectActions, projectListActions } from "./app/projectActions.js";
 import { objectiveActions } from "./app/objectiveActions.js";
 import { todayActions } from "./app/todayActions.js";
@@ -202,6 +203,7 @@ export default function App({ store: injectedStore }) {
   useSwitchShortcuts({ stateRef, switchMeter });
 
   const { answerPayment, answerPayments, markPaymentLines } = paymentActions({ commit, flash, stateRef });
+  const checkActs = checkActions({ commit, flash, stateRef });
 
   useStartup({
     store, device, stateRef, toastTimer, setState, setUnreadable, setReady, setRecoveryIds,
@@ -686,9 +688,9 @@ export default function App({ store: injectedStore }) {
         <PaymentsView
           ledger={{
             projects: state.projects, sessions: state.sessions, earnings: state.earnings,
-            companies: state.companies, payouts: state.payouts,
+            companies: state.companies, payouts: state.payouts, checks: state.checks,
           }}
-          pay={pay} now={now}
+          pay={pay} now={now} checkActs={checkActs}
           companyRules={state.companies ?? []}
           asked={payoutsAsked}
           onSettleAsk={() => { saveSetting(SETTING.PAYOUTS_ASKED, "1"); setPayoutsAsked(true); }}

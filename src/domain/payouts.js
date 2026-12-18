@@ -95,6 +95,31 @@ export const clockFor = (state, row, now) => {
   return { today, next: paydayFor(rule, now)?.date ?? today };
 };
 
+/**
+ * The client's first payday after `after` ("YYYY-MM-DD"), counted from `now`:
+ * where the rest of a payment short-paid on that day is expected. The next
+ * payday from now is not enough on its own, because a payment answered early
+ * can be that very payday. With no pay rule there are no paydays to count, so
+ * the rest is expected the day after, or today if that has passed.
+ */
+export const nextPaydayAfter = (state, row, after, now) => {
+  const rule = normalisePeriod(findCompany(state, row.company)?.payPeriod);
+  const { today } = clockFor(state, row, now);
+  if (!rule) {
+    const dayAfter = isDay(after)
+      ? new Date(Date.parse(`${after}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10) : today;
+    return dayAfter > today ? dayAfter : today;
+  }
+  let at = now;
+  for (let i = 0; i < 400; i += 1) {
+    const date = paydayFor(rule, at)?.date;
+    if (!date) return today;
+    if (!isDay(after) || date > after) return date;
+    at += 86_400_000;
+  }
+  return today;
+};
+
 const shortDay = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
   timeZone: "UTC", weekday: "short", day: "numeric", month: "short",
 });

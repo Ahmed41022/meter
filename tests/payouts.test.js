@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   OUTCOME, allPayouts, answerPayout, answerPayouts, answersByPayment, clockFor, largestProject,
-  livePayouts, payoutKey, removePayout, restorePayment, restorePayout, snapshotPayment,
+  livePayouts, nextPaydayAfter, payoutKey, removePayout, restorePayment, restorePayout, snapshotPayment,
 } from "../src/domain/payouts.js";
 import { EARNING, earningTotals, liveEarnings } from "../src/domain/earnings.js";
 import { upcomingPay } from "../src/domain/payout.js";
@@ -385,5 +385,16 @@ describe("answering with amounts", () => {
 
   it("gives a payment's clock: today on the client's calendar, and the next payday from now", () => {
     expect(clockFor(state(), { company: "Larkspur" }, NOW)).toEqual({ today: "2026-11-17", next: "2026-11-25" });
+  });
+
+  it("expects the rest of a short payment on the first payday after the one paid", () => {
+    expect(nextPaydayAfter(state(), { company: "Larkspur" }, "2026-11-18", NOW)).toBe("2026-11-25");
+    // Paid early, on the next payday itself: the rest is the one after.
+    expect(nextPaydayAfter(state(), { company: "Larkspur" }, "2026-11-25", NOW)).toBe("2026-12-02");
+  });
+
+  it("with no pay rule, expects the rest the day after, or today once that has passed", () => {
+    expect(nextPaydayAfter({ companies: [] }, { company: "Nobody" }, "2026-11-20", NOW)).toBe("2026-11-21");
+    expect(nextPaydayAfter({ companies: [] }, { company: "Nobody" }, "2026-11-01", NOW)).toBe("2026-11-17");
   });
 });
