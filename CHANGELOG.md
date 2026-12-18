@@ -7,6 +7,12 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+### Added
+
+- **Change** on an answered payday in the history: how much came, the day it
+  came, or that it is not all paid after all. It replaces the answer and its
+  difference, with Undo.
+
 ## [1.23.0] — 2026-12-18
 
 ### Added

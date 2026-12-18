@@ -231,6 +231,32 @@ describe("History, by payday", () => {
     expect(by("lines-paid").textContent).toMatch(/Paid line by line/);
   }, 30_000);
 
+  it("changes what came for an answered payday from its row, with Undo", async () => {
+    const dom = await open();
+    const d = dom.window.document;
+    const paidRow = () => rows(d).find((r) => r.dataset.status === "paid");
+    // A payday nobody answered has nothing to change.
+    const unanswered = rows(d).find((r) => r.dataset.status === "unanswered");
+    await click(d, unanswered.querySelector(".trow"));
+    expect(btn(unanswered, /^Change$/)).toBeUndefined();
+
+    await click(d, paidRow().querySelector(".trow"));
+    await click(d, btn(paidRow(), /^Change$/));
+    const box = paidRow().querySelector('input[aria-label="Received (USD)"]');
+    expect(box.value).toBe("39");
+    expect(paidRow().querySelector('input[aria-label="Received on"]').value).toBe("2026-10-28");
+    setValue(dom.window, box, "40");
+    await settle();
+    await click(d, btn(paidRow(), /^Save change$/));
+    const a1 = () => stored(dom).payouts.find((p) => p.id === "a1");
+    expect(a1()).toMatchObject({ outcome: "paid", expectedCents: 4_000, receipts: [{ on: "2026-10-28", cents: 4_000 }] });
+    expect(a1().receivedCents).toBeUndefined();
+    expect(paidRow().querySelector(".trow-sub").textContent).toBe("Expected $40.00 · Received $40.00 · as expected");
+    await click(d, btn(d.querySelector(".toast"), /^Undo$/));
+    expect(a1()).toMatchObject({ receivedCents: 3_900 });
+    expect(a1().receipts).toBeUndefined();
+  }, 40_000);
+
   it("opens a row to its lines, marks the paid ones, and never says a date is unknown", async () => {
     const d = (await open()).window.document;
     const unanswered = rows(d).find((r) => r.dataset.status === "unanswered");

@@ -45,15 +45,18 @@ export const toCents = (text) => {
  *
  * `early` is a payment whose day has not come, paid ahead of it: in full, or
  * part of it, with the rest still expected on its day unless another is
- * given. The form only collects; what is saved, and the Undo, are the
- * caller's.
+ * given. `initial` fills the form with an answer already given, to change
+ * it: `{ amount, soFar, date, on }`. The form only collects; what is saved,
+ * and the Undo, are the caller's.
  */
-export default function PaymentAnswer({ row, clock, choices, start = null, early = false, dismissLabel = "Cancel", onSave, onCancel }) {
+export default function PaymentAnswer({
+  row, clock, choices, start = null, early = false, dismissLabel = "Cancel", initial = null, saveLabel = "Save", onSave, onCancel,
+}) {
   const [choice, setChoice] = useState(start ?? (choices.length === 1 ? choices[0] : null));
-  const [amount, setAmount] = useState(String(row.cents / 100));
-  const [soFar, setSoFar] = useState(early ? "" : "0");
-  const [date, setDate] = useState((early ? row.date : clock.next) ?? "");
-  const [on, setOn] = useState(defaultReceivedOn(clock.today, row.date) ?? "");
+  const [amount, setAmount] = useState(initial?.amount ?? String(row.cents / 100));
+  const [soFar, setSoFar] = useState(initial?.soFar ?? (early ? "" : "0"));
+  const [date, setDate] = useState(initial?.date ?? (early ? row.date : clock.next) ?? "");
+  const [on, setOn] = useState(initial?.on ?? defaultReceivedOn(clock.today, row.date) ?? "");
   const words = early ? EARLY : CHOICES;
   const dayField = (
     <label className="field">
@@ -149,7 +152,7 @@ export default function PaymentAnswer({ row, clock, choices, start = null, early
       )}
       {problem && <span className="hint warn" role="alert">{problem}</span>}
       <div className="payact">
-        <button className="btn primary" disabled={fields === null} onClick={() => onSave(fields)}>Save</button>
+        <button className="btn primary" disabled={fields === null} onClick={() => onSave(fields)}>{saveLabel}</button>
         {onCancel && <button className="btn ghost" onClick={onCancel}>{dismissLabel}</button>}
       </div>
     </div>

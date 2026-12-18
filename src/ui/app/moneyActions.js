@@ -4,8 +4,9 @@ import {
 } from "../../domain/earnings.js";
 import { formatMoney } from "../../domain/money.js";
 import {
-  OUTCOME, answerPayouts, answersByPayment, largestProject, payoutKey, restorePayment, snapshotPayment,
+  OUTCOME, answerPayout, answerPayouts, answersByPayment, largestProject, payoutKey, restorePayment, snapshotPayment,
 } from "../../domain/payouts.js";
+import { fold } from "../../domain/projects.js";
 import { splitAnswer } from "../../domain/payout.js";
 import { lineRefs, linesDifference, markLines, readMarks, writeMarks } from "../../domain/paylines.js";
 import { payDay } from "../PaymentAnswer.jsx";
@@ -158,5 +159,37 @@ export function paymentActions({ commit, flash, stateRef }) {
     return true;
   };
 
-  return { answerPayment, answerPayments, markPaymentLines };
+  /**
+   * A payday already answered, said again from its row in the history: all
+   * that came, the day it came, or that it is not all paid after all. It
+   * replaces the answer and the adjustment it wrote, with an Undo that puts
+   * both back. A difference is booked to the project most of its lines are on;
+   * failing lines, the project its old difference was on, or any of the
+   * company's. False, with a word why, when it could not be saved.
+   */
+  const changePayment = (row, fields) => {
+    const state = stateRef.current;
+    const answer = answersByPayment(state).get(payoutKey(row.client, row.currency, row.scheduled));
+    if (!answer) return false;
+    const live = (state.projects ?? []).filter((p) => !p.deletedAt);
+    const adjusted = answer.adjustmentId ? (state.earnings ?? []).find((e) => e.id === answer.adjustmentId) : null;
+    const projectId = largestProject({ tasks: [...(row.lines ?? []), ...(row.paidLines ?? [])] })
+      ?? adjusted?.projectId ?? live.find((p) => fold(p.company ?? "") === fold(answer.client))?.id ?? null;
+    const change = {
+      client: answer.client, currency: answer.currency, scheduled: answer.scheduled,
+      expectedCents: answer.expectedCents, projectId, ...fields, replace: true,
+    };
+    const now = Date.now();
+    if (answerPayout(state, change, now, uid) === state) {
+      flash("That change could not be saved. Check the amount and the days.");
+      return false;
+    }
+    const before = snapshotPayment(state, answer);
+    const key = payoutKey(answer.client, answer.currency, answer.scheduled);
+    commit((s) => answerPayout(s, change, now, uid));
+    flash("Payment changed.", "Undo", () => commit((s) => restorePayment(s, key, before, Date.now())));
+    return true;
+  };
+
+  return { answerPayment, answerPayments, markPaymentLines, changePayment };
 }

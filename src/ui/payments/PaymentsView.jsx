@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { paymentHistory } from "../../domain/payHistory.js";
 import UpcomingPayments from "../dashboard/UpcomingPayments.jsx";
 import { latestTag, checksOf } from "./checkWords.js";
+import { ChangeContext } from "./ChangePayment.jsx";
 import CompanyChecks from "./CompanyChecks.jsx";
 import History from "./History.jsx";
 
@@ -16,6 +17,7 @@ import History from "./History.jsx";
  */
 export default function PaymentsView({
   ledger, pay, asked, onSettleAsk, onPaid, onAnswer, onMovePayment, onMarkLines, companyRules, now, checkActs,
+  onChangePayment,
 }) {
   /** The company whose check form is open: one at a time. */
   const [checking, setChecking] = useState(null);
@@ -55,6 +57,7 @@ export default function PaymentsView({
           />
         )}
       </div>
+      <ChangeContext.Provider value={onChangePayment ? { ledger, now, onChange: onChangePayment } : null}>
       <History
         history={history} pay={pay} now={now} projects={projects}
         companyTag={(co) => {
@@ -66,6 +69,7 @@ export default function PaymentsView({
                          checking={checking === co.client} onCheck={setChecking} actions={checkActs} />
         ) : undefined}
       />
+      </ChangeContext.Provider>
     </div>
   );
 }

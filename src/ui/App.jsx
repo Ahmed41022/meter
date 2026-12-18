@@ -202,7 +202,7 @@ export default function App({ store: injectedStore }) {
   const { switchMeter } = switchActions({ commit, flash, stateRef, device, showMeter: setShownMeter });
   useSwitchShortcuts({ stateRef, switchMeter });
 
-  const { answerPayment, answerPayments, markPaymentLines } = paymentActions({ commit, flash, stateRef });
+  const { answerPayment, answerPayments, markPaymentLines, changePayment } = paymentActions({ commit, flash, stateRef });
   const checkActs = checkActions({ commit, flash, stateRef });
 
   useStartup({
@@ -699,6 +699,7 @@ export default function App({ store: injectedStore }) {
             rows.length === 1 ? "Marked as paid." : `${rows.length} payments marked as paid.`)}
           onMovePayment={(row, date) => answerPayments([row], OUTCOME.MOVED, date, "Date changed.")}
           onMarkLines={markPaymentLines}
+          onChangePayment={changePayment}
         />
       ),
       settings: () => (

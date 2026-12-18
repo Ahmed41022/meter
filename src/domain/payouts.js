@@ -179,6 +179,11 @@ const whole = (n) => Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
  * received everything (that is `paid`), or a difference with no project to
  * book it to. `makeId` is called for each new record.
  *
+ * `replace: true` is a change to an answer already given: `receivedNow` is
+ * then ALL that came, not more on top of a partial answer, and the days it
+ * came on are replaced by `receivedOn`, unless the total and that day are as
+ * they were.
+ *
  * `receivedOn` is the day this answer's money came, "YYYY-MM-DD" on the
  * client's clock; left out, `defaultReceivedOn` of the day the payment was
  * listed on. Anything else that is not a day is refused.
@@ -195,7 +200,9 @@ export const answerPayout = (state, answer, now, makeId) => {
   const key = payoutKey(name, currency, scheduled);
   const found = livePayouts(state).find((p) => payoutKey(p.client, p.currency, p.scheduled) === key);
   // Only a partial answer has already received anything to add to.
-  const before = found?.outcome === OUTCOME.PARTIAL ? (found.receivedCents ?? 0) : 0;
+  // A change says the whole of what came, so nothing before it is added to.
+  const replace = answer.replace === true;
+  const before = !replace && found?.outcome === OUTCOME.PARTIAL ? (found.receivedCents ?? 0) : 0;
   const forecast = whole(answer.expectedCents);
   const expected = found?.expectedCents ?? (forecast === null ? null : forecast + before);
   const got = receivedNow == null ? null : whole(receivedNow);
@@ -218,9 +225,16 @@ export const answerPayout = (state, answer, now, makeId) => {
   const today = dayOnClock(rule, now);
   const on = isDay(receivedOn) ? receivedOn
     : defaultReceivedOn(today, found && isDay(found.movedTo) ? found.movedTo : scheduled);
-  const kept = found?.outcome === OUTCOME.PARTIAL ? answerReceipts(found, rule) : [];
+  const kept = !replace && found?.outcome === OUTCOME.PARTIAL ? answerReceipts(found, rule) : [];
   const added = received === null ? 0 : received - before;
-  const receipts = added > 0 && isDay(on) ? [...kept, { on, cents: added }] : kept;
+  let receipts = added > 0 && isDay(on) ? [...kept, { on, cents: added }] : kept;
+  // A change that leaves the total and its last day as they were keeps the
+  // days its parts came on.
+  if (replace && found) {
+    const old = answerReceipts(found, rule);
+    const oldTotal = old.reduce((n, r) => n + r.cents, 0);
+    if (old.length > 1 && received === oldTotal && old.at(-1).on === on) receipts = old;
+  }
   // The adjustment is dated by the day the money came: midday of that day,
   // which is that day on any clock within twelve hours of UTC; today is now.
   const dated = (day) => (isDay(day) && isDay(today) && day < today ? Date.parse(`${day}T12:00:00Z`) : now);

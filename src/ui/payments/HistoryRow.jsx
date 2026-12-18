@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { formatMoney } from "../../domain/money.js";
+import ChangePayment, { useCanChange } from "./ChangePayment.jsx";
 import { LineName } from "../dashboard/PayLines.jsx";
 import { payDay } from "../PaymentAnswer.jsx";
 import { STATUS_WORD, differenceWords, earlierWords, figuresOf, shownCents } from "./words.js";
@@ -6,12 +8,16 @@ import { STATUS_WORD, differenceWords, earlierWords, figuresOf, shownCents } fro
 /**
  * One payday of one company in the history: who, what became of it, what was
  * expected, what came and the difference, and, opened, the lines it is made
- * of. Read-only; answering is the Upcoming list's job. A line paid one by one
+ * of. Answering is the Upcoming list's job; an answered payday opened here has
+ * a Change button, where the Payments tab provides one. A line paid one by one
  * is marked as such and looks the same whether its day was recorded or worked
  * out, because from the owner's side the payday rules gave it that day. A
  * payday still to come is the same row, read-only, with what is expected.
  */
 export default function HistoryRow({ row, open, onToggle, showCompany = true }) {
+  // What was said about it can be changed, from the opened row.
+  const canChange = useCanChange(row);
+  const [changing, setChanging] = useState(false);
   const { expected, received } = figuresOf(row);
   const money = (c) => formatMoney(c, row.currency);
   const diff = row.status === "paid" ? differenceWords(row.differenceCents, row.currency) : "";
@@ -98,6 +104,12 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
               No lines are left behind this payment: its work was removed after it was answered.
             </p>
           )}
+          {canChange && !changing && (
+            <div className="payact">
+              <button type="button" className="btn ghost" onClick={() => setChanging(true)}>Change</button>
+            </div>
+          )}
+          {canChange && changing && <ChangePayment row={row} onDone={() => setChanging(false)} />}
         </div>
       )}
     </div>
