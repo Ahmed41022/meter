@@ -6,6 +6,7 @@ import {
 import { SETTING, loadSetting, saveSetting } from "../../storage/settings.js";
 import { downloadCsv, stamp } from "../app/backup.js";
 import ByCompany from "./ByCompany.jsx";
+import Companies from "./Companies.jsx";
 import ByPayday from "./ByPayday.jsx";
 import PeriodFilter from "./PeriodFilter.jsx";
 
@@ -16,7 +17,7 @@ import PeriodFilter from "./PeriodFilter.jsx";
  * them. Only the interactive part is marked print-hide; the statement sheet
  * inside each view is what a print shows instead.
  */
-export default function History({ history, pay, now }) {
+export default function History({ history, pay, now, projects, renderCompanyExtra, companyTag }) {
   const [view, setView] = useState("payday");
   const [{ key, custom }, setPeriod] = useState(() => unpackChoice(loadSetting(SETTING.STATEMENT_PERIOD)));
   const [open, setOpen] = useState(() => new Set());
@@ -52,7 +53,7 @@ export default function History({ history, pay, now }) {
       </div>
       <div className="print-hide">
         <div className="segmented" role="tablist" aria-label="History view">
-          {[["payday", "By payday"], ["company", "By company"]].map(([k, text]) => (
+          {[["payday", "By payday"], ["company", "By company"], ["companies", "Companies"]].map(([k, text]) => (
             <button key={k} type="button" role="tab" aria-selected={view === k}
                     className={"seg" + (view === k ? " on" : "")} onClick={() => setView(k)}>
               {text}
@@ -65,6 +66,10 @@ export default function History({ history, pay, now }) {
       {view === "payday" ? (
         <ByPayday history={history} pay={pay} range={range} label={label} open={open} toggle={toggle}
                   now={now} onCsv={onCsv} />
+      ) : view === "companies" ? (
+        <Companies history={history} pay={pay} range={range} label={label} projects={projects}
+                   onStatement={(c) => { setPicked(c); setView("company"); }}
+                   renderCompanyExtra={renderCompanyExtra} companyTag={companyTag} />
       ) : (
         <ByCompany history={history} pay={pay} companies={companies} client={client} onClient={setPicked}
                    range={range} label={label} open={open} toggle={toggle} now={now} onCsv={onCsv} />

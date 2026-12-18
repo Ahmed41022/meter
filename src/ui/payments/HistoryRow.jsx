@@ -17,6 +17,30 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
   const diff = row.status === "paid" ? differenceWords(row.differenceCents, row.currency) : "";
   const movedFrom = row.moved && row.scheduled !== row.date ? payDay(row.scheduled) : "";
   const empty = row.lines.length === 0 && row.paidLines.length === 0;
+  // Lines from two or more projects go under their project, largest first.
+  const all = [...row.lines.map((t) => ({ t, paid: false })), ...row.paidLines.map((t) => ({ t, paid: true }))];
+  const byProject = new Map();
+  for (const item of all) {
+    const id = item.t.projectId ?? `name:${item.t.project ?? ""}`;
+    if (!byProject.has(id)) byProject.set(id, { id, name: item.t.project ?? "", cents: 0, count: 0, lines: [] });
+    const g = byProject.get(id);
+    g.cents += Number.isFinite(item.t.cents) ? item.t.cents : 0;
+    g.count += 1;
+    g.lines.push(item);
+  }
+  const groups = byProject.size >= 2 ? [...byProject.values()].sort((a, b) => b.cents - a.cents) : null;
+  const renderLine = ({ t, paid }, i) => (paid ? (
+    <div className="payline paid" key={`${t.key}|${i}`}>
+      <LineName t={t} />
+      {!t.worked && <span className="payline-tag">paid line by line</span>}
+      <span className="payline-amt">{money(t.cents)}</span>
+    </div>
+  ) : (
+    <div className="payline" key={t.key}>
+      <LineName t={t} />
+      <span className="payline-amt">{money(t.cents)}</span>
+    </div>
+  ));
   return (
     <div className="hist-row" data-status={row.status}>
       <div className={"trow clickable" + (open ? " on" : "")} role="button" tabIndex={0}
@@ -40,19 +64,15 @@ export default function HistoryRow({ row, open, onToggle, showCompany = true }) 
       </div>
       {open && (
         <div className="paylist">
-          {row.lines.map((t) => (
-            <div className="payline" key={t.key}>
-              <LineName t={t} />
-              <span className="payline-amt">{money(t.cents)}</span>
+          {groups ? groups.map((g) => (
+            <div className="payproj" key={g.id} data-project={g.id}>
+              <div className="payproj-head">
+                <span className="payproj-name">{g.name || "No project"}</span>
+                <span className="payproj-sum">{money(g.cents)} · {g.count} {g.count === 1 ? "line" : "lines"}</span>
+              </div>
+              {g.lines.map(renderLine)}
             </div>
-          ))}
-          {row.paidLines.map((t, i) => (
-            <div className="payline paid" key={`${t.key}|${i}`}>
-              <LineName t={t} />
-              {!t.worked && <span className="payline-tag">paid line by line</span>}
-              <span className="payline-amt">{money(t.cents)}</span>
-            </div>
-          ))}
+          )) : all.map(renderLine)}
           {empty && (
             <p className="hint" style={{ margin: 0 }}>
               No lines are left behind this payment: its work was removed after it was answered.

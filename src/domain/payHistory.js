@@ -447,3 +447,78 @@ export const companyStatement = (history, client, period = {}, pay = null) => {
     coming,
   };
 };
+
+/** A line's project, by id where it has one, and the name it was on. */
+const lineProject = (line) => ({
+  id: line.projectId ?? `name:${line.project ?? ""}`,
+  name: line.project ?? "",
+});
+
+/**
+ * The lines of a set of rows split by project, per currency, largest first.
+ * Deductions are lines with negative cents and net against their project.
+ * `names` is the live name of each project by id, which wins over the name a
+ * line carried. A project whose lines net to nothing is left out.
+ */
+export const projectSplit = (rows, names = new Map()) => {
+  const by = {};
+  for (const row of rows) {
+    const map = (by[row.currency] ??= new Map());
+    for (const line of [...(row.lines ?? []), ...(row.paidLines ?? [])]) {
+      if (!Number.isFinite(line.cents)) continue;
+      const p = lineProject(line);
+      const cur = map.get(p.id) ?? { projectId: p.id, name: names.get(p.id) ?? p.name, cents: 0 };
+      cur.cents += line.cents;
+      map.set(p.id, cur);
+    }
+  }
+  return Object.fromEntries(Object.entries(by).map(([cur, map]) => [cur,
+    [...map.values()].filter((p) => p.cents !== 0)
+      .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name))]));
+};
+
+/**
+ * Every company side by side over a period: for each, `companyStatement`'s
+ * totals (by currency, never summed across), its expected money split by
+ * project (`projects`, a map by currency), how many projects and paydays are
+ * behind it, and the running difference of its answered paydays: per currency
+ * the sum of `differenceCents` of paid paydays and how many came `short`
+ * (less than expected) or `over`. `all` is every company's totals together,
+ * still by currency. `projects` is the owner's projects, used only for their
+ * current names. Nothing here reads the clock.
+ */
+export const companyOverview = (history, pay, period = {}, projects = []) => {
+  const names = new Map((projects ?? []).filter((p) => p && !p.deletedAt).map((p) => [p.id, p.name]));
+  const ahead = comingRows(pay);
+  const inRange = (r) => inPeriod(r.date, period);
+  const clients = new Map();
+  for (const r of [...(history ?? []).filter(inRange), ...ahead.coming.filter(inRange)]) {
+    if (!clients.has(r.client)) clients.set(r.client, r.company);
+  }
+  const companies = [...clients.keys()].map((client) => {
+    const st = companyStatement(history, client, period, pay);
+    const rows = [...st.paydays, ...st.coming];
+    const split = projectSplit(rows, names);
+    const running = {};
+    for (const r of st.paydays) {
+      if (r.status !== STATUS.PAID || !Number.isFinite(r.differenceCents)) continue;
+      const g = (running[r.currency] ??= { cents: 0, short: 0, over: 0, paydays: 0 });
+      g.cents += r.differenceCents;
+      g.paydays += 1;
+      if (r.differenceCents < 0) g.short += 1;
+      else if (r.differenceCents > 0) g.over += 1;
+    }
+    return {
+      client, company: st.company, totals: st.totals, projects: split,
+      projectCount: new Set(Object.values(split).flat().map((p) => p.projectId)).size,
+      paydayCount: rows.length, running,
+    };
+  }).sort((a, b) => a.company.localeCompare(b.company));
+  const allRows = [...(history ?? []).filter(inRange), ...ahead.coming.filter(inRange)];
+  return {
+    companies,
+    totals: totalsOf(allRows, ahead.waiting.filter(inRange)),
+    projectCount: new Set(companies.flatMap((c) => Object.values(c.projects).flat().map((p) => p.projectId))).size,
+    companyCount: companies.length,
+  };
+};

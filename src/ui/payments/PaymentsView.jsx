@@ -50,7 +50,7 @@ export default function PaymentsView({
           />
         )}
       </div>
-      <History history={history} pay={pay} now={now} />
+      <History history={history} pay={pay} now={now} projects={projects} />
     </div>
   );
 }

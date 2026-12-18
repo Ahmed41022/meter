@@ -1319,6 +1319,32 @@ textarea.inp{resize:vertical;line-height:1.5;}
 .help-panel ul{margin:0;padding-left:18px;}
 .help-panel li + li{margin-top:5px;}
 .payline-tag{font-size:10.5px;color:var(--jade);white-space:nowrap;}
+/* History, Companies: a card a company, with a thin received / owed / short bar. */
+.cos{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
+.cos-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;}
+.cos-all{background:var(--raise);}
+.cos-head{cursor:pointer;display:flex;flex-direction:column;gap:10px;}
+.cos-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.cos-name{font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
+.cos-sub{font-size:12px;color:var(--muted);}
+.cos-tag{flex:none;font-size:11px;}
+.cos-cur{display:flex;flex-direction:column;gap:5px;}
+.cos-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;}
+.cos-total-amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:20px;font-weight:600;color:var(--ink);}
+.cos-bar{display:flex;height:6px;border-radius:999px;overflow:hidden;background:var(--line-2);gap:1px;}
+.cos-seg{display:block;min-width:2px;}
+.cos-got{background:var(--jade);}
+.cos-owed{background:var(--boost);}
+.cos-short{background:var(--flag);}
+.cos-diff{font-size:12.5px;color:var(--ink-2);}
+.cos-more{margin-top:12px;padding-top:10px;border-top:1px solid var(--line-2);}
+.cos-actions{display:flex;gap:8px;margin-top:10px;}
+.cos-figs{margin:8px 0 0;}
+.payproj{margin-bottom:6px;}
+.payproj-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+  font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 0 2px;}
+.payproj-name{min-width:0;overflow-wrap:anywhere;}
+.payproj-sum{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .print-sheet{display:none;}
 
 /* Insights: bonuses by week (dashboard/BonusWeeks.jsx), stacked bars. */
