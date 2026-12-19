@@ -7,6 +7,8 @@ ledger changed such that an older build can no longer read it.
 
 ## [Unreleased]
 
+## [1.24.0] — 2026-12-19
+
 ### Added
 
 - **Change** on an answered payday in the history: how much came, the day it
@@ -1343,7 +1345,8 @@ is recorded here as the baseline rather than as a set of changes.
 - JSON backup export and restore, a CSV export of every line item, and a nudge
   when the ledger has gone too long without being written to a file.
 
-[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.23.0...HEAD
+[Unreleased]: https://github.com/Ahmed41022/meter/compare/v1.24.0...HEAD
+[1.24.0]: https://github.com/Ahmed41022/meter/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/Ahmed41022/meter/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/Ahmed41022/meter/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/Ahmed41022/meter/compare/v1.20.0...v1.21.0

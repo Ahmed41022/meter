@@ -9,6 +9,13 @@
  */
 export const RELEASES = [
   {
+    version: "1.24.0",
+    at: "2026-12-19",
+    news: [
+      ["Change a payday", "Open an answered payday in Payments history and press Change to fix how much came, the day it came, or that it is not all paid after all. Undo puts it back."],
+    ],
+  },
+  {
     version: "1.23.0",
     at: "2026-12-18",
     news: [
